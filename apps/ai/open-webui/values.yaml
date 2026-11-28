@@ -28,7 +28,7 @@ controllers:
           OLLAMA_API_CONFIGS: >-
             {"0":{"enable":true,"tags":[{"name":"Ollama"}],"model_ids":[
             "qwen3.8:27b-iq4","qwen3.5:9b",
-            "hf.co/mradermacher/Qwen3.5-9B-heretic-v2-GGUF:Q8_0",
+            "qwen3.5-heretic:9b",
             "gemma4:12b","gemma4:e4b","qwen3:14b","deepseek-r1:8b"]}}
           # Per-app virtual key minted by litellm-operator (litellm-key.yaml).
           ENABLE_OPENAI_API: "True"

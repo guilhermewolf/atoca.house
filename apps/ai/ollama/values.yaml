@@ -42,7 +42,10 @@ controllers:
             nvidia.com/gpu: 1
           limits:
             cpu: 8
-            memory: 8Gi
+            # Model files are mmap'd: page cache counts against the cgroup. At
+            # 8Gi it sat at the limit and ollama disabled mmap for loads
+            # ("host memory pressure"). Headroom for 10-15GB GGUFs.
+            memory: 16Gi
             nvidia.com/gpu: 1
 
 

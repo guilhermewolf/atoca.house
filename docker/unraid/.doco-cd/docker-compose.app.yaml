@@ -25,6 +25,11 @@ services:
           interval: 300
       SECRET_PROVIDER: 1password
       SECRET_PROVIDER_ACCESS_TOKEN_FILE: /run/secrets/op_token
+      # Service account has a 1000 reads/day ACCOUNT limit. Every poll resolves every
+      # stack's refs, so without a cache 14 refs x 288 polls/day blows it. 6h TTL
+      # = ~56 reads/day; a rotated secret is picked up within 6h (or restart doco-cd).
+      SECRET_PROVIDER_CACHE_ENABLED: "true"
+      SECRET_PROVIDER_CACHE_TTL: 6h
     ports:
       - 9120:9120  # Prometheus metrics (scraped by the cluster)
     secrets:

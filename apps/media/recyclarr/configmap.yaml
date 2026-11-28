@@ -6,7 +6,7 @@ metadata:
 data:
   recyclarr.yml: |
     ---
-    # yaml-language-server: $schema=https://raw.githubusercontent.com/recyclarr/recyclarr/refs/tags/v8.0.0/schemas/config-schema.json
+    # yaml-language-server: $schema=https://raw.githubusercontent.com/recyclarr/recyclarr/refs/tags/v9.0.0/schemas/config-schema.json
     sonarr:
       sonarr:
         base_url: http://sonarr.sonarr.svc.cluster.local

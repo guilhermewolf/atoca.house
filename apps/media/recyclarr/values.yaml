@@ -1,58 +1,43 @@
-controllers:
-  recyclarr:
-    type: cronjob
-    cronjob:
-      schedule: 0 0 * * *
-      backoffLimit: 0
-      concurrencyPolicy: Forbid
-      successfulJobsHistory: 1
-      failedJobsHistory: 1
-      ttlSecondsAfterFinished: 86400
-    containers:
-      recyclarr:
-        image:
-          repository: ghcr.io/recyclarr/recyclarr
-          tag: 8.8.1@sha256:3e9c41b9ec29bbf65fe846864058730d321a21f7695d8c0d9437b73e34d50ad9
-        envFrom:
-          - secretRef:
-              name: "recyclarr-secret"
-        args:
-          - sync
-        securityContext:
-          allowPrivilegeEscalation: false
-          readOnlyRootFilesystem: true
-          capabilities: {drop: ["ALL"]}
-        resources:
-          requests:
-            cpu: 10m
-            memory: 32Mi
-          limits:
-            memory: 128Mi
-    pod:
-      restartPolicy: Never
-defaultPodOptions:
-  securityContext:
-    seccompProfile: { type: RuntimeDefault }
-    runAsNonRoot: true
-    runAsUser: 1000
-    runAsGroup: 1000
-    fsGroup: 1000
-    fsGroupChangePolicy: OnRootMismatch
-persistence:
-  config:
-    enabled: true
-    type: persistentVolumeClaim
-    storageClass: ceph-block
-    accessMode: ReadWriteOnce
-    size: 3Gi
-    globalMounts:
-      - path: /config/
+---
+# Official Recyclarr chart (v9+): long-running server with built-in schedule,
+# HTTP API on 7982, /livez + /metrics on 7983.
+image:
+  repository: ghcr.io/recyclarr/recyclarr
+  tag: 9.0.0@sha256:4973d11b18b5ef09fb226f4161eecb16434ff7e6b43c56d50fceb52fb22c66c7
 
-  config-file:
-    type: configMap
-    name: "{{ .Release.Name }}-config"
-    globalMounts:
-      - path: /config/recyclarr.yml
-        subPath: recyclarr.yml
-  tmp:
-    type: emptyDir
+apiKey:
+  existingSecret: recyclarr-secret
+  existingSecretKey: RECYCLARR_API_KEY
+
+configs:
+  existingConfigMap: recyclarr-config
+
+settings:
+  content: |
+    server:
+      schedule:
+        cron: 0 0 * * *
+      logging:
+        format: text
+
+# SONARR_API_KEY / RADARR_API_KEY for !env_var in recyclarr.yml
+envFrom:
+  - secretRef:
+      name: recyclarr-secret
+
+persistence:
+  state:
+    storageClass: ceph-block
+
+serviceMonitor:
+  enabled: true
+
+deploymentAnnotations:
+  reloader.stakater.com/auto: "true"
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 256Mi
+  limits:
+    memory: 512Mi

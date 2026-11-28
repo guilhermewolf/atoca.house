@@ -1,0 +1,8 @@
+---
+# Per-stack override of ../.doco-cd.yaml (auto-discovery merges it in).
+# Secrets live here, not in the root config, so each poll resolves only this
+# stack's refs instead of every ref for every stack (1Password rate limit).
+external_secrets:
+  # vscode
+  VSCODE_SUDO_PASSWORD: op://Unraid/vscode/VSCODE_SUDO_PASSWORD
+  VSCODE_CONNECTION_TOKEN: op://Unraid/vscode/VSCODE_CONNECTION_TOKEN

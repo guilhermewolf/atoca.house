@@ -1,0 +1,10 @@
+---
+# Per-stack override of ../.doco-cd.yaml (auto-discovery merges it in).
+# Secrets live here, not in the root config, so each poll resolves only this
+# stack's refs instead of every ref for every stack (1Password rate limit).
+external_secrets:
+  # restic
+  RESTIC_REPOSITORY: op://Unraid/restic/RESTIC_REPOSITORY
+  RESTIC_PASSWORD: op://Unraid/restic/RESTIC_PASSWORD
+  AWS_ACCESS_KEY_ID: op://Unraid/restic/AWS_ACCESS_KEY_ID
+  AWS_SECRET_ACCESS_KEY: op://Unraid/restic/AWS_SECRET_ACCESS_KEY

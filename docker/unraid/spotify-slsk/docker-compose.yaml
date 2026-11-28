@@ -2,9 +2,13 @@
 # Imported from the hand-made Portainer stack. Secrets now come from op://Unraid/spotify-slsk.
 services:
   spotify-slsk:
+    container_name: spotify-slsk
     image: ghcr.io/guilhermewolf/spotify-slsk/spotify-slsk:2.1.0@sha256:fe247ca6cc597baa132f0aeebbd539993c21e6780feabbcc5b93a34e2164b1c3
     user: 99:100
     networks: [nas-proxy]
+    labels:
+      net.unraid.docker.icon: https://cdn.jsdelivr.net/gh/selfhst/icons@main/png/spotify.png
+      net.unraid.docker.webui: https://spotify-slsk.atoca.house
     environment:
       - SPOTIPY_CLIENT_ID=${SPOTIPY_CLIENT_ID}
       - SPOTIPY_CLIENT_SECRET=${SPOTIPY_CLIENT_SECRET}

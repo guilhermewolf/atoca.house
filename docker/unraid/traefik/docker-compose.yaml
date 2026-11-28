@@ -33,6 +33,8 @@ services:
       EVENTS: 1
       PING: 1
       VERSION: 1
+    labels:
+      net.unraid.docker.icon: https://cdn.jsdelivr.net/gh/selfhst/icons@main/png/docker.png
     read_only: true
     tmpfs:
       - /run
@@ -64,6 +66,7 @@ services:
       - source: nas-backends
         target: /etc/traefik/dynamic/nas-backends.yaml
     labels:
+      net.unraid.docker.icon: https://cdn.jsdelivr.net/gh/selfhst/icons@main/png/traefik.png
       traefik.enable: "true"
       dexd.enabled: "true"
       traefik.http.routers.duplicati.rule: Host(`duplicati.atoca.house`)
@@ -87,7 +90,9 @@ services:
     container_name: dexd
     image: ghcr.io/ishioni/dexd:0.4.5@sha256:f1e793713645dfe1aa2f7c85ee89814e5e96741d83c2a927a25700f910c5db21
     restart: unless-stopped
-    depends_on: [socket-proxy]
+    # after traefik: dexd's first reconcile (policy=sync) deletes every record whose
+    # router labels it can't see, so it must not start before traefik is running
+    depends_on: [socket-proxy, traefik]
     environment:
       UNIFI_HOST: https://192.168.10.1
       UNIFI_API_KEY: ${DEXD_UNIFI_API_KEY}
@@ -95,6 +100,8 @@ services:
       # Distinct owner from the cluster's unifi-dns (external-dns, owner "main")
       TXT_OWNER: unraid
       DOCKER_HOST: tcp://socket-proxy:2375
+    labels:
+      net.unraid.docker.icon: https://cdn.jsdelivr.net/gh/selfhst/icons@main/png/ubiquiti-unifi.png
     ports:
       - 9121:8080  # Prometheus metrics (scraped by the cluster)
 networks:

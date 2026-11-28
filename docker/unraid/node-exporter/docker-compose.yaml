@@ -11,6 +11,8 @@ services:
     image: quay.io/prometheus/node-exporter:v1.13.1@sha256:011e2d12c5bff759b90804bda642664775d7b4b127bf5148539bb82d3f590bb7
     network_mode: host
     restart: unless-stopped
+    labels:
+      net.unraid.docker.icon: https://cdn.jsdelivr.net/gh/selfhst/icons@main/png/prometheus.png
     volumes:
       - /:/host/root:ro
       - /proc:/host/proc:ro

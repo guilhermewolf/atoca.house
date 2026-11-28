@@ -27,6 +27,7 @@ services:
           memory: 128M
     labels:
       - "net.unraid.docker.icon=https://raw.githubusercontent.com/linuxserver/docker-templates/master/linuxserver.io/img/syncthing-icon.png"
+      - "net.unraid.docker.webui=https://syncthing.atoca.house"
 networks:
   nas-proxy:
     external: true

@@ -25,6 +25,7 @@ services:
     restart: unless-stopped
     labels:
       - "net.unraid.docker.icon=https://raw.githubusercontent.com/linuxserver/docker-templates/master/linuxserver.io/img/openvscode-server-logo.png"
+      - "net.unraid.docker.webui=https://vscode.atoca.house"
 networks:
   nas-proxy:
     external: true

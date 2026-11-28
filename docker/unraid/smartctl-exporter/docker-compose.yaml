@@ -9,4 +9,6 @@ services:
     # drop SMART metrics for any disk added to the array later
     privileged: true
     restart: unless-stopped
+    labels:
+      net.unraid.docker.icon: https://cdn.jsdelivr.net/gh/selfhst/icons@main/png/prometheus.png
     user: root

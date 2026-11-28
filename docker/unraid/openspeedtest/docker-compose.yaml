@@ -4,6 +4,9 @@ services:
     container_name: SpeedTest-By-OpenSpeedTest
     restart: unless-stopped
     networks: [nas-proxy]
+    labels:
+      net.unraid.docker.icon: https://cdn.jsdelivr.net/gh/selfhst/icons@main/png/openspeedtest.png
+      net.unraid.docker.webui: https://speedtest.atoca.house
 networks:
   nas-proxy:
     external: true

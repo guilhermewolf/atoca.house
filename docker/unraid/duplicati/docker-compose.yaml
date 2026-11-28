@@ -27,6 +27,7 @@ services:
     restart: unless-stopped
     labels:
       - "net.unraid.docker.icon=https://raw.githubusercontent.com/linuxserver/docker-templates/master/linuxserver.io/img/duplicati-logo.png"
+      - "net.unraid.docker.webui=https://duplicati.atoca.house"
 networks:
   nas-proxy:
     external: true

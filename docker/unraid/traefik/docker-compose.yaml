@@ -3,27 +3,47 @@
 # (192.168.60.250, announced by ../frr). Unraid's nginx keeps 192.168.40.160:80/443.
 #
 # - Hostnames: router labels on the traefik container (Docker provider).
-# - Backends:  file-provider services pointing at the host-published ports,
-#              so app stacks need no changes.
+# - Backends:  file-provider services reached by service name over the shared
+#              `nas-proxy` network, so app UIs publish no host ports.
+#              One-time on the NAS: `docker network create nas-proxy`.
 # - DNS:       dexd reads those router labels and creates UniFi static records
 #              <host> -> 192.168.60.250 (NAS-only, independent of the cluster).
+# - Docker API: traefik and dexd go through a read-only socket proxy, never the raw socket.
 #
-# Add a service = one router label pair below + one backend line in nas-backends.
+# Add a service = one router label pair below + one backend line in nas-backends,
+# and put the app on the `nas-proxy` network.
 configs:
   nas-backends:
     content: |
       http:
         services:
-          duplicati:    {loadBalancer: {servers: [{url: "http://192.168.40.160:8200"}]}}
-          syncthing:    {loadBalancer: {servers: [{url: "http://192.168.40.160:8384"}]}}
-          vscode:       {loadBalancer: {servers: [{url: "http://192.168.40.160:3000"}]}}
-          speedtest:    {loadBalancer: {servers: [{url: "http://192.168.40.160:3002"}]}}
-          spotify-slsk: {loadBalancer: {servers: [{url: "http://192.168.40.160:3003"}]}}
+          duplicati:    {loadBalancer: {servers: [{url: "http://duplicati:8200"}]}}
+          syncthing:    {loadBalancer: {servers: [{url: "http://syncthing:8384"}]}}
+          vscode:       {loadBalancer: {servers: [{url: "http://openvscode-server:3000"}]}}
+          speedtest:    {loadBalancer: {servers: [{url: "http://openspeedtest:3000"}]}}
+          spotify-slsk: {loadBalancer: {servers: [{url: "http://spotify-slsk:8000"}]}}
 services:
+  socket-proxy:
+    container_name: socket-proxy
+    image: lscr.io/linuxserver/socket-proxy:3.4.8-r0-ls107@sha256:6beb1743581ec3b2ed1a2bafd617e8c7a1d7ae2fe835293e333327618fc2b925
+    restart: unless-stopped
+    # GET-only: containers + events (POST defaults to 0)
+    environment:
+      CONTAINERS: 1
+      EVENTS: 1
+      PING: 1
+      VERSION: 1
+    read_only: true
+    tmpfs:
+      - /run
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+
   traefik:
     container_name: traefik
     image: ghcr.io/traefik/traefik:v3.8.0@sha256:cd3078e07dfe0c551b1df6fca2697c52f35da0a18c7bd81da4d3b1f012405098
     restart: unless-stopped
+    depends_on: [socket-proxy]
     command:
       - --entryPoints.web.address=:80
       - --entryPoints.web.http.redirections.entryPoint.to=websecure
@@ -35,6 +55,7 @@ services:
       - --certificatesResolvers.cf.acme.dnsChallenge.provider=cloudflare
       - --certificatesResolvers.cf.acme.storage=/certs/acme.json
       - --providers.docker=true
+      - --providers.docker.endpoint=tcp://socket-proxy:2375
       - --providers.docker.exposedByDefault=false
       - --providers.file.directory=/etc/traefik/dynamic
     environment:
@@ -55,26 +76,29 @@ services:
       traefik.http.routers.speedtest.service: speedtest@file
       traefik.http.routers.spotify-slsk.rule: Host(`spotify-slsk.atoca.house`)
       traefik.http.routers.spotify-slsk.service: spotify-slsk@file
+    networks: [default, nas-proxy]
     ports:
       - 192.168.60.250:80:80
       - 192.168.60.250:443:443
     volumes:
       - acme:/certs
-      - /var/run/docker.sock:/var/run/docker.sock:ro
 
   dexd:
     container_name: dexd
     image: ghcr.io/ishioni/dexd:0.4.5@sha256:f1e793713645dfe1aa2f7c85ee89814e5e96741d83c2a927a25700f910c5db21
     restart: unless-stopped
+    depends_on: [socket-proxy]
     environment:
       UNIFI_HOST: https://192.168.10.1
       UNIFI_API_KEY: ${DEXD_UNIFI_API_KEY}
       DEFAULT_TARGET: 192.168.60.250
       # Distinct owner from the cluster's unifi-dns (external-dns, owner "main")
       TXT_OWNER: unraid
+      DOCKER_HOST: tcp://socket-proxy:2375
     ports:
       - 9121:8080  # Prometheus metrics (scraped by the cluster)
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock:ro
+networks:
+  nas-proxy:
+    external: true
 volumes:
   acme: {}

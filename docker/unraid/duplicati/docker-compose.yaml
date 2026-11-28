@@ -3,9 +3,7 @@ services:
   duplicati:
     image: lscr.io/linuxserver/duplicati:2.4.1@sha256:d22ddc91ec77c5b044213046e7182dc6810fbd2c3176da8de9d99aaeb6429d48
     container_name: duplicati
-    network_mode: bridge
-    ports:
-      - "8200:8200"
+    networks: [nas-proxy]
     environment:
       - PUID=99
       - PGID=100
@@ -29,3 +27,6 @@ services:
     restart: unless-stopped
     labels:
       - "net.unraid.docker.icon=https://raw.githubusercontent.com/linuxserver/docker-templates/master/linuxserver.io/img/duplicati-logo.png"
+networks:
+  nas-proxy:
+    external: true

@@ -4,9 +4,8 @@ services:
     image: lscr.io/linuxserver/syncthing:v1.30.0-ls188@sha256:a2787b40b89a04b33cea95e7304bb2efc0a126c2676d9e6291b59cfb9ced4b88
     container_name: syncthing
     restart: unless-stopped
-    network_mode: bridge
+    networks: [nas-proxy]
     ports:
-      - "8384:8384"
       - 22000:22000/tcp
       - 22000:22000/udp
       - 21027:21027/udp
@@ -28,3 +27,6 @@ services:
           memory: 128M
     labels:
       - "net.unraid.docker.icon=https://raw.githubusercontent.com/linuxserver/docker-templates/master/linuxserver.io/img/syncthing-icon.png"
+networks:
+  nas-proxy:
+    external: true

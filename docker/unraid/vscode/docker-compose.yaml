@@ -3,9 +3,7 @@ services:
   openvscode-server:
     image: lscr.io/linuxserver/openvscode-server:1.109.5@sha256:3a8bef142c1bd8e6b937ca56b3eb145f22632bd01d4ca0021f37e2e79eb15bb1
     container_name: openvscode-server
-    network_mode: bridge
-    ports:
-      - "3000:3000"
+    networks: [nas-proxy]
     volumes:
       - /mnt/blaze/appdata:/appdata
     environment:
@@ -27,3 +25,6 @@ services:
     restart: unless-stopped
     labels:
       - "net.unraid.docker.icon=https://raw.githubusercontent.com/linuxserver/docker-templates/master/linuxserver.io/img/openvscode-server-logo.png"
+networks:
+  nas-proxy:
+    external: true

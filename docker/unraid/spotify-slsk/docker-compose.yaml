@@ -4,8 +4,7 @@ services:
   spotify-slsk:
     image: ghcr.io/guilhermewolf/spotify-slsk/spotify-slsk:2.1.0@sha256:fe247ca6cc597baa132f0aeebbd539993c21e6780feabbcc5b93a34e2164b1c3
     user: 99:100
-    ports:
-      - 3003:8000
+    networks: [nas-proxy]
     environment:
       - SPOTIPY_CLIENT_ID=${SPOTIPY_CLIENT_ID}
       - SPOTIPY_CLIENT_SECRET=${SPOTIPY_CLIENT_SECRET}
@@ -27,3 +26,6 @@ services:
           cpus: '1.0'
           memory: 1G
     restart: unless-stopped
+networks:
+  nas-proxy:
+    external: true

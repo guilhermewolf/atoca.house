@@ -3,5 +3,7 @@ services:
     image: openspeedtest/latest:v2.0.9@sha256:ba63bc8396e5ea334b58b96d925cd173957649935abb88efc9d8ada112cc45f8
     container_name: SpeedTest-By-OpenSpeedTest
     restart: unless-stopped
-    ports:
-      - "3002:3000"
+    networks: [nas-proxy]
+networks:
+  nas-proxy:
+    external: true

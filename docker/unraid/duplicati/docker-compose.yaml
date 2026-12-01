@@ -1,7 +1,7 @@
 
 services:
   duplicati:
-    image: lscr.io/linuxserver/duplicati:2.4.1@sha256:d22ddc91ec77c5b044213046e7182dc6810fbd2c3176da8de9d99aaeb6429d48
+    image: lscr.io/linuxserver/duplicati:2.4.1@sha256:2f77ced6e856f8113faa9eb49cb1d3f894bc56a41303c32d8527d2ed5c6842cb
     container_name: duplicati
     networks: [nas-proxy]
     environment:

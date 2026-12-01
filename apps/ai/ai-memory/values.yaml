@@ -11,7 +11,7 @@ controllers:
         image:
           # renovate: datasource=docker depName=akitaonrails/ai-memory
           repository: docker.io/akitaonrails/ai-memory
-          tag: 3.6.4@sha256:f6c6b100b415dc51c27693603b2662bb1cd98040342339d23e73b3eecc3b3158
+          tag: 3.6.6@sha256:e5d8ad4565b71dc5b799a34ad6f741ebfe9a4f2475de04f17a39a9607785cfd0
         args:
           - serve
           - --transport

@@ -19,7 +19,9 @@
     ":timezone(Europe/Amsterdam)",
   ],
 
-  dependencyDashboardTitle: "Renovate Dashboard 🤖",
+  dependencyDashboard: {
+    title: "Renovate Dashboard 🤖",
+  },
 
   suppressNotifications: [
     "prEditedNotification",

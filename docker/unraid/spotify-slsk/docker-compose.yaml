@@ -3,7 +3,7 @@
 services:
   spotify-slsk:
     container_name: spotify-slsk
-    image: ghcr.io/guilhermewolf/spotify-slsk/spotify-slsk:2.1.0@sha256:fe247ca6cc597baa132f0aeebbd539993c21e6780feabbcc5b93a34e2164b1c3
+    image: ghcr.io/guilhermewolf/spotify-slsk/spotify-slsk:2.1.1@sha256:12a3d239e5637a624f3106f66aed6a022d64fd942d3598a5bbc51d7475b15081
     user: 99:100
     networks: [nas-proxy]
     labels:

@@ -14,7 +14,7 @@ controllers:
         image: &image
           # renovate: datasource=docker depName=docker.io/library/odoo
           repository: docker.io/library/odoo
-          tag: 19.0-20261123@sha256:c30b26d599d06c2fe9ce5c215725f034ad7636326b4f9ce2469eabb5e59ea1a3
+          tag: 19.0-20261123@sha256:3183c50b5b093d91920bc92bb5213f3cf2292ba3d7d37a53c591bc0f2ec2f260
         env:
           # OCA/server-auth branch 19.0 (auth_oidc for 20.0 is still an open MIG PR #1036)
           OCA_SERVER_AUTH_REF: fd09d42bc9b093281bf8a34726af69fffccce6de

@@ -10,8 +10,10 @@ auto_discovery:
   remove_volumes: false
 reconciliation:
   enabled: true
+  # No `die`: Unraid's Appdata Backup stops containers at 07:00 to tar appdata,
+  # and reconciling on `die` restarted them mid-backup ("file changed as we
+  # read it"). Crashes are covered by `restart: unless-stopped`.
   events:
-    - die
     - destroy
     - unhealthy
 # external_secrets: per stack in <stack>/.doco-cd.yaml (1Password, vault "Unraid").

@@ -8,7 +8,7 @@ controllers:
         image:
           # renovate: datasource=docker depName=lissy93/web-check
           repository: lissy93/web-check
-          tag: 2.4.5@sha256:502b8b604c1e03beac766cce7b07db7f8faf7acd03a5be732563279237a6943d
+          tag: 2.4.7@sha256:9cab7124a3b34b4988f35e6a9ecc008c4f5f3eb80bc51dd903087f95dc31af8e
         env:
           TZ: Europe/Amsterdam
           # Chromium (screenshots/tech-stack) needs a writable HOME

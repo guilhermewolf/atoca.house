@@ -2,15 +2,11 @@
 locals {
   subdomains = [
     "compartilhado",
-    "duplicati",
     "hass",
     "kuma",
     "kvm",
     "mass",
-    "npm",
-    "portainer",
-    "syncthing",
-    "vscode",
+    "npm"
   ]
   domain = "atoca.house"
 }

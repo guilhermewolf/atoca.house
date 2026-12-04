@@ -1,0 +1,22 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/litellm.home-operations.com/litellmmodel_v1alpha1.json
+# Nous Portal ~latest alias: follows the newest GPT Sol. Explicit entry because
+# the nous/* wildcard lists LiteLLM's bare OpenAI names (nous/gpt-6.2-sol), which
+# Nous rejects with a 404: its catalog ids carry a vendor prefix (openai/gpt-6.2-sol).
+# Used by the Home Assistant Assist pipelines.
+apiVersion: litellm.home-operations.com/v1alpha1
+kind: LiteLLMModel
+metadata:
+  name: nous-gpt-sol
+spec:
+  modelName: nous-gpt-sol
+  params:
+    model: openai/~openai/gpt-sol-latest
+    apiBase: https://inference-api.nousresearch.com/v1
+    apiKeyRef:
+      name: litellm-secret
+      key: NOUS_API_KEY
+    dropParams: true
+  info:
+    supportsFunctionCalling: true
+    supportsVision: true

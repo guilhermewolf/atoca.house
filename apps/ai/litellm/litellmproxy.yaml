@@ -46,6 +46,7 @@ spec:
       - gemma4-e4b: ["cerebras-gpt-oss-120b", "groq-gpt-oss-120b"]
       - nous-claude-opus: ["nous-claude-sonnet", "cerebras-gpt-oss-120b", "groq-gpt-oss-120b", "qwen3.5-9b"]
       - nous-claude-sonnet: ["cerebras-gpt-oss-120b", "groq-gpt-oss-120b", "qwen3.5-9b"]
+      - nous-gpt-sol: ["nous-claude-sonnet", "cerebras-gpt-oss-120b", "groq-gpt-oss-120b", "qwen3.5-9b"]
       - chatgpt/gpt-6.1-sol: ["chatgpt/gpt-6-sol", "cerebras-gpt-oss-120b", "groq-gpt-oss-120b", "qwen3.5-9b"]
       - chatgpt/gpt-6-luna: ["chatgpt/gpt-6-sol", "cerebras-gpt-oss-120b", "groq-gpt-oss-120b", "qwen3.5-9b"]
       - chatgpt/gpt-6-sol: ["cerebras-gpt-oss-120b", "groq-gpt-oss-120b", "qwen3.5-9b"]

@@ -1,7 +1,7 @@
 ---
 # ChatGPT subscription OAuth token (auth.json). Must be writable and persistent:
 # litellm rotates the single-use refresh token in place (~every 10 days).
-# RWO is fine at replicas: 1.
+# RWO: the two litellm replicas are co-located (see litellmproxy.yaml affinity).
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:

@@ -1,0 +1,28 @@
+---
+# LiteLLM custom callbacks, mounted at /etc/litellm-hooks (on PYTHONPATH) so the
+# proxy can import them as `custom_hooks.<instance>` (see litellmproxy.yaml).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: litellm-custom-hooks
+data:
+  custom_hooks.py: |
+    from litellm.integrations.custom_logger import CustomLogger
+
+
+    class DropLanguage(CustomLogger):
+        """Let Whisper auto-detect the spoken language.
+
+        Home Assistant always sends the pipeline language (en) with each
+        transcription, and Whisper then translates Portuguese/French speech
+        into English. Only the `whisper-auto` alias is touched, so other
+        Whisper consumers keep their explicit language.
+        """
+
+        async def async_pre_call_hook(self, user_api_key_dict, cache, data, call_type):
+            if data.get("model") == "whisper-auto":
+                data.pop("language", None)
+            return data
+
+
+    drop_language = DropLanguage()

@@ -1,0 +1,21 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/litellm.home-operations.com/litellmmodel_v1alpha1.json
+# Nous Portal ~latest alias: follows the newest Claude Haiku. Fast and cheap,
+# with tool calling and vision: the Home Assistant voice agents and AI tasks
+# (house mood, daily message, 3D printer camera check) run on it.
+apiVersion: litellm.home-operations.com/v1alpha1
+kind: LiteLLMModel
+metadata:
+  name: nous-fast
+spec:
+  modelName: nous-fast
+  params:
+    model: openai/~anthropic/claude-haiku-latest
+    apiBase: https://inference-api.nousresearch.com/v1
+    apiKeyRef:
+      name: litellm-secret
+      key: NOUS_API_KEY
+    dropParams: true
+  info:
+    supportsFunctionCalling: true
+    supportsVision: true

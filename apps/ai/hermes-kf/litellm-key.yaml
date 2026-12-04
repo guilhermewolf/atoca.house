@@ -21,8 +21,11 @@ spec:
     - nous-claude-sonnet
     - openrouter-free
     - groq-gpt-oss-120b
-    - cerebras-gpt-oss-120b
     - qwen3.5-9b
+  # Spend cap per rolling 30 days (USD, Nous credits): requests are refused
+  # once it is spent; resets automatically. LiteLLM alerts in prometheusrule.yaml.
+  maxBudget: "5"
+  budgetDuration: 30d
   rpmLimit: 60
   maxParallelRequests: 4
   metadata:

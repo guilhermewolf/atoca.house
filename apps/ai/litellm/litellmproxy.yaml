@@ -7,7 +7,10 @@ metadata:
 spec:
   # Renovate's kubernetes manager picks up this image line.
   image: ghcr.io/berriai/litellm-non_root:1.110.4@sha256:c626bac46847bc539118c252a63c430728088e1cd0707ca39ff4ed5f7868057a
-  replicas: 1
+  # Two pods survive a crash/OOM and roll without downtime. Both share the
+  # node (affinity below) because the ChatGPT token PVC is RWO and no RWX
+  # class exists; a node loss reschedules both once Ceph releases the volume.
+  replicas: 2
   # Models come from LiteLLMModel CRs in ./models, rendered into config.yaml
   # (GitOps source of truth). Postgres still backs the UI, virtual keys, spend.
   applyMode: file
@@ -19,6 +22,11 @@ spec:
       key: LITELLM_MASTER_KEY
   generalSettings:
     health_check_endpoint: /v1/health
+    # UI login is SSO only (Authelia); no shared UI_USERNAME/master-key login.
+    # The master key still works for the API.
+    disable_env_credential_login: true
+    # Spend logs live in Postgres; keep a month (budgets/alerts use counters).
+    maximum_spend_logs_retention_period: 30d
   routerSettings:
     routing_strategy: simple-shuffle
     redis_host: os.environ/REDIS_HOST
@@ -36,27 +44,34 @@ spec:
     # every chain. Paid subscriptions are sources, never cross-provider fallback
     # targets, so no request silently burns Nous credit or ChatGPT quota.
     fallbacks:
-      - groq-gpt-oss-120b: ["cerebras-gpt-oss-120b", "qwen3.5-9b"]
-      - cerebras-gpt-oss-120b: ["groq-gpt-oss-120b", "qwen3.5-9b"]
-      - openrouter-free: ["cerebras-gpt-oss-120b", "groq-gpt-oss-120b", "qwen3.5-9b"]
-      - mistral-small: ["cerebras-gpt-oss-120b", "groq-gpt-oss-120b", "qwen3.5-9b"]
-      - qwen3.5-9b: ["cerebras-gpt-oss-120b", "groq-gpt-oss-120b"]
-      - qwen3.8-27b: ["cerebras-gpt-oss-120b", "groq-gpt-oss-120b"]
-      - gemma4-12b: ["cerebras-gpt-oss-120b", "groq-gpt-oss-120b"]
-      - gemma4-e4b: ["cerebras-gpt-oss-120b", "groq-gpt-oss-120b"]
-      - nous-claude-opus: ["nous-claude-sonnet", "cerebras-gpt-oss-120b", "groq-gpt-oss-120b", "qwen3.5-9b"]
-      - nous-claude-sonnet: ["cerebras-gpt-oss-120b", "groq-gpt-oss-120b", "qwen3.5-9b"]
-      - nous-gpt-sol: ["nous-claude-sonnet", "cerebras-gpt-oss-120b", "groq-gpt-oss-120b", "qwen3.5-9b"]
-      - chatgpt/gpt-6.1-sol: ["chatgpt/gpt-6-sol", "cerebras-gpt-oss-120b", "groq-gpt-oss-120b", "qwen3.5-9b"]
-      - chatgpt/gpt-6-luna: ["chatgpt/gpt-6-sol", "cerebras-gpt-oss-120b", "groq-gpt-oss-120b", "qwen3.5-9b"]
-      - chatgpt/gpt-6-sol: ["cerebras-gpt-oss-120b", "groq-gpt-oss-120b", "qwen3.5-9b"]
+      - groq-gpt-oss-120b: ["openrouter-free", "qwen3.5-9b"]
+      - openrouter-free: ["groq-gpt-oss-120b", "qwen3.5-9b"]
+      - qwen3.5-9b: ["groq-gpt-oss-120b", "openrouter-free"]
+      - qwen3.8-27b: ["groq-gpt-oss-120b", "qwen3.5-9b"]
+      - gemma4-12b: ["groq-gpt-oss-120b", "qwen3.5-9b"]
+      - gemma4-e4b: ["groq-gpt-oss-120b", "qwen3.5-9b"]
+      - nous-claude-opus: ["nous-claude-sonnet", "groq-gpt-oss-120b", "qwen3.5-9b"]
+      - nous-claude-sonnet: ["groq-gpt-oss-120b", "qwen3.5-9b"]
+      - nous-gpt-sol: ["nous-claude-sonnet", "groq-gpt-oss-120b", "qwen3.5-9b"]
+      # Voice path: free fast tiers keep Assist answering if Nous is down.
+      - nous-fast: ["groq-gpt-oss-120b", "qwen3.5-9b"]
+      # Voice STT: same Groq Whisper; the hook only matters for language.
+      - whisper-auto: ["whisper-large-v3"]
+      - chatgpt/gpt-6.1-sol: ["chatgpt/gpt-6-sol", "groq-gpt-oss-120b", "qwen3.5-9b"]
+      - chatgpt/gpt-6-luna: ["chatgpt/gpt-6-sol", "groq-gpt-oss-120b", "qwen3.5-9b"]
+      - chatgpt/gpt-6-sol: ["groq-gpt-oss-120b", "qwen3.5-9b"]
   callbacks:
     success: ["prometheus"]
+    # custom-hooks.yaml: strips `language` on whisper-auto so Whisper auto-detects.
+    callbacks: ["custom_hooks.drop_language"]
   litellmSettings:
     prometheus_adapter: true
     cache: true
     cache_params:
       type: redis
+      # Opt-in only: Home Assistant asks identical questions ("which lights are
+      # on?") whose answers change; a cached reply would be stale.
+      mode: default_off
       host: os.environ/REDIS_HOST
       port: os.environ/REDIS_PORT
     drop_params: false
@@ -68,6 +83,9 @@ spec:
       value: INFO
     - name: LITELLM_MODE
       value: PRODUCTION
+    # custom-hooks.yaml is mounted here; litellm imports custom_hooks.* from it.
+    - name: PYTHONPATH
+      value: /etc/litellm-hooks
     - name: REDIS_HOST
       value: dragonfly.dragonfly-cluster.svc.cluster.local
     - name: REDIS_PORT
@@ -139,9 +157,17 @@ spec:
     - name: chatgpt-auth
       persistentVolumeClaim:
         claimName: litellm-chatgpt-auth
+    - name: custom-hooks
+      configMap:
+        name: litellm-custom-hooks
   volumeMounts:
     - name: chatgpt-auth
       mountPath: /data/chatgpt
+    # Own dir on PYTHONPATH: a subPath file inside the read-only config mount
+    # fails on container restart ("not a directory").
+    - name: custom-hooks
+      mountPath: /etc/litellm-hooks
+      readOnly: true
     - name: postgres-ca
       mountPath: /etc/ssl/postgres/ca.crt
       subPath: ca.crt

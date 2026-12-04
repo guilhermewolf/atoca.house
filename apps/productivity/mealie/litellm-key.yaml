@@ -11,12 +11,14 @@ spec:
   keyAlias: mealie
   secretName: mealie-litellm-key
   secretKey: OPENAI_API_KEY
-  # cerebras is the primary (30k input fits scraped recipe pages); the rest are
-  # its fallback chain in litellmproxy.yaml.
+  # nous-fast (Haiku via Nous, ~$0.003 per 30k-token recipe page) is the
+  # primary; the rest are its fallback chain in litellmproxy.yaml.
   models:
-    - cerebras-gpt-oss-120b
+    - nous-fast
     - groq-gpt-oss-120b
     - qwen3.5-9b
+  maxBudget: "5"
+  budgetDuration: 30d
   rpmLimit: 30
   maxParallelRequests: 2
   metadata:
@@ -33,10 +35,12 @@ spec:
   secretName: social-to-mealie-litellm-key
   secretKey: OPENAI_API_KEY
   models:
-    - cerebras-gpt-oss-120b
+    - nous-fast
     - groq-gpt-oss-120b
     - qwen3.5-9b
     - whisper-large-v3
+  maxBudget: "5"
+  budgetDuration: 30d
   rpmLimit: 30
   maxParallelRequests: 2
   metadata:

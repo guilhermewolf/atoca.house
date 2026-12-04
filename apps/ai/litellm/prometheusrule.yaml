@@ -1,0 +1,78 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+# LiteLLM alerts from its own /metrics (servicemonitor.yaml). Budget gauges are
+# per virtual key (label hashed_api_key / api_key_alias) and refresh whenever
+# the key is used; keys without a budget report +Inf and never match. Every
+# replica exports the same per-key gauges, so collapse pods with max by first.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: litellm
+spec:
+  groups:
+    - name: litellm.rules
+      rules:
+        - alert: LiteLLMDown
+          expr: |-
+            absent(up{namespace="litellm", job="litellm"} == 1)
+          for: 5m
+          annotations:
+            summary: >-
+              LiteLLM proxy is down: every app using AI (Home Assistant voice,
+              Open WebUI, Hermes, Mealie) is failing
+          labels:
+            severity: critical
+
+        - alert: LiteLLMKeyBudgetLow
+          expr: |-
+            (
+              max by (hashed_api_key, api_key_alias) (litellm_remaining_api_key_budget_metric)
+                / on(hashed_api_key) group_left
+              max by (hashed_api_key) (litellm_api_key_max_budget_metric)
+            ) < 0.2
+          for: 15m
+          annotations:
+            summary: >-
+              LiteLLM key {{ $labels.api_key_alias }} has used over 80% of its
+              30-day budget
+          labels:
+            severity: warning
+
+        - alert: LiteLLMKeyBudgetExhausted
+          expr: |-
+            max by (hashed_api_key, api_key_alias) (litellm_remaining_api_key_budget_metric) <= 0
+          for: 5m
+          annotations:
+            summary: >-
+              LiteLLM key {{ $labels.api_key_alias }} spent its 30-day budget:
+              its requests are refused until the budget resets
+          labels:
+            severity: critical
+
+        - alert: LiteLLMHighFailureRate
+          expr: |-
+            (
+              sum(rate(litellm_proxy_failed_requests_metric_total[15m]))
+                / sum(rate(litellm_proxy_total_requests_metric_total[15m]))
+            ) > 0.25
+            and sum(rate(litellm_proxy_total_requests_metric_total[15m])) > 0.005
+          for: 15m
+          annotations:
+            summary: >-
+              {{ $value | humanizePercentage }} of LiteLLM requests are failing
+              (after fallbacks)
+          labels:
+            severity: warning
+
+        - alert: LiteLLMDeploymentOutage
+          # 2 = outage. Fallback chains cover a single provider, so warn only
+          # when it lasts: an expired key or a dead free tier.
+          expr: |-
+            max by (litellm_model_name, api_provider) (litellm_deployment_state) == 2
+          for: 1h
+          annotations:
+            summary: >-
+              LiteLLM model {{ $labels.litellm_model_name }} has been failing for
+              an hour (expired key, billing or provider outage)
+          labels:
+            severity: warning

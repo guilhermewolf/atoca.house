@@ -1,0 +1,15 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/litellm.home-operations.com/litellmmodel_v1alpha1.json
+# Speech-to-text for the Home Assistant voice pipeline (EN/PT/FR). Same Groq
+# free-tier Whisper as whisper-large-v3, but the custom_hooks.drop_language
+# callback strips the `language` field so Whisper auto-detects it.
+apiVersion: litellm.home-operations.com/v1alpha1
+kind: LiteLLMModel
+metadata:
+  name: groq-whisper-auto
+spec:
+  modelName: whisper-auto
+  params:
+    model: groq/whisper-large-v3
+  info:
+    mode: audio_transcription

@@ -11,6 +11,10 @@ spec:
   secretKey: LITELLM_API_KEY
   # No `models` = every model group on the proxy (cloud, subscriptions, local
   # ollama). Not `models: []`: the API server drops the empty list -> Argo drift.
+  # Spend cap per rolling 30 days (USD, Nous credits): requests are refused
+  # once it is spent; resets automatically. LiteLLM alerts in prometheusrule.yaml.
+  maxBudget: "10"
+  budgetDuration: 30d
   rpmLimit: 60
   maxParallelRequests: 4
   metadata:

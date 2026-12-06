@@ -18,7 +18,7 @@ controllers:
       app:
         image:
           repository: ghcr.io/kdwils/envoy-proxy-bouncer
-          tag: v0.8.4@sha256:3c7ff986f04c5f1739989463d2e9553f0e7163f9a55d02d240ed6e794e4078f0
+          tag: v0.8.5@sha256:3dfe43dd30aa8c587d611fd2dcc3f6a7428b7063c0b431ff7af8ce2d74c7cf4b
         env:
           ENVOY_BOUNCER_BOUNCER_BANSTATUSCODE: 418
           ENVOY_BOUNCER_BOUNCER_ENABLED: true

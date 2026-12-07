@@ -31,6 +31,13 @@ spec:
     name: mcp-tools
   replicas: 1
   config:
+    operational:
+      timeouts:
+        # Default backend timeout is 30s; prowlarr_search fans out to every
+        # indexer and routinely needs longer. ToolHive's stdio proxy caps a
+        # request at 60s anyway (see kubesearch-mcp), so 60s is the ceiling.
+        perWorkload:
+          arr-mcp: 60s
     aggregation:
       # Tool names become workload_tool, e.g. grafana-mcp_query_prometheus.
       conflictResolution: prefix

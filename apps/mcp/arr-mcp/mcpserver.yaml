@@ -17,7 +17,7 @@ spec:
     - name: RADARR_URL
       value: http://radarr.radarr.svc.cluster.local
     - name: PROWLARR_URL
-      value: http://prowlarr.prowlarr.svc.cluster.local:9696
+      value: http://prowlarr.prowlarr.svc.cluster.local
   secrets:
     - name: arr-mcp-sonarr-secret
       key: SONARR_API_KEY

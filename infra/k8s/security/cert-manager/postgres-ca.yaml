@@ -1,8 +1,8 @@
 ---
 # Internal PKI for Postgres mTLS.
 # selfSigned ClusterIssuer bootstraps a long-lived CA, which in turn backs the
-# `postgres-ca` ClusterIssuer used to sign the Postgres server + replication
-# leaf certificates (see apps/data/crunchy-postgres-cluster/certificates.yaml).
+# `postgres-ca` ClusterIssuer used to sign the Postgres server
+# leaf certificate (see apps/data/cnpg-cluster/certificates.yaml).
 #
 # The CA secret lives in the cert-manager namespace because a ClusterIssuer's
 # `ca.secretName` is resolved from cert-manager's cluster-resource namespace.

@@ -122,7 +122,7 @@ configMaps:
         addons_path = /var/lib/odoo/oca-addons
         data_dir = /var/lib/odoo
         ; No dbfilter: with one set, Odoo lists DBs by datdba = its role, and
-        ; Crunchy's DB isn't owned by odoo -> empty list -> DB selector page.
+        ; the DB wasn't owned by odoo on Crunchy -> empty list -> DB selector page.
         ; db_name alone pins every request to this DB without that query.
         db_name = odoo
         db_sslmode = verify-full

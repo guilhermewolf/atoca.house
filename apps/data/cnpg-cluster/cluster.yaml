@@ -45,87 +45,11 @@ spec:
       parameters:
         barmanObjectName: r2
 
-  # One-time logical import of every database + role from the live Crunchy
-  # cluster at bootstrap. Data written to Crunchy after bootstrap is NOT copied:
-  # stop the apps (or accept the gap) before this cluster is first created.
-  # Bootstrap only runs once; after cutover, swap this for a `recovery`
-  # bootstrap from the r2 ObjectStore and drop externalClusters.
+  # Created 2026-12-08 by a one-time monolith import from Crunchy (see git
+  # history). Bootstrap only runs at creation. To rebuild from backup, switch
+  # this to `recovery` from the r2 ObjectStore and archive under a new serverName.
   bootstrap:
-    initdb:
-      import:
-        type: monolith
-        # Crunchy adds a `pgbouncer` schema (get_auth() for its PgBouncer) to
-        # every DB, granted to the `_crunchypgbouncer` role we don't import.
-        # CNPG's Pooler doesn't need it; skipping it avoids restore errors.
-        pgDumpExtraOptions:
-          - --exclude-schema=pgbouncer
-        # Explicit lists: skips orphan DBs of removed apps (wiki, affine, docmost,
-        # kasm, sparkyfitness, spoolman) and Crunchy-internal roles.
-        databases:
-          - terraform
-          - vikunja
-          - authelia
-          - lldap
-          - twenty
-          - dispatcharr
-          - outline
-          - crowdsec
-          - open-webui
-          - jellystat
-          - atuin
-          - postiz
-          - litellm
-          - openwa
-          - donetick
-          - temporal
-          - temporal_visibility
-          - forgejo
-          - mealie
-          - python-app
-          - odoo
-          - snapotter
-          - paperclip
-          - excalidash
-        roles:
-          - terraform
-          - vikunja
-          - authelia
-          - lldap
-          - twenty
-          - dispatcharr
-          - outline
-          - crowdsec
-          - open-webui
-          - jellystat
-          - atuin
-          - postiz
-          - litellm
-          - openwa
-          - donetick
-          - temporal
-          - forgejo
-          - mealie
-          - python-app
-          - odoo
-          - snapotter
-          - paperclip
-          - excalidash
-        source:
-          externalCluster: crunchy
-
-  externalClusters:
-    - name: crunchy
-      connectionParameters:
-        host: postgres-primary.crunchy-postgres-cluster.svc
-        user: postgres
-        dbname: postgres
-        sslmode: verify-full
-      sslRootCert:
-        name: postgres-tls
-        key: ca.crt
-      password:
-        name: crunchy-superuser
-        key: password
+    initdb: {}
 
   resources:
     requests:

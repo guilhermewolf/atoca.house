@@ -67,7 +67,7 @@ The cluster uses **2-way replication** for storage, tolerating one node failure 
 
 **Storage & Backup:** [Rook-Ceph](https://rook.io/) provides distributed storage with block (RBD), filesystem (CephFS), and object (S3) storage capabilities across the 3-node cluster. [Volsync](https://volsync.readthedocs.io/) handles automated backup/restore using Restic. [Spegel](https://github.com/spegel-org/spegel) runs a stateless cluster-local OCI image mirror.
 
-**Data Management:** [Crunchy PostgreSQL Operator](https://github.com/CrunchyData/postgres-operator) manages HA PostgreSQL clusters with 3 replicas and dual backup repositories (MinIO local + Cloudflare R2). [Dragonfly Operator](https://github.com/dragonflydb/dragonfly-operator) provides a Redis-compatible in-memory datastore.
+**Data Management:** [CloudNativePG](https://cloudnative-pg.io/) runs a 3-instance HA PostgreSQL cluster with quorum sync replication, PgBouncer pooling, and WAL archiving + base backups to Cloudflare R2 (barman-cloud). [Dragonfly Operator](https://github.com/dragonflydb/dragonfly-operator) provides a Redis-compatible in-memory datastore.
 
 **Monitoring & Observability:** [Kube-Prometheus-Stack](https://github.com/prometheus-operator/kube-prometheus) delivers comprehensive monitoring with Prometheus, Alertmanager, and Grafana. [Victoria Logs](https://victoriametrics.com/products/victorialogs/) aggregates logs via [Fluent-Bit](https://fluentbit.io/). [Gatus](https://github.com/TwiN/gatus) provides uptime monitoring, [Headlamp](https://headlamp.dev/) offers a Kubernetes dashboard, and specialized exporters (Blackbox, Smartctl, Unpoller) monitor infrastructure. [KEDA](https://keda.sh/) enables event-driven autoscaling.
 

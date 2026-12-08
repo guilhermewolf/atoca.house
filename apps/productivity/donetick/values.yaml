@@ -21,7 +21,7 @@ controllers:
           DT_IS_USER_CREATION_DISABLED: true
           DT_SERVER_SERVE_SWAGGER: false
           DT_EMAIL_APPHOST: https://donetick.atoca.house
-          # Postgres (Crunchy) via PgBouncer: donetick hardcodes sslmode=disable
+          # Postgres (CNPG) via PgBouncer: donetick hardcodes sslmode=disable
           # and Postgres itself only accepts hostssl, while PgBouncer allows
           # plaintext clients (client_tls_sslmode: prefer). Creds via donetick-db-secret.
           DT_DATABASE_TYPE: postgres

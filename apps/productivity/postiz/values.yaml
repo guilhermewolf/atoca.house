@@ -18,7 +18,7 @@ controllers:
           BACKEND_INTERNAL_URL: "http://localhost:3000"
           IS_GENERAL: "true"
           RUN_CRON: "true"
-          # Crunchy Postgres TLS is signed by the cert-manager postgres-ca,
+          # Postgres TLS is signed by the cert-manager postgres-ca,
           # mounted at /etc/ssl/postgres/ca.crt and added to Node's trust store
           # so the pg/Mastra client verifies it (no SELF_SIGNED_CERT_IN_CHAIN).
           NODE_EXTRA_CA_CERTS: /etc/ssl/postgres/ca.crt

@@ -40,14 +40,6 @@
       matchPackageNames: ["/^forge\\.atoca\\.house\\//"],
       enabled: false,
     },
-    {
-      description: "Ignore Crunchy Data PGO registry SSL failure",
-      matchDatasources: ["docker"],
-      matchPackageNames: [
-        "registry.developers.crunchydata.com/crunchydata/pgo",
-      ],
-      enabled: false,
-    },
   ],
 
   // Prevent access to the internal Forgejo registry

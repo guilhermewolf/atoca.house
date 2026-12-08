@@ -1,0 +1,28 @@
+---
+# LiteLLM key for Home Assistant (HAOS, outside the cluster). The operator
+# mints it and writes Secret home-assistant-litellm-key (LITELLM_API_KEY) here;
+# copy it into HA's LiteLLM/OpenAI integration:
+#   just kube view-secret litellm home-assistant-litellm-key
+apiVersion: litellm.home-operations.com/v1alpha1
+kind: LiteLLMVirtualKey
+metadata:
+  name: home-assistant
+spec:
+  proxyRef: litellm
+  keyAlias: home-assistant
+  secretName: home-assistant-litellm-key
+  secretKey: LITELLM_API_KEY
+  # Assist conversation agents + AI tasks, voice STT, local fallback.
+  models:
+    - nous-fast
+    - nous-gpt-sol
+    - whisper-auto
+    - whisper-large-v3
+    - groq-gpt-oss-120b
+    - qwen3.5-9b
+  maxBudget: "10"
+  budgetDuration: 30d
+  rpmLimit: 60
+  maxParallelRequests: 6
+  metadata:
+    consumer: home-assistant

@@ -1,5 +1,5 @@
 ---
-# Per-consumer LiteLLM keys (see apps/ai/hermes/litellm-key.yaml). The operator
+# Per-consumer LiteLLM key (not the master key). The operator
 # mints each via the proxy admin API and writes the Secret into this namespace.
 apiVersion: litellm.home-operations.com/v1alpha1
 kind: LiteLLMVirtualKey

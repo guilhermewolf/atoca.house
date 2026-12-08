@@ -1,0 +1,25 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/external-secrets.io/clustersecretstore_v1.json
+# Lets the mcp namespace read the operator-generated GrafanaServiceAccount
+# token (serviceaccount-mcp.yaml). Limited to mcp: the grafana namespace also
+# holds the admin credentials.
+apiVersion: external-secrets.io/v1
+kind: ClusterSecretStore
+metadata:
+  name: grafana-store
+spec:
+  conditions:
+    - namespaces: ["mcp"]
+  provider:
+    kubernetes:
+      remoteNamespace: grafana
+      server:
+        caProvider:
+          type: ConfigMap
+          name: "kube-root-ca.crt"
+          key: "ca.crt"
+          namespace: grafana
+      auth:
+        serviceAccount:
+          name: external-secrets
+          namespace: external-secrets

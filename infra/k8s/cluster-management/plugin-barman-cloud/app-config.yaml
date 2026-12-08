@@ -1,0 +1,9 @@
+---
+# Application configuration for the CNPG Barman Cloud plugin (WAL archive + base backups to S3).
+# Namespace deliberately != app name: the plugin must run in the CNPG operator's namespace.
+app:
+  name: plugin-barman-cloud
+  namespace: cloudnative-pg
+  chart: plugin-barman-cloud
+  chartRepo: ghcr.io/cloudnative-pg/charts
+  chartVersion: 0.9.0

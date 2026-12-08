@@ -1,0 +1,8 @@
+---
+# Application configuration for the CloudNativePG operator (replaces crunchy-postgres-operator)
+app:
+  name: cloudnative-pg
+  namespace: cloudnative-pg
+  chart: cloudnative-pg
+  chartRepo: ghcr.io/cloudnative-pg/charts
+  chartVersion: 0.29.2

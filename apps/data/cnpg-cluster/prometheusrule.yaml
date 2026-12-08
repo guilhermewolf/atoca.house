@@ -1,0 +1,90 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: cnpg-cluster
+spec:
+  groups:
+    - name: cnpg.health
+      rules:
+        - alert: CNPGInstanceDown
+          expr: |-
+            up{namespace="cnpg-cluster", job=~".*postgres$"} == 0 or cnpg_collector_up{namespace="cnpg-cluster"} == 0
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: Postgres instance {{ $labels.pod }} is down
+            description: The CNPG exporter on {{ $labels.pod }} is unreachable or cannot query Postgres.
+        - alert: CNPGInstancesMissing
+          expr: |-
+            count(cnpg_collector_up{namespace="cnpg-cluster"} == 1) < 3
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: Only {{ $value }}/3 Postgres instances are up
+            description: Quorum sync replication needs 1 healthy standby; with fewer, commits block.
+        - alert: CNPGReplicationLag
+          expr: |-
+            max by (pod) (cnpg_pg_replication_lag{namespace="cnpg-cluster"}) > 60
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: Postgres replica {{ $labels.pod }} is {{ $value | humanizeDuration }} behind
+            description: Streaming replication lag above 60s for 5 minutes.
+        - alert: CNPGWALArchivingFailing
+          # archive_timeout is 5min, so a healthy primary archives at least every 5min.
+          expr: |-
+            increase(cnpg_pg_stat_archiver_failed_count{namespace="cnpg-cluster"}[15m]) > 0
+            or time() - cnpg_pg_stat_archiver_last_archived_time{namespace="cnpg-cluster"} > 1800
+          for: 15m
+          labels:
+            severity: critical
+          annotations:
+            summary: Postgres WAL archiving to R2 is failing on {{ $labels.pod }}
+            description: >-
+              No WAL archived for 30m or archive errors in the last 15m. Point-in-time
+              recovery is at risk and pg_wal will grow until archiving recovers.
+        - alert: CNPGBackupStale
+          # ScheduledBackup postgres-daily runs at 02:00; allow a missed run's slack.
+          expr: |-
+            time() - max(barman_cloud_cloudnative_pg_io_last_available_backup_timestamp{namespace="cnpg-cluster"}) > 30 * 3600
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: Last Postgres base backup is {{ $value | humanizeDuration }} old
+            description: The daily barman-cloud backup to R2 has not completed for over 30h.
+        - alert: CNPGConnectionsHigh
+          expr: |-
+            sum(cnpg_backends_total{namespace="cnpg-cluster", pod=~"postgres-[0-9]+"}) by (pod)
+            / on (pod) max by (pod) (cnpg_pg_settings_setting{namespace="cnpg-cluster", name="max_connections"}) > 0.8
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: Postgres {{ $labels.pod }} at {{ $value | humanizePercentage }} of max_connections
+            description: New connections will be refused at 100%.
+        - alert: CNPGVolumeFillingUp
+          expr: |-
+            kubelet_volume_stats_used_bytes{namespace="cnpg-cluster"}
+            / kubelet_volume_stats_capacity_bytes{namespace="cnpg-cluster"} > 0.8
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: Postgres volume {{ $labels.persistentvolumeclaim }} is {{ $value | humanizePercentage }} full
+            description: Grow the Cluster's storage.size before it fills; a full volume stops Postgres.
+        - alert: CNPGPoolerDown
+          expr: |-
+            count(cnpg_pgbouncer_up{namespace="cnpg-cluster"} == 1) < 1
+            or absent(cnpg_pgbouncer_up{namespace="cnpg-cluster"})
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: No PgBouncer pod can reach Postgres
+            description: Pooled apps (atuin, donetick, arc-runners/terraform) cannot connect.

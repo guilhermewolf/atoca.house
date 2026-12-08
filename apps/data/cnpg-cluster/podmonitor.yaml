@@ -12,3 +12,17 @@ spec:
   podMetricsEndpoints:
     - port: metrics
       interval: 30s
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/podmonitor_v1.json
+# PgBouncer exporter on the Pooler pods (cnpg_pgbouncer_*).
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: postgres-pgbouncer
+spec:
+  selector:
+    matchLabels:
+      cnpg.io/poolerName: postgres-pgbouncer
+  podMetricsEndpoints:
+    - port: metrics
+      interval: 30s

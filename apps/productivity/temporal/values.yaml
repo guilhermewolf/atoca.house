@@ -30,7 +30,7 @@ controllers:
           SQL_TLS_ENABLED: "true"
           SQL_HOST_VERIFICATION: "true"
           SQL_CA: *pgca
-          # Talks to postgres-primary directly (headless Service -> primary pod IP).
+          # Talks to the primary directly (postgres-rw Service), not pgbouncer.
           # pgbouncer runs pool_mode=transaction, which breaks Temporal's prepared
           # statements. After a Patroni failover, pooled conns can stay pinned to
           # the demoted (read-only) node until they expire; default lifetime 1h

@@ -2,8 +2,8 @@ set quiet := true
 set shell := ['bash', '-euo', 'pipefail', '-c']
 
 terraform_dir := justfile_dir() + '/infra/terraform'
-pg_namespace := 'crunchy-postgres-cluster'
-pg_secret := 'postgres-pguser-terraform'
+pg_namespace := 'cnpg-cluster'
+pg_secret := 'pguser-terraform'
 pg_local_port := '15432'
 op_item := 'op://K8s/opentofu-secrets'
 
@@ -26,7 +26,7 @@ run +args:
     cd "{{ terraform_dir }}"
 
     secret() { kubectl -n {{ pg_namespace }} get secret {{ pg_secret }} -o jsonpath="{.data.$1}" | base64 -d; }
-    pg_user=$(secret user); pg_pass=$(secret password); pg_db=$(secret dbname)
+    pg_user=$(secret username); pg_pass=$(secret password); pg_db=terraform
 
     kubectl -n {{ pg_namespace }} port-forward svc/postgres-pgbouncer {{ pg_local_port }}:5432 >/dev/null 2>&1 &
     pf_pid=$!

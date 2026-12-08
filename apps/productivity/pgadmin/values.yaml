@@ -76,9 +76,9 @@ configMaps:
         {
           "Servers": {
             "1": {
-              "Name": "crunchy",
+              "Name": "cnpg",
               "Group": "Servers",
-              "Host": "postgres-primary.crunchy-postgres-cluster.svc",
+              "Host": "postgres-rw.cnpg-cluster.svc",
               "Port": 5432,
               "MaintenanceDB": "postgres",
               "Username": "postgres",

@@ -11,18 +11,18 @@ controllers:
           repository: docker.io/temporalio/auto-setup
           tag: 1.29.7@sha256:f14912b699cf73015ad5c4fc18d522d4b014db90e794039214dfb7c022c2644f
         env:
-          # --- Postgres backend (Crunchy) ---
+          # --- Postgres backend (CNPG) ---
           DB: postgres12
           DBNAME: temporal
           VISIBILITY_DBNAME: temporal_visibility
-          # DBs are pre-created by the Crunchy operator (user `temporal` owns them)
+          # DBs are pre-created by CNPG Database resources (user `temporal` owns them)
           SKIP_DB_CREATE: "true"
           # Elasticsearch advanced visibility. Postiz registers >3 Text search
           # attributes, which SQL visibility cannot hold (max 3 of each type).
           ENABLE_ES: "true"
           ES_SEEDS: temporal-elasticsearch.temporal.svc.cluster.local
           ES_VERSION: v8
-          # Crunchy TLS is signed by the cert-manager postgres-ca (trust-manager
+          # Postgres TLS is signed by the cert-manager postgres-ca (trust-manager
           # bundle). POSTGRES_TLS_* is used by the schema-setup tool, SQL_* by the server.
           POSTGRES_TLS_ENABLED: "true"
           POSTGRES_TLS_DISABLE_HOST_VERIFICATION: "false"
@@ -32,7 +32,7 @@ controllers:
           SQL_CA: *pgca
           # Talks to the primary directly (postgres-rw Service), not pgbouncer.
           # pgbouncer runs pool_mode=transaction, which breaks Temporal's prepared
-          # statements. After a Patroni failover, pooled conns can stay pinned to
+          # statements. After a failover, pooled conns can stay pinned to
           # the demoted (read-only) node until they expire; default lifetime 1h
           # caused ~2h of "read-only transaction" errors on 2026-09-30. Recycle fast.
           SQL_MAX_CONN_TIME: 5m

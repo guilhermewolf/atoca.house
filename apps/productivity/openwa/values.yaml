@@ -21,7 +21,7 @@ controllers:
           AUTO_START_SESSIONS: "true"
           # Auth state lives on the PVC (default ./data/baileys)
           BAILEYS_AUTH_DIR: /app/data/baileys
-          # Database: Crunchy Postgres via pgBouncer
+          # Database: CNPG Postgres via PgBouncer
           DATABASE_TYPE: postgres
           POSTGRES_BUILTIN: "false"
           # Storage: Garage S3 (in-cluster)

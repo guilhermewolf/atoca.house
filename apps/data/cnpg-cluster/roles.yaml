@@ -1,0 +1,1075 @@
+# Per-app role + database, generated from crunchy-postgres-cluster's spec.users.
+# Each app gets:
+#   - ExternalSecret `pguser-<app>`: basic-auth secret, password generated once
+#   - DatabaseRole `<app>`: login role using that secret
+#   - Database `<db>`: owned by the role (owner can create in `public` on PG15+)
+# Apps read `pguser-<app>` through the `cnpg-cluster-store` ClusterSecretStore.
+# The postgres superuser is handled by Cluster.spec.enableSuperuserAccess.
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: pguser-terraform
+spec:
+  refreshPolicy: CreatedOnce
+  target:
+    name: pguser-terraform
+    template:
+      type: kubernetes.io/basic-auth
+      metadata:
+        labels:
+          cnpg.io/reload: "true"
+      data:
+        username: terraform
+        password: "{{ .password }}"
+  dataFrom:
+    - sourceRef:
+        generatorRef:
+          apiVersion: generators.external-secrets.io/v1alpha1
+          kind: Password
+          name: role-password
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: DatabaseRole
+metadata:
+  name: terraform
+spec:
+  cluster:
+    name: postgres
+  name: terraform
+  ensure: present
+  login: true
+  passwordSecret:
+    name: pguser-terraform
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: terraform
+spec:
+  cluster:
+    name: postgres
+  name: terraform
+  owner: terraform
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: pguser-vikunja
+spec:
+  refreshPolicy: CreatedOnce
+  target:
+    name: pguser-vikunja
+    template:
+      type: kubernetes.io/basic-auth
+      metadata:
+        labels:
+          cnpg.io/reload: "true"
+      data:
+        username: vikunja
+        password: "{{ .password }}"
+  dataFrom:
+    - sourceRef:
+        generatorRef:
+          apiVersion: generators.external-secrets.io/v1alpha1
+          kind: Password
+          name: role-password
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: DatabaseRole
+metadata:
+  name: vikunja
+spec:
+  cluster:
+    name: postgres
+  name: vikunja
+  ensure: present
+  login: true
+  passwordSecret:
+    name: pguser-vikunja
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: vikunja
+spec:
+  cluster:
+    name: postgres
+  name: vikunja
+  owner: vikunja
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: pguser-authelia
+spec:
+  refreshPolicy: CreatedOnce
+  target:
+    name: pguser-authelia
+    template:
+      type: kubernetes.io/basic-auth
+      metadata:
+        labels:
+          cnpg.io/reload: "true"
+      data:
+        username: authelia
+        password: "{{ .password }}"
+  dataFrom:
+    - sourceRef:
+        generatorRef:
+          apiVersion: generators.external-secrets.io/v1alpha1
+          kind: Password
+          name: role-password
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: DatabaseRole
+metadata:
+  name: authelia
+spec:
+  cluster:
+    name: postgres
+  name: authelia
+  ensure: present
+  login: true
+  passwordSecret:
+    name: pguser-authelia
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: authelia
+spec:
+  cluster:
+    name: postgres
+  name: authelia
+  owner: authelia
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: pguser-lldap
+spec:
+  refreshPolicy: CreatedOnce
+  target:
+    name: pguser-lldap
+    template:
+      type: kubernetes.io/basic-auth
+      metadata:
+        labels:
+          cnpg.io/reload: "true"
+      data:
+        username: lldap
+        password: "{{ .password }}"
+  dataFrom:
+    - sourceRef:
+        generatorRef:
+          apiVersion: generators.external-secrets.io/v1alpha1
+          kind: Password
+          name: role-password
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: DatabaseRole
+metadata:
+  name: lldap
+spec:
+  cluster:
+    name: postgres
+  name: lldap
+  ensure: present
+  login: true
+  passwordSecret:
+    name: pguser-lldap
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: lldap
+spec:
+  cluster:
+    name: postgres
+  name: lldap
+  owner: lldap
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: pguser-twenty
+spec:
+  refreshPolicy: CreatedOnce
+  target:
+    name: pguser-twenty
+    template:
+      type: kubernetes.io/basic-auth
+      metadata:
+        labels:
+          cnpg.io/reload: "true"
+      data:
+        username: twenty
+        password: "{{ .password }}"
+  dataFrom:
+    - sourceRef:
+        generatorRef:
+          apiVersion: generators.external-secrets.io/v1alpha1
+          kind: Password
+          name: role-password
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: DatabaseRole
+metadata:
+  name: twenty
+spec:
+  cluster:
+    name: postgres
+  name: twenty
+  ensure: present
+  login: true
+  passwordSecret:
+    name: pguser-twenty
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: twenty
+spec:
+  cluster:
+    name: postgres
+  name: twenty
+  owner: twenty
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: pguser-dispatcharr
+spec:
+  refreshPolicy: CreatedOnce
+  target:
+    name: pguser-dispatcharr
+    template:
+      type: kubernetes.io/basic-auth
+      metadata:
+        labels:
+          cnpg.io/reload: "true"
+      data:
+        username: dispatcharr
+        password: "{{ .password }}"
+  dataFrom:
+    - sourceRef:
+        generatorRef:
+          apiVersion: generators.external-secrets.io/v1alpha1
+          kind: Password
+          name: role-password
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: DatabaseRole
+metadata:
+  name: dispatcharr
+spec:
+  cluster:
+    name: postgres
+  name: dispatcharr
+  ensure: present
+  login: true
+  passwordSecret:
+    name: pguser-dispatcharr
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: dispatcharr
+spec:
+  cluster:
+    name: postgres
+  name: dispatcharr
+  owner: dispatcharr
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: pguser-outline
+spec:
+  refreshPolicy: CreatedOnce
+  target:
+    name: pguser-outline
+    template:
+      type: kubernetes.io/basic-auth
+      metadata:
+        labels:
+          cnpg.io/reload: "true"
+      data:
+        username: outline
+        password: "{{ .password }}"
+  dataFrom:
+    - sourceRef:
+        generatorRef:
+          apiVersion: generators.external-secrets.io/v1alpha1
+          kind: Password
+          name: role-password
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: DatabaseRole
+metadata:
+  name: outline
+spec:
+  cluster:
+    name: postgres
+  name: outline
+  ensure: present
+  login: true
+  passwordSecret:
+    name: pguser-outline
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: outline
+spec:
+  cluster:
+    name: postgres
+  name: outline
+  owner: outline
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: pguser-crowdsec
+spec:
+  refreshPolicy: CreatedOnce
+  target:
+    name: pguser-crowdsec
+    template:
+      type: kubernetes.io/basic-auth
+      metadata:
+        labels:
+          cnpg.io/reload: "true"
+      data:
+        username: crowdsec
+        password: "{{ .password }}"
+  dataFrom:
+    - sourceRef:
+        generatorRef:
+          apiVersion: generators.external-secrets.io/v1alpha1
+          kind: Password
+          name: role-password
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: DatabaseRole
+metadata:
+  name: crowdsec
+spec:
+  cluster:
+    name: postgres
+  name: crowdsec
+  ensure: present
+  login: true
+  passwordSecret:
+    name: pguser-crowdsec
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: crowdsec
+spec:
+  cluster:
+    name: postgres
+  name: crowdsec
+  owner: crowdsec
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: pguser-open-webui
+spec:
+  refreshPolicy: CreatedOnce
+  target:
+    name: pguser-open-webui
+    template:
+      type: kubernetes.io/basic-auth
+      metadata:
+        labels:
+          cnpg.io/reload: "true"
+      data:
+        username: open-webui
+        password: "{{ .password }}"
+  dataFrom:
+    - sourceRef:
+        generatorRef:
+          apiVersion: generators.external-secrets.io/v1alpha1
+          kind: Password
+          name: role-password
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: DatabaseRole
+metadata:
+  name: open-webui
+spec:
+  cluster:
+    name: postgres
+  name: open-webui
+  ensure: present
+  login: true
+  passwordSecret:
+    name: pguser-open-webui
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: open-webui
+spec:
+  cluster:
+    name: postgres
+  name: open-webui
+  owner: open-webui
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: pguser-jellystat
+spec:
+  refreshPolicy: CreatedOnce
+  target:
+    name: pguser-jellystat
+    template:
+      type: kubernetes.io/basic-auth
+      metadata:
+        labels:
+          cnpg.io/reload: "true"
+      data:
+        username: jellystat
+        password: "{{ .password }}"
+  dataFrom:
+    - sourceRef:
+        generatorRef:
+          apiVersion: generators.external-secrets.io/v1alpha1
+          kind: Password
+          name: role-password
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: DatabaseRole
+metadata:
+  name: jellystat
+spec:
+  cluster:
+    name: postgres
+  name: jellystat
+  ensure: present
+  login: true
+  passwordSecret:
+    name: pguser-jellystat
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: jellystat
+spec:
+  cluster:
+    name: postgres
+  name: jellystat
+  owner: jellystat
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: pguser-atuin
+spec:
+  refreshPolicy: CreatedOnce
+  target:
+    name: pguser-atuin
+    template:
+      type: kubernetes.io/basic-auth
+      metadata:
+        labels:
+          cnpg.io/reload: "true"
+      data:
+        username: atuin
+        password: "{{ .password }}"
+  dataFrom:
+    - sourceRef:
+        generatorRef:
+          apiVersion: generators.external-secrets.io/v1alpha1
+          kind: Password
+          name: role-password
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: DatabaseRole
+metadata:
+  name: atuin
+spec:
+  cluster:
+    name: postgres
+  name: atuin
+  ensure: present
+  login: true
+  passwordSecret:
+    name: pguser-atuin
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: atuin
+spec:
+  cluster:
+    name: postgres
+  name: atuin
+  owner: atuin
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: pguser-postiz
+spec:
+  refreshPolicy: CreatedOnce
+  target:
+    name: pguser-postiz
+    template:
+      type: kubernetes.io/basic-auth
+      metadata:
+        labels:
+          cnpg.io/reload: "true"
+      data:
+        username: postiz
+        password: "{{ .password }}"
+  dataFrom:
+    - sourceRef:
+        generatorRef:
+          apiVersion: generators.external-secrets.io/v1alpha1
+          kind: Password
+          name: role-password
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: DatabaseRole
+metadata:
+  name: postiz
+spec:
+  cluster:
+    name: postgres
+  name: postiz
+  ensure: present
+  login: true
+  passwordSecret:
+    name: pguser-postiz
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: postiz
+spec:
+  cluster:
+    name: postgres
+  name: postiz
+  owner: postiz
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: pguser-litellm
+spec:
+  refreshPolicy: CreatedOnce
+  target:
+    name: pguser-litellm
+    template:
+      type: kubernetes.io/basic-auth
+      metadata:
+        labels:
+          cnpg.io/reload: "true"
+      data:
+        username: litellm
+        password: "{{ .password }}"
+  dataFrom:
+    - sourceRef:
+        generatorRef:
+          apiVersion: generators.external-secrets.io/v1alpha1
+          kind: Password
+          name: role-password
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: DatabaseRole
+metadata:
+  name: litellm
+spec:
+  cluster:
+    name: postgres
+  name: litellm
+  ensure: present
+  login: true
+  passwordSecret:
+    name: pguser-litellm
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: litellm
+spec:
+  cluster:
+    name: postgres
+  name: litellm
+  owner: litellm
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: pguser-openwa
+spec:
+  refreshPolicy: CreatedOnce
+  target:
+    name: pguser-openwa
+    template:
+      type: kubernetes.io/basic-auth
+      metadata:
+        labels:
+          cnpg.io/reload: "true"
+      data:
+        username: openwa
+        password: "{{ .password }}"
+  dataFrom:
+    - sourceRef:
+        generatorRef:
+          apiVersion: generators.external-secrets.io/v1alpha1
+          kind: Password
+          name: role-password
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: DatabaseRole
+metadata:
+  name: openwa
+spec:
+  cluster:
+    name: postgres
+  name: openwa
+  ensure: present
+  login: true
+  passwordSecret:
+    name: pguser-openwa
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: openwa
+spec:
+  cluster:
+    name: postgres
+  name: openwa
+  owner: openwa
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: pguser-donetick
+spec:
+  refreshPolicy: CreatedOnce
+  target:
+    name: pguser-donetick
+    template:
+      type: kubernetes.io/basic-auth
+      metadata:
+        labels:
+          cnpg.io/reload: "true"
+      data:
+        username: donetick
+        password: "{{ .password }}"
+  dataFrom:
+    - sourceRef:
+        generatorRef:
+          apiVersion: generators.external-secrets.io/v1alpha1
+          kind: Password
+          name: role-password
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: DatabaseRole
+metadata:
+  name: donetick
+spec:
+  cluster:
+    name: postgres
+  name: donetick
+  ensure: present
+  login: true
+  passwordSecret:
+    name: pguser-donetick
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: donetick
+spec:
+  cluster:
+    name: postgres
+  name: donetick
+  owner: donetick
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: pguser-temporal
+spec:
+  refreshPolicy: CreatedOnce
+  target:
+    name: pguser-temporal
+    template:
+      type: kubernetes.io/basic-auth
+      metadata:
+        labels:
+          cnpg.io/reload: "true"
+      data:
+        username: temporal
+        password: "{{ .password }}"
+  dataFrom:
+    - sourceRef:
+        generatorRef:
+          apiVersion: generators.external-secrets.io/v1alpha1
+          kind: Password
+          name: role-password
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: DatabaseRole
+metadata:
+  name: temporal
+spec:
+  cluster:
+    name: postgres
+  name: temporal
+  ensure: present
+  login: true
+  passwordSecret:
+    name: pguser-temporal
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: temporal
+spec:
+  cluster:
+    name: postgres
+  name: temporal
+  owner: temporal
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: temporal-visibility
+spec:
+  cluster:
+    name: postgres
+  name: temporal_visibility
+  owner: temporal
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: pguser-forgejo
+spec:
+  refreshPolicy: CreatedOnce
+  target:
+    name: pguser-forgejo
+    template:
+      type: kubernetes.io/basic-auth
+      metadata:
+        labels:
+          cnpg.io/reload: "true"
+      data:
+        username: forgejo
+        password: "{{ .password }}"
+  dataFrom:
+    - sourceRef:
+        generatorRef:
+          apiVersion: generators.external-secrets.io/v1alpha1
+          kind: Password
+          name: role-password
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: DatabaseRole
+metadata:
+  name: forgejo
+spec:
+  cluster:
+    name: postgres
+  name: forgejo
+  ensure: present
+  login: true
+  passwordSecret:
+    name: pguser-forgejo
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: forgejo
+spec:
+  cluster:
+    name: postgres
+  name: forgejo
+  owner: forgejo
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: pguser-mealie
+spec:
+  refreshPolicy: CreatedOnce
+  target:
+    name: pguser-mealie
+    template:
+      type: kubernetes.io/basic-auth
+      metadata:
+        labels:
+          cnpg.io/reload: "true"
+      data:
+        username: mealie
+        password: "{{ .password }}"
+  dataFrom:
+    - sourceRef:
+        generatorRef:
+          apiVersion: generators.external-secrets.io/v1alpha1
+          kind: Password
+          name: role-password
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: DatabaseRole
+metadata:
+  name: mealie
+spec:
+  cluster:
+    name: postgres
+  name: mealie
+  ensure: present
+  login: true
+  passwordSecret:
+    name: pguser-mealie
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: mealie
+spec:
+  cluster:
+    name: postgres
+  name: mealie
+  owner: mealie
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: pguser-python-app
+spec:
+  refreshPolicy: CreatedOnce
+  target:
+    name: pguser-python-app
+    template:
+      type: kubernetes.io/basic-auth
+      metadata:
+        labels:
+          cnpg.io/reload: "true"
+      data:
+        username: python-app
+        password: "{{ .password }}"
+  dataFrom:
+    - sourceRef:
+        generatorRef:
+          apiVersion: generators.external-secrets.io/v1alpha1
+          kind: Password
+          name: role-password
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: DatabaseRole
+metadata:
+  name: python-app
+spec:
+  cluster:
+    name: postgres
+  name: python-app
+  ensure: present
+  login: true
+  passwordSecret:
+    name: pguser-python-app
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: python-app
+spec:
+  cluster:
+    name: postgres
+  name: python-app
+  owner: python-app
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: pguser-odoo
+spec:
+  refreshPolicy: CreatedOnce
+  target:
+    name: pguser-odoo
+    template:
+      type: kubernetes.io/basic-auth
+      metadata:
+        labels:
+          cnpg.io/reload: "true"
+      data:
+        username: odoo
+        password: "{{ .password }}"
+  dataFrom:
+    - sourceRef:
+        generatorRef:
+          apiVersion: generators.external-secrets.io/v1alpha1
+          kind: Password
+          name: role-password
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: DatabaseRole
+metadata:
+  name: odoo
+spec:
+  cluster:
+    name: postgres
+  name: odoo
+  ensure: present
+  login: true
+  passwordSecret:
+    name: pguser-odoo
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: odoo
+spec:
+  cluster:
+    name: postgres
+  name: odoo
+  owner: odoo
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: pguser-snapotter
+spec:
+  refreshPolicy: CreatedOnce
+  target:
+    name: pguser-snapotter
+    template:
+      type: kubernetes.io/basic-auth
+      metadata:
+        labels:
+          cnpg.io/reload: "true"
+      data:
+        username: snapotter
+        password: "{{ .password }}"
+  dataFrom:
+    - sourceRef:
+        generatorRef:
+          apiVersion: generators.external-secrets.io/v1alpha1
+          kind: Password
+          name: role-password
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: DatabaseRole
+metadata:
+  name: snapotter
+spec:
+  cluster:
+    name: postgres
+  name: snapotter
+  ensure: present
+  login: true
+  passwordSecret:
+    name: pguser-snapotter
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: snapotter
+spec:
+  cluster:
+    name: postgres
+  name: snapotter
+  owner: snapotter
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: pguser-paperclip
+spec:
+  refreshPolicy: CreatedOnce
+  target:
+    name: pguser-paperclip
+    template:
+      type: kubernetes.io/basic-auth
+      metadata:
+        labels:
+          cnpg.io/reload: "true"
+      data:
+        username: paperclip
+        password: "{{ .password }}"
+  dataFrom:
+    - sourceRef:
+        generatorRef:
+          apiVersion: generators.external-secrets.io/v1alpha1
+          kind: Password
+          name: role-password
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: DatabaseRole
+metadata:
+  name: paperclip
+spec:
+  cluster:
+    name: postgres
+  name: paperclip
+  ensure: present
+  login: true
+  passwordSecret:
+    name: pguser-paperclip
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: paperclip
+spec:
+  cluster:
+    name: postgres
+  name: paperclip
+  owner: paperclip
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: pguser-excalidash
+spec:
+  refreshPolicy: CreatedOnce
+  target:
+    name: pguser-excalidash
+    template:
+      type: kubernetes.io/basic-auth
+      metadata:
+        labels:
+          cnpg.io/reload: "true"
+      data:
+        username: excalidash
+        password: "{{ .password }}"
+  dataFrom:
+    - sourceRef:
+        generatorRef:
+          apiVersion: generators.external-secrets.io/v1alpha1
+          kind: Password
+          name: role-password
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: DatabaseRole
+metadata:
+  name: excalidash
+spec:
+  cluster:
+    name: postgres
+  name: excalidash
+  ensure: present
+  login: true
+  passwordSecret:
+    name: pguser-excalidash
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: excalidash
+spec:
+  cluster:
+    name: postgres
+  name: excalidash
+  owner: excalidash

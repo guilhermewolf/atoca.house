@@ -1,0 +1,145 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/postgresql.cnpg.io/cluster_v1.json
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: postgres
+spec:
+  instances: 3
+  # renovate: datasource=docker depName=ghcr.io/cloudnative-pg/postgresql
+  imageName: ghcr.io/cloudnative-pg/postgresql:17.12-standard-trixie@sha256:034bc0737e924b25221dacf499905f5775f4a5bcfc97e39558180bfad345b758
+  primaryUpdateStrategy: unsupervised
+
+  # Creates the `postgres-superuser` secret (pgadmin, terraform admin access).
+  enableSuperuserAccess: true
+
+  storage:
+    storageClass: ceph-block
+    size: 20Gi
+
+  # Same as Crunchy's Patroni synchronous_mode: every commit waits for 1 replica.
+  postgresql:
+    synchronous:
+      method: any
+      number: 1
+    parameters:
+      max_connections: "300"
+      # Setting any pg_stat_statements.* param makes CNPG preload the library
+      # and create the extension (replaces Crunchy's init-sql.yaml).
+      pg_stat_statements.max: "10000"
+      pg_stat_statements.track: all
+      # Crunchy created the pgaudit extension in every DB; setting a pgaudit.*
+      # param makes CNPG preload it so the import can restore the extension.
+      pgaudit.log: "none"
+
+  # cert-manager-issued server cert from the same internal postgres-ca, so apps
+  # keep using sslmode=verify-full with the CA they already trust.
+  # Client/replication certs stay operator-managed.
+  certificates:
+    serverTLSSecret: postgres-tls
+    serverCASecret: postgres-tls
+
+  plugins:
+    - name: barman-cloud.cloudnative-pg.io
+      isWALArchiver: true
+      parameters:
+        barmanObjectName: r2
+
+  # One-time logical import of every database + role from the live Crunchy
+  # cluster at bootstrap. Data written to Crunchy after bootstrap is NOT copied:
+  # stop the apps (or accept the gap) before this cluster is first created.
+  # Bootstrap only runs once; after cutover, swap this for a `recovery`
+  # bootstrap from the r2 ObjectStore and drop externalClusters.
+  bootstrap:
+    initdb:
+      import:
+        type: monolith
+        # Explicit lists: skips orphan DBs of removed apps (wiki, affine, docmost,
+        # kasm, sparkyfitness, spoolman) and Crunchy-internal roles.
+        databases:
+          - terraform
+          - vikunja
+          - authelia
+          - lldap
+          - twenty
+          - dispatcharr
+          - outline
+          - crowdsec
+          - open-webui
+          - jellystat
+          - atuin
+          - postiz
+          - litellm
+          - openwa
+          - donetick
+          - temporal
+          - temporal_visibility
+          - forgejo
+          - mealie
+          - python-app
+          - odoo
+          - snapotter
+          - paperclip
+          - excalidash
+        roles:
+          - terraform
+          - vikunja
+          - authelia
+          - lldap
+          - twenty
+          - dispatcharr
+          - outline
+          - crowdsec
+          - open-webui
+          - jellystat
+          - atuin
+          - postiz
+          - litellm
+          - openwa
+          - donetick
+          - temporal
+          - forgejo
+          - mealie
+          - python-app
+          - odoo
+          - snapotter
+          - paperclip
+          - excalidash
+        source:
+          externalCluster: crunchy
+
+  externalClusters:
+    - name: crunchy
+      connectionParameters:
+        host: postgres-primary.crunchy-postgres-cluster.svc
+        user: postgres
+        dbname: postgres
+        sslmode: verify-full
+      sslRootCert:
+        name: postgres-tls
+        key: ca.crt
+      password:
+        name: crunchy-superuser
+        key: password
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 512Mi
+    limits:
+      memory: 2Gi
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/postgresql.cnpg.io/scheduledbackup_v1.json
+apiVersion: postgresql.cnpg.io/v1
+kind: ScheduledBackup
+metadata:
+  name: postgres-daily
+spec:
+  schedule: "0 0 2 * * *" # daily 02:00 (6-field cron, seconds first)
+  immediate: true
+  backupOwnerReference: self
+  cluster:
+    name: postgres
+  method: plugin
+  pluginConfiguration:
+    name: barman-cloud.cloudnative-pg.io

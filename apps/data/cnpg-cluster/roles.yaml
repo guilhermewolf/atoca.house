@@ -309,6 +309,11 @@ apiVersion: postgresql.cnpg.io/v1
 kind: DatabaseRole
 metadata:
   name: outline
+  annotations:
+    # Not declarable in CNPG; set by hand 2026-12-08 (Crunchy had it, import dropped it):
+    #   ALTER ROLE outline SET search_path = public;
+    # Lives in the DB and its physical backups. Re-run after any logical rebuild.
+    atoca.house/role-setting: 'search_path = public'
 spec:
   cluster:
     name: postgres
@@ -447,12 +452,18 @@ apiVersion: postgresql.cnpg.io/v1
 kind: DatabaseRole
 metadata:
   name: jellystat
+  annotations:
+    # Not declarable in CNPG; set by hand 2026-12-08 (Crunchy had it, import dropped it):
+    #   ALTER ROLE jellystat SET search_path = public, "$user";
+    # Lives in the DB and its physical backups. Re-run after any logical rebuild.
+    atoca.house/role-setting: 'search_path = public, "$user"'
 spec:
   cluster:
     name: postgres
   name: jellystat
   ensure: present
   login: true
+  createdb: true # had CREATEDB on Crunchy; jellystat checks/creates its DB on start
   passwordSecret:
     name: pguser-jellystat
 ---
@@ -539,6 +550,11 @@ apiVersion: postgresql.cnpg.io/v1
 kind: DatabaseRole
 metadata:
   name: postiz
+  annotations:
+    # Not declarable in CNPG; set by hand 2026-12-08 (Crunchy had it, import dropped it):
+    #   ALTER ROLE postiz SET search_path = public;
+    # Lives in the DB and its physical backups. Re-run after any logical rebuild.
+    atoca.house/role-setting: 'search_path = public'
 spec:
   cluster:
     name: postgres

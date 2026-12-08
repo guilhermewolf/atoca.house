@@ -1,18 +1,18 @@
 ---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/barmancloud.cnpg.io/objectstore_v1.json
-# WAL archive + base backups to R2 (offsite). Same bucket as Crunchy's repo2,
-# separate prefix. Endpoint comes from 1Password via argocd-vault-plugin.
+# WAL archive + base backups to R2 (offsite), bucket from infra/terraform/r2.tf.
+# Endpoint comes from 1Password via argocd-vault-plugin.
 apiVersion: barmancloud.cnpg.io/v1
 kind: ObjectStore
 metadata:
   name: r2
   annotations:
-    avp.kubernetes.io/path: "vaults/K8s/items/crunchy-postgres-secrets"
+    avp.kubernetes.io/path: "vaults/K8s/items/cnpg-postgres-secrets"
 spec:
   retentionPolicy: 30d
   configuration:
-    destinationPath: s3://atoca-house-crunchy-postgres/cnpg
-    endpointURL: <CPGO_R2_ENDPOINT>
+    destinationPath: s3://atoca-house-postgres/
+    endpointURL: <R2_ENDPOINT>
     s3Credentials:
       accessKeyId:
         name: cnpg-backup

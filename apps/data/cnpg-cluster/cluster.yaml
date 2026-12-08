@@ -54,6 +54,11 @@ spec:
     initdb:
       import:
         type: monolith
+        # Crunchy adds a `pgbouncer` schema (get_auth() for its PgBouncer) to
+        # every DB, granted to the `_crunchypgbouncer` role we don't import.
+        # CNPG's Pooler doesn't need it; skipping it avoids restore errors.
+        pgDumpExtraOptions:
+          - --exclude-schema=pgbouncer
         # Explicit lists: skips orphan DBs of removed apps (wiki, affine, docmost,
         # kasm, sparkyfitness, spoolman) and Crunchy-internal roles.
         databases:

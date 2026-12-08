@@ -15,7 +15,7 @@ spec:
   # (GitOps source of truth). Postgres still backs the UI, virtual keys, spend.
   applyMode: file
   # Admin API credentials the operator uses to mint LiteLLMVirtualKeys
-  # (per-consumer keys, e.g. apps/ai/hermes/litellm-key.yaml).
+  # (per-consumer keys, e.g. apps/productivity/mealie/litellm-key.yaml).
   apiAccess:
     masterKeyRef:
       name: litellm-secret

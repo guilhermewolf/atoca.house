@@ -1,8 +1,0 @@
----
-# Application configuration for hermes
-app:
-  name: hermes
-  namespace: hermes
-  chart: app-template
-  chartRepo: ghcr.io/bjw-s-labs/helm
-  chartVersion: 5.3.0

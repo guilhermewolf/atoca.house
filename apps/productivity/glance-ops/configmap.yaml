@@ -496,10 +496,6 @@ data:
         grafana-url: https://grafana.atoca.house
         headlamp: sh:headlamp-light
         headlamp-url: https://headlamp.atoca.house
-        hermes: mdi:message-fast
-        hermes-url: https://hermes.atoca.house
-        hermes-kf: mdi:message-fast
-        hermes-kf-url: https://hermes-kf.atoca.house
         it-tools: sh:it-tools-light
         it-tools-url: https://it-tools.atoca.house
         jellyfin-app: sh:jellyfin-light

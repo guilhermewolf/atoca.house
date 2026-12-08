@@ -80,8 +80,7 @@ spec:
             description: Grow the Cluster's storage.size before it fills; a full volume stops Postgres.
         - alert: CNPGPoolerDown
           expr: |-
-            count(cnpg_pgbouncer_up{namespace="cnpg-cluster"} == 1) < 1
-            or absent(cnpg_pgbouncer_up{namespace="cnpg-cluster"})
+            absent(up{namespace="cnpg-cluster", job="cnpg-cluster/postgres-pgbouncer"} == 1)
           for: 5m
           labels:
             severity: critical

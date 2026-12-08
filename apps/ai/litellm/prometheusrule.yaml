@@ -19,7 +19,7 @@ spec:
           annotations:
             summary: >-
               LiteLLM proxy is down: every app using AI (Home Assistant voice,
-              Open WebUI, Hermes, Mealie) is failing
+              Open WebUI, Mealie) is failing
           labels:
             severity: critical
 

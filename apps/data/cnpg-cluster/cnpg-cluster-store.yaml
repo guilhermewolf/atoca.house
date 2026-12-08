@@ -1,0 +1,22 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/external-secrets.io/clustersecretstore_v1.json
+# Lets app namespaces read their `pguser-<app>` secret from cnpg-cluster
+# (same pattern as crunchy-postgres-cluster-store).
+apiVersion: external-secrets.io/v1
+kind: ClusterSecretStore
+metadata:
+  name: cnpg-cluster-store
+spec:
+  provider:
+    kubernetes:
+      remoteNamespace: cnpg-cluster
+      server:
+        caProvider:
+          type: ConfigMap
+          name: "kube-root-ca.crt"
+          key: "ca.crt"
+          namespace: cnpg-cluster
+      auth:
+        serviceAccount:
+          name: external-secrets
+          namespace: external-secrets

@@ -1,0 +1,38 @@
+---
+# Server cert for the CNPG cluster, signed by the internal `postgres-ca`
+# ClusterIssuer (infra/k8s/security/cert-manager/postgres-ca.yaml) — same CA as
+# the Crunchy cluster, so apps keep trusting it with sslmode=verify-full.
+# SANs cover the rw/ro/r Services and the PgBouncer Pooler.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: postgres-tls
+spec:
+  secretName: postgres-tls
+  duration: 2160h # 90d
+  renewBefore: 360h # 15d
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+  usages:
+    - digital signature
+    - key encipherment
+    - server auth
+  commonName: postgres-rw.cnpg-cluster.svc
+  dnsNames:
+    - postgres-rw
+    - postgres-rw.cnpg-cluster.svc
+    - postgres-rw.cnpg-cluster.svc.cluster.local
+    - postgres-ro
+    - postgres-ro.cnpg-cluster.svc
+    - postgres-ro.cnpg-cluster.svc.cluster.local
+    - postgres-r
+    - postgres-r.cnpg-cluster.svc
+    - postgres-r.cnpg-cluster.svc.cluster.local
+    - postgres-pgbouncer
+    - postgres-pgbouncer.cnpg-cluster.svc
+    - postgres-pgbouncer.cnpg-cluster.svc.cluster.local
+  issuerRef:
+    name: postgres-ca
+    kind: ClusterIssuer
+    group: cert-manager.io

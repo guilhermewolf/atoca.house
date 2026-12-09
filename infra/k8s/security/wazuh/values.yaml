@@ -52,6 +52,7 @@ indexer:
       cpu: 250m
       memory: 2Gi
     limits:
+      cpu: null # drop chart default (1 core); repo runs without CPU limits
       memory: 3Gi
   storageClass: ceph-block
   storageSize: 50Gi
@@ -66,6 +67,10 @@ indexer:
             labelSelector:
               matchLabels:
                 app: wazuh-indexer
+  # JVM + security plugin start takes 2-4 min on a cold node; the chart's
+  # liveness (10 x 20s from 10s) killed indexer-2 mid-boot.
+  livenessProbe:
+    initialDelaySeconds: 180
   pdb:
     enabled: true
   cred:
@@ -92,12 +97,26 @@ indexer:
             podSelector:
               matchLabels:
                 k8s-app: kube-dns
-    extraEgresses:
-      # OIDC: the indexer fetches Authelia's discovery doc + JWKS to verify
-      # dashboard tokens.
-      - ports:
-          - protocol: TCP
-            port: 443
+      # Return traffic from Authelia calls (see extraEgresses below).
+      - from:
+          - namespaceSelector:
+              matchLabels:
+                kubernetes.io/metadata.name: kube-system
+            podSelector:
+              matchLabels:
+                gateway.envoyproxy.io/owning-gateway-name: atoca-house-external
+    extraEgresses: &oidcEgress
+      # OIDC (indexer verifies tokens, dashboard exchanges codes):
+      # auth.atoca.house resolves to the external Gateway LB IP, which Cilium
+      # DNATs to the Envoy pods before policy, so allow those pods on any
+      # port; a `port: 443` rule never matches (Envoy listens on 10443).
+      - to:
+          - namespaceSelector:
+              matchLabels:
+                kubernetes.io/metadata.name: kube-system
+            podSelector:
+              matchLabels:
+                gateway.envoyproxy.io/owning-gateway-name: atoca-house-external
 
 dashboard:
   replicas: 1
@@ -112,6 +131,7 @@ dashboard:
       cpu: 100m
       memory: 512Mi
     limits:
+      cpu: null # drop chart default (1 core); repo runs without CPU limits
       memory: 1Gi
   # Plain HTTP in-cluster; TLS terminates on the internal Gateway
   # (httproute.yaml) with the *.atoca.house wildcard.
@@ -146,11 +166,7 @@ dashboard:
   networkPolicy:
     enabled: true
     extraIngresses: *looseIngress
-    extraEgresses:
-      # OIDC token exchange with Authelia.
-      - ports:
-          - protocol: TCP
-            port: 443
+    extraEgresses: *oidcEgress
 
 wazuh:
   images:
@@ -200,6 +216,7 @@ wazuh:
         cpu: 250m
         memory: 1Gi
       limits:
+        cpu: null
         memory: 2Gi
     storageClass: ceph-block
     storageSize: 20Gi
@@ -264,6 +281,7 @@ wazuh:
         cpu: 250m
         memory: 1Gi
       limits:
+        cpu: null
         memory: 2Gi
     storageClass: ceph-block
     storageSize: 20Gi
@@ -300,28 +318,42 @@ wazuh:
 
   localDecoder: |
     <!--
+      Kubernetes audit via fluent-bit syslog: "<hdr> kube-apiserver kube-audit: {json}".
+      Wazuh's stock "json" decoder only matches bare JSON lines, not JSON
+      behind a syslog header, so decode the message by program name.
+    -->
+    <decoder name="kube-audit">
+      <program_name>^kube-audit$</program_name>
+      <plugin_decoder>JSON_Decoder</plugin_decoder>
+    </decoder>
+
+    <!--
       UniFi Network "SIEM integration" (CEF over syslog):
       CEF:0|Ubiquiti|UniFi Network|<ver>|<id>|<name>|<severity>|UNIFIcategory=... src=... dst=...
     -->
+    <!-- UCG sends "<date> UCG-Max CEF:0|Ubiquiti|...": the pre-decoder takes
+         "CEF" as program_name, so the message itself starts at "0|Ubiquiti|".
+         Children share one name so Wazuh runs all of them (sibling decoders). -->
     <decoder name="unifi-cef">
-      <prematch type="pcre2">CEF:0\|Ubiquiti\|</prematch>
+      <program_name>^CEF$</program_name>
+      <prematch type="pcre2">^0\|Ubiquiti\|</prematch>
     </decoder>
-    <decoder name="unifi-cef-header">
+    <decoder name="unifi-cef-fields">
       <parent>unifi-cef</parent>
-      <regex type="pcre2">CEF:0\|Ubiquiti\|[^|]*\|[^|]*\|([^|]*)\|([^|]*)\|(\d+)\|</regex>
+      <regex type="pcre2">0\|Ubiquiti\|[^|]*\|[^|]*\|([^|]*)\|([^|]*)\|(\d+)\|</regex>
       <order>unifi.event_id, unifi.name, unifi.severity</order>
     </decoder>
-    <decoder name="unifi-cef-category">
+    <decoder name="unifi-cef-fields">
       <parent>unifi-cef</parent>
       <regex type="pcre2">UNIFIcategory=(\S+)</regex>
       <order>unifi.category</order>
     </decoder>
-    <decoder name="unifi-cef-src">
+    <decoder name="unifi-cef-fields">
       <parent>unifi-cef</parent>
       <regex type="pcre2"> src=(\S+)</regex>
       <order>srcip</order>
     </decoder>
-    <decoder name="unifi-cef-dst">
+    <decoder name="unifi-cef-fields">
       <parent>unifi-cef</parent>
       <regex type="pcre2"> dst=(\S+)</regex>
       <order>dstip</order>
@@ -336,7 +368,7 @@ wazuh:
     -->
     <group name="kubernetes,k8s_audit,">
       <rule id="100100" level="0">
-        <decoded_as>json</decoded_as>
+        <decoded_as>kube-audit</decoded_as>
         <field name="apiVersion">^audit.k8s.io/v1$</field>
         <description>Kubernetes audit event</description>
       </rule>
@@ -377,6 +409,8 @@ wazuh:
       <rule id="100105" level="5">
         <if_sid>100100</if_sid>
         <field name="responseStatus.code">^403$</field>
+        <!-- argocd-diff-preview's controller lists every type and lacks RBAC for some (hundreds/hour, benign). -->
+        <field name="user.username" type="pcre2" negate="yes">^system:serviceaccount:argocd-diff-preview:</field>
         <description>Kubernetes: $(user.username) forbidden to $(verb) $(objectRef.resource)</description>
       </rule>
 
@@ -415,7 +449,8 @@ wazuh:
       </rule>
     </group>
 
-    <!-- UniFi gateway (decoders in localDecoder). Tune once real events arrive. -->
+    <!-- UniFi gateway CEF (decoders in localDecoder). Verified against live UCG
+         events 2026-12-09 (UniFi Network 11.1). -->
     <group name="unifi,network,">
       <rule id="100200" level="3">
         <decoded_as>unifi-cef</decoded_as>
@@ -425,6 +460,9 @@ wazuh:
       <rule id="100201" level="10">
         <if_sid>100200</if_sid>
         <field name="unifi.category">^Security$</field>
+        <!-- Plain firewall drops are also category Security; with "All Traffic"
+             flow logging they'd page constantly. Keep them at 100200 (level 3). -->
+        <field name="unifi.name" type="pcre2" negate="yes">^Blocked by Firewall$</field>
         <description>UniFi threat management: $(unifi.name) $(srcip) -> $(dstip)</description>
         <mitre><id>T1190</id></mitre>
       </rule>

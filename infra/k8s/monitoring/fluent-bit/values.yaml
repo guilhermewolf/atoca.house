@@ -147,7 +147,7 @@ config:
       call talos_fields
 
     # Audit: keep what Wazuh's k8s rules (infra/k8s/security/wazuh) look at:
-    # writes, secret access, 403s and anonymous calls. Raw-line regex, so
+    # writes, secret access, 403s, anonymous calls and pod exec. Raw-line regex, so
     # nothing is re-serialised before it reaches Wazuh's JSON decoder.
     [FILTER]
       name grep
@@ -157,6 +157,9 @@ config:
       regex log "resource":"secrets"
       regex log "code":403
       regex log "username":"system:anonymous"
+      # exec/attach/portforward: kubectl >=1.30 streams over WebSocket, so
+      # the audit verb is "get" and the write-verb regex above misses it.
+      regex log "subresource":"(exec|attach|portforward)"
 
     # ponytail: regex noise filter, move to an audit policy (Talos
     # apiServer.auditPolicy) if volume to Wazuh gets too high.

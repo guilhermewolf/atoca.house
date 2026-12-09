@@ -1,6 +1,9 @@
 ---
 controllers:
   kaneo:
+    # Stateless (DB in CNPG, files in S3, MCP/OAuth state in Postgres);
+    # Redis relays WebSocket updates between the replicas.
+    replicas: 2
     annotations:
       reloader.stakater.com/auto: "true"
     containers:
@@ -18,10 +21,11 @@ controllers:
           # Postgres (CNPG) TLS verified against the cert-manager postgres-ca
           # (DATABASE_URL in kaneo-db-secret uses sslmode=require).
           NODE_EXTRA_CA_CERTS: /etc/ssl/postgres/ca.crt
-          # SSO-only via Authelia. OIDC users are auto-created on first login,
-          # gated by Authelia's household_friends policy. The first user to log
-          # in completes instance setup (becomes admin).
+          # SSO-only via Authelia: no local sign-up, no email/password/OTP login
+          # form, no guests. OIDC users are auto-created on first login, gated
+          # by Authelia's household_friends policy.
           DISABLE_PASSWORD_REGISTRATION: true
+          DISABLE_LOGIN_FORM: true
           DISABLE_GUEST_ACCESS: true
           CUSTOM_OAUTH_NAME: Authelia
           CUSTOM_OAUTH_CLIENT_ID: kaneo
@@ -40,6 +44,9 @@ controllers:
           # integration + importers reach in-cluster / LAN addresses.
           # Login is SSO-gated to household/friends, so SSRF exposure is internal.
           KANEO_ALLOW_PRIVATE_WEBHOOK_DESTINATIONS: true
+          # Shared Dragonfly (no auth): Pub/Sub for real-time WebSocket
+          # broadcasts across replicas. Pub/Sub channels ignore the db index.
+          REDIS_URL: redis://dragonfly.dragonfly-cluster.svc.cluster.local:6379
         envFrom:
           - secretRef:
               name: kaneo-db-secret

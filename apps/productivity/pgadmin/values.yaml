@@ -41,6 +41,10 @@ controllers:
           # Re-import servers.json each start so changes reach the existing DB
           PGADMIN_REPLACE_SERVERS_ON_STARTUP: "True"
           PGADMIN_CONFIG_ENHANCED_COOKIE_PROTECTION: "False"
+          # Creds come from passfile, nothing stored to encrypt. With the default
+          # (True) the in-memory key is lost on every restart and connects 503
+          # with CRYPTKEY_MISSING; False uses the OIDC session key instead.
+          PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: "False"
           PGADMIN_DISABLE_POSTFIX: "true"
           PGADMIN_LISTEN_PORT: &port 80
           PGADMIN_DEFAULT_EMAIL: "admin@atoca.house"

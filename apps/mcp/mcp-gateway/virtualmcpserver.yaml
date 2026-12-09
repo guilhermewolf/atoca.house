@@ -104,14 +104,34 @@ spec:
           tokenEndpointAuthMethod: client_secret_post
           redirectUri: https://mcp.atoca.house/oauth/callback
           scopes: ["read", "write"]
+      # Third login step: the user approves this gateway in Kaneo so Kaneo
+      # calls run as them (see mcpserverentries.yaml). Kaneo only issues
+      # public PKCE clients via DCR (no static clients, registrations expire
+      # after 30d and are re-registered on invalid_client), so ToolHive
+      # registers itself. Kaneo has no scopes and no refresh tokens: its
+      # access token is a 30-day session, then the user re-approves.
+      - name: kaneo
+        type: oauth2
+        oauth2Config:
+          authorizationEndpoint: https://kaneo.atoca.house/api/mcp/authorize
+          tokenEndpoint: https://kaneo.atoca.house/api/mcp/token
+          allowPrivateIPs: true
+          dcrConfig:
+            discoveryUrl: https://kaneo.atoca.house/.well-known/oauth-authorization-server/api
+            clientName: atoca MCP gateway
+          redirectUri: https://mcp.atoca.house/oauth/callback
     # Cedar keeps reading groups from Authelia, not Outline.
     primaryUpstreamProvider: authelia
-  # Only people who can use Outline tools walk the Outline login step.
+  # Only people who can use a backend's tools walk its login step
+  # (matching rules are unioned).
   authServerUpstreamFilter:
     claim: groups
     rules:
       - groups: ["admins", "household"]
         upstreamProviders: ["outline"]
+      # Same audience as Authelia's household_friends policy on Kaneo itself.
+      - groups: ["admins", "household", "friends"]
+        upstreamProviders: ["kaneo"]
   incomingAuth:
     type: oidc
     oidcConfigRef:
@@ -131,6 +151,9 @@ spec:
           - 'permit(principal in THVGroup::"admins", action, resource);'
           - >-
             permit(principal in THVGroup::"household", action == Action::"call_tool", resource in Backend::"outline-mcp");
+          - >-
+            permit(principal, action == Action::"call_tool", resource in Backend::"kaneo-mcp")
+            when { principal in THVGroup::"household" || principal in THVGroup::"friends" };
           - >-
             permit(principal, action == Action::"call_tool", resource in Backend::"context7-mcp")
             when { principal in THVGroup::"household" || principal in THVGroup::"family" || principal in THVGroup::"friends" };

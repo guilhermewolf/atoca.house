@@ -30,6 +30,35 @@ spec:
   upstreamInject:
     providerName: outline
 ---
+# Kaneo: per-user, same pattern as Outline. The caller's own Kaneo token
+# (from the `kaneo` upstream in virtualmcpserver.yaml) is injected, so tasks
+# and comments are attributed to the real user.
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/toolhive.stacklok.dev/mcpserverentry_v1beta1.json
+apiVersion: toolhive.stacklok.dev/v1beta1
+kind: MCPServerEntry
+metadata:
+  name: kaneo-mcp
+spec:
+  groupRef:
+    name: mcp-tools
+  # Public hostname: its nginx proxies /api/ to the API; resolves to the
+  # internal gateway via split DNS.
+  remoteUrl: https://kaneo.atoca.house/api/mcp
+  transport: streamable-http
+  allowPrivateEndpoint: true
+  externalAuthConfigRef:
+    name: kaneo-user-token
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/toolhive.stacklok.dev/mcpexternalauthconfig_v1beta1.json
+apiVersion: toolhive.stacklok.dev/v1beta1
+kind: MCPExternalAuthConfig
+metadata:
+  name: kaneo-user-token
+spec:
+  type: upstreamInject
+  upstreamInject:
+    providerName: kaneo
+---
 # n8n: instance-level MCP has no per-user auth, so it uses one service token
 # (every caller acts as its owner). Admin-only via Cedar.
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/toolhive.stacklok.dev/mcpserverentry_v1beta1.json

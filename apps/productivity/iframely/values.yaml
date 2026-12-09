@@ -10,7 +10,7 @@ controllers:
       app:
         image:
           repository: docker.io/makeplane/iframely
-          tag: v2.5.8@sha256:982d2ed0259c5843513fdc1978af662f3d4332fb74a8a74ddce99a378b8ee737
+          tag: v2.5.9@sha256:46ddc43ad6b43508479e55a4596dfc58d009121adaa14ad75d44d464da3d93ea
         env:
           # Loads /iframely/config.production.js from the configmap below.
           NODE_ENV: production

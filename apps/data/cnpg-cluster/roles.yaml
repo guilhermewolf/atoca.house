@@ -1089,3 +1089,49 @@ spec:
     name: postgres
   name: excalidash
   owner: excalidash
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: pguser-kaneo
+spec:
+  refreshPolicy: CreatedOnce
+  target:
+    name: pguser-kaneo
+    template:
+      type: kubernetes.io/basic-auth
+      metadata:
+        labels:
+          cnpg.io/reload: "true"
+      data:
+        username: kaneo
+        password: "{{ .password }}"
+  dataFrom:
+    - sourceRef:
+        generatorRef:
+          apiVersion: generators.external-secrets.io/v1alpha1
+          kind: Password
+          name: role-password
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: DatabaseRole
+metadata:
+  name: kaneo
+spec:
+  cluster:
+    name: postgres
+  name: kaneo
+  ensure: present
+  login: true
+  passwordSecret:
+    name: pguser-kaneo
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: kaneo
+spec:
+  cluster:
+    name: postgres
+  name: kaneo
+  owner: kaneo

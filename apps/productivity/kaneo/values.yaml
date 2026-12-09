@@ -1,0 +1,134 @@
+---
+controllers:
+  kaneo:
+    annotations:
+      reloader.stakater.com/auto: "true"
+    containers:
+      app:
+        image:
+          # All-in-one image: nginx serves the web UI on 5173 and proxies
+          # /api/ to the Node API on 127.0.0.1:1337.
+          # renovate: datasource=docker depName=ghcr.io/usekaneo/kaneo
+          repository: ghcr.io/usekaneo/kaneo
+          tag: 2.50.0@sha256:03ad082e33945b9c091266af60c7c88865cb2fab37ff33d91cbbcab626b0094d
+        env:
+          KANEO_CLIENT_URL: https://kaneo.atoca.house
+          KANEO_API_URL: https://kaneo.atoca.house/api
+          CORS_ORIGINS: https://kaneo.atoca.house
+          # Postgres (CNPG) TLS verified against the cert-manager postgres-ca
+          # (DATABASE_URL in kaneo-db-secret uses sslmode=require).
+          NODE_EXTRA_CA_CERTS: /etc/ssl/postgres/ca.crt
+          # SSO-only via Authelia. OIDC users are auto-created on first login,
+          # gated by Authelia's household_friends policy. The first user to log
+          # in completes instance setup (becomes admin).
+          DISABLE_PASSWORD_REGISTRATION: true
+          DISABLE_GUEST_ACCESS: true
+          CUSTOM_OAUTH_NAME: Authelia
+          CUSTOM_OAUTH_CLIENT_ID: kaneo
+          CUSTOM_OAUTH_DISCOVERY_URL: https://auth.atoca.house/.well-known/openid-configuration
+          CUSTOM_OAUTH_SCOPES: openid,profile,email
+          CUSTOM_AUTH_PKCE: true
+          CUSTOM_OAUTH_AUTO_LOGIN: true
+          CUSTOM_OAUTH_LOGOUT_URL: https://auth.atoca.house/logout
+          # Attachments/images in Garage S3 (keys via kaneo-secret)
+          S3_ENDPOINT: https://s3.atoca.house
+          S3_REGION: eu-east-1
+          S3_BUCKET: kaneo
+          S3_FORCE_PATH_STYLE: true
+          S3_MAX_IMAGE_UPLOAD_BYTES: 52428800
+          # Lets notifications/webhooks (ntfy, Gotify) and the Forgejo/Gitea
+          # integration + importers reach in-cluster / LAN addresses.
+          # Login is SSO-gated to household/friends, so SSRF exposure is internal.
+          KANEO_ALLOW_PRIVATE_WEBHOOK_DESTINATIONS: true
+        envFrom:
+          - secretRef:
+              name: kaneo-db-secret
+          - secretRef:
+              name: kaneo-secret
+        probes:
+          liveness: &probes
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /api/health
+                port: &port 5173
+              initialDelaySeconds: 0
+              periodSeconds: 10
+              timeoutSeconds: 5
+              failureThreshold: 3
+          readiness: *probes
+          startup:
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /api/health
+                port: *port
+              periodSeconds: 5
+              failureThreshold: 60
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities: { drop: ["ALL"] }
+        resources:
+          requests:
+            cpu: 20m
+            memory: 192Mi
+          limits:
+            memory: 768Mi
+
+defaultPodOptions:
+  securityContext:
+    # Image runs as 1001:0 (OpenShift-style group-0 permissions)
+    runAsNonRoot: true
+    runAsUser: 1001
+    runAsGroup: 0
+    seccompProfile: { type: RuntimeDefault }
+
+service:
+  app:
+    controller: kaneo
+    ports:
+      http:
+        port: *port
+
+route:
+  app:
+    enabled: true
+    kind: HTTPRoute
+    annotations:
+      gatus.io/enabled: "true"
+    parentRefs:
+      - name: atoca-house-internal
+        namespace: kube-system
+        sectionName: https
+    hostnames:
+      - kaneo.atoca.house
+    rules:
+      - backendRefs:
+          - name: kaneo
+            port: *port
+        matches:
+          - path:
+              type: PathPrefix
+              value: /
+
+persistence:
+  # Entrypoint copies web assets + nginx config/pid/temp dirs here and uses
+  # /var/lib/kaneo/tmp as TMPDIR. Stateless otherwise (DB in CNPG, files in S3).
+  runtime:
+    type: emptyDir
+    globalMounts:
+      - path: /var/lib/kaneo
+  tmp:
+    type: emptyDir
+    globalMounts:
+      - path: /tmp
+  postgres-ca:
+    type: configMap
+    name: postgres-ca
+    globalMounts:
+      - path: /etc/ssl/postgres/ca.crt
+        subPath: ca.crt
+        readOnly: true

@@ -29,6 +29,9 @@ provider:
 extraArgs:
   # UCG API spikes >5s under load; default 5s read timeout makes startup fatal
   - --webhook-provider-read-timeout=30s
+  # external-dns >=0.24 defaults to external-dns.kubernetes.io/ (no "alpha"), which
+  # silently ignored every Service hostname annotation (wazuh-manager, forge-ssh, k8s).
+  - --annotation-prefix=external-dns.alpha.kubernetes.io/
 
 triggerLoopOnEvent: true
 policy: sync

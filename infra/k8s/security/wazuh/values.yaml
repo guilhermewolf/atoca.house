@@ -43,14 +43,14 @@ indexer:
     repository: wazuh/wazuh-indexer
     tag: 4.14.11@sha256:d7ebaad728e966403060912bc015a2618e152ac0459b66e8cc91db9ef06eeaea
   env:
-    OPENSEARCH_JAVA_OPTS: "-Xms1536m -Xmx1536m -Dlog4j2.formatMsgNoLookups=true"
+    OPENSEARCH_JAVA_OPTS: "-Xms1g -Xmx1g -Dlog4j2.formatMsgNoLookups=true"
     CLUSTER_NAME: "wazuh"
     NETWORK_HOST: "0.0.0.0"
     DISABLE_INSTALL_DEMO_CONFIG: "true"
   resources:
     requests:
       cpu: 250m
-      memory: 2Gi
+      memory: 1536Mi  # 1g heap + ~0.4Gi off-heap; KubeMemoryOvercommit at 2Gi
     limits:
       cpu: null # drop chart default (1 core); repo runs without CPU limits
       memory: 3Gi
@@ -214,18 +214,18 @@ wazuh:
     resources:
       requests:
         cpu: 250m
-        memory: 1Gi
+        memory: 512Mi  # measured ~500Mi
       limits:
         cpu: null
         memory: 2Gi
     storageClass: ceph-block
     storageSize: 20Gi
-    additionalVolumes: &integrationVolumes
+    additionalVolumes:
       - name: integrations
         configMap:
           name: wazuh-integrations
           defaultMode: 0755
-    additionalVolumeMounts: &integrationMounts
+    additionalVolumeMounts:
       # Copied into /var/ossec/integrations by the image entrypoint.
       - name: integrations
         mountPath: /wazuh-config-mount/integrations/custom-alertmanager
@@ -279,14 +279,29 @@ wazuh:
     resources:
       requests:
         cpu: 250m
-        memory: 1Gi
+        memory: 512Mi  # measured ~500Mi
       limits:
         cpu: null
         memory: 2Gi
     storageClass: ceph-block
     storageSize: 20Gi
-    additionalVolumes: *integrationVolumes
-    additionalVolumeMounts: *integrationMounts
+    # The chart mounts authd.pass on the master only, so worker authd picked a
+    # random password and every enrollment the LB sent to a worker failed.
+    additionalVolumes:
+      - name: integrations
+        configMap:
+          name: wazuh-integrations
+          defaultMode: 0755
+      - name: authd-pass
+        secret:
+          secretName: wazuh-authd-pass
+    additionalVolumeMounts:
+      - name: integrations
+        mountPath: /wazuh-config-mount/integrations/custom-alertmanager
+        subPath: custom-alertmanager
+      - name: authd-pass
+        mountPath: /wazuh-config-mount/etc/authd.pass
+        subPath: authd.pass
     networkPolicy:
       enabled: true
       extraIngresses: *managerIngress
@@ -299,6 +314,11 @@ wazuh:
     - name: unraid
       agent: |
         <agent_config>
+          <!-- SCA/syscollector see the agent container (Amazon Linux), not
+               Unraid (Slackware, no Wazuh SCA policy): CIS results are noise. -->
+          <sca>
+            <enabled>no</enabled>
+          </sca>
           <syscheck>
             <frequency>21600</frequency>
             <!-- Unraid flash config: users, shares, SSH keys, plugins. -->

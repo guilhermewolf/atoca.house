@@ -75,6 +75,9 @@ spec:
               increase(volsync_sync_duration_seconds_count{role="source"}[26h]) == 0
               and on (obj_namespace)
               label_replace(kube_namespace_status_phase{phase="Active"} == 1, "obj_namespace", "$1", "namespace", "(.+)")
+              # Skip sources younger than 26h: a brand-new counter has no earlier sample, so
+              # increase() reads 0 right after its first successful sync.
+              and on (obj_namespace, obj_name) (volsync_sync_duration_seconds_count{role="source"} offset 26h)
             )
             and on () (time() - min(process_start_time_seconds{job="volsync-system-metrics"})) > 93600
           for: 30m

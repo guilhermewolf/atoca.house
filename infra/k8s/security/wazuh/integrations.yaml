@@ -1,0 +1,67 @@
+---
+# Wazuh custom integration, mounted into master + workers (values.yaml
+# additionalVolumes) and enabled by the <integration> block in extraConf.
+# Alerts at level >= 10 POST to Alertmanager, which routes them like every
+# other cluster alert. Test locally: python3 custom-alertmanager --self-test
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: wazuh-integrations
+  namespace: wazuh
+data:
+  custom-alertmanager: |
+    #!/var/ossec/framework/python/bin/python3
+    # Wazuh custom integration: forward an alert to Alertmanager's v2 API.
+    # integratord calls: custom-alertmanager <alert.json> <api_key> <hook_url> ...
+    # Self-test: custom-alertmanager --self-test
+    import json
+    import sys
+    import urllib.request
+    from datetime import datetime, timedelta, timezone
+
+
+    def build_payload(alert, now):
+        rule = alert.get("rule", {})
+        level = int(rule.get("level", 0))
+        agent = alert.get("agent", {}).get("name", "unknown")
+        # One Alertmanager alert per (rule, agent); repeats inside 1h dedupe.
+        return [{
+            "labels": {
+                "alertname": "WazuhAlert",
+                "severity": "critical" if level >= 12 else "warning",
+                "namespace": "wazuh",
+                "rule_id": str(rule.get("id", "")),
+                "agent": agent,
+            },
+            "annotations": {
+                "summary": f"Wazuh [{level}] {rule.get('description', '')} ({agent})",
+                # full_log is attacker-controlled; json.dumps keeps it data.
+                "description": str(alert.get("full_log", ""))[:1000],
+            },
+            "startsAt": now.isoformat(),
+            "endsAt": (now + timedelta(hours=1)).isoformat(),
+            "generatorURL": "https://wazuh.atoca.house/app/threat-hunting",
+        }]
+
+
+    def main(argv):
+        if argv[1:] == ["--self-test"]:
+            now = datetime(2026, 1, 1, tzinfo=timezone.utc)
+            p = build_payload({"rule": {"level": 12, "id": "100101", "description": "x"},
+                               "agent": {"name": "unraid"}, "full_log": "a\"b"}, now)
+            assert p[0]["labels"]["severity"] == "critical"
+            assert p[0]["labels"]["rule_id"] == "100101"
+            assert build_payload({"rule": {"level": 10}}, now)[0]["labels"]["severity"] == "warning"
+            assert json.loads(json.dumps(p))[0]["annotations"]["description"] == "a\"b"
+            print("ok")
+            return
+        with open(argv[1]) as f:
+            alert = json.load(f)
+        body = json.dumps(build_payload(alert, datetime.now(timezone.utc))).encode()
+        req = urllib.request.Request(argv[3], data=body, method="POST",
+                                     headers={"Content-Type": "application/json"})
+        urllib.request.urlopen(req, timeout=10).read()
+
+
+    if __name__ == "__main__":
+        main(sys.argv)

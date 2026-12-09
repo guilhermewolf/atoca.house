@@ -88,6 +88,16 @@ config:
       tag talos
       source_address_key source_address
 
+    # Kubernetes API audit log (Talos writes it on every control-plane node,
+    # policy level Metadata). Raw JSON lines, forwarded to Wazuh only.
+    [INPUT]
+      name tail
+      alias kube-audit
+      path /var/log/audit/kube/kube-apiserver.log
+      tag kube-audit
+      buffer_max_size 1M
+      mem_buf_limit 16M
+
   filters: |-
     [FILTER]
       name kubernetes
@@ -136,6 +146,28 @@ config:
       script /fluent-bit/scripts/talos_fields.lua
       call talos_fields
 
+    # Audit: keep what Wazuh's k8s rules (infra/k8s/security/wazuh) look at:
+    # writes, secret access, 403s and anonymous calls. Raw-line regex, so
+    # nothing is re-serialised before it reaches Wazuh's JSON decoder.
+    [FILTER]
+      name grep
+      match kube-audit
+      logical_op or
+      regex log "verb":"(create|update|patch|delete|deletecollection)"
+      regex log "resource":"secrets"
+      regex log "code":403
+      regex log "username":"system:anonymous"
+
+    # ponytail: regex noise filter, move to an audit policy (Talos
+    # apiServer.auditPolicy) if volume to Wazuh gets too high.
+    [FILTER]
+      name grep
+      match kube-audit
+      logical_op or
+      exclude log "stage":"RequestReceived"
+      exclude log "resource":"(leases|events|endpointslices|endpoints)"
+      exclude log "username":"system:(node:|kube-controller-manager|kube-scheduler|apiserver|volume-scheduler)
+
   customParsers: |-
     [PARSER]
       name containerd
@@ -175,6 +207,23 @@ config:
       net.keepalive on
       net.keepalive_idle_timeout 30
       net.connect_timeout 10
+
+    # Audit events to the Wazuh workers' syslog listener. maxsize: the
+    # rfc3164 default (1024) would cut the JSON; Wazuh accepts up to 64k.
+    [OUTPUT]
+      name syslog
+      match kube-audit
+      host wazuh-manager-worker.wazuh.svc.cluster.local
+      port 514
+      mode tcp
+      syslog_format rfc3164
+      syslog_maxsize 65000
+      syslog_hostname_preset kube-apiserver
+      syslog_appname_preset kube-audit
+      syslog_facility_preset 4
+      syslog_severity_preset 6
+      syslog_message_key log
+      retry_limit 10
 
 dashboards:
   enabled: true

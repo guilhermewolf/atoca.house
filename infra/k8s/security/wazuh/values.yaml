@@ -1,0 +1,449 @@
+---
+# morgoved/wazuh-helm values (Wazuh SIEM/XDR) for atoca.house.
+#
+# Topology: 3 indexers (OpenSearch), 1 master + 2 workers (manager), 1
+# dashboard. Indexers/managers on ceph-block. Agents and syslog senders
+# outside the cluster reach the managers through one Cilium LB-IPAM IP
+# (192.168.60.136, BGP-advertised, DNS wazuh-manager.atoca.house).
+#
+# Event sources (see Outline "Wazuh" doc for the full picture):
+#   - Wazuh agents: Unraid (docker/unraid/wazuh-agent), Macs/PCs (manual).
+#   - Kubernetes audit log: fluent-bit tails the Talos apiserver audit log
+#     and ships it to the workers over syslog (k8s rules in localRules).
+#   - UniFi gateway: remote syslog / SIEM (CEF) to the LB on 514.
+# Alerts >= level 10 go to Alertmanager (custom-alertmanager integration).
+#
+# Credentials: 1Password via secrets.yaml. internal_users.yml is rendered
+# by External Secrets (internalUsersExistingSecret), so ArgoCD's `helm
+# template` never needs `lookup` (that broke the 2026-04 deployment).
+#
+# No agent DaemonSet on the nodes: Talos is immutable (no package DB for
+# vulnerability detection, nothing in /etc to watch) and the chart's agent
+# needs a privileged, third-party image with host mounts. Node signal comes
+# from the audit log instead.
+
+autoreload:
+  enabled: true
+
+certificates:
+  # Chart-owned self-signed CA (cert-manager Issuer) for indexer, filebeat
+  # and dashboard mTLS. Internal only; edge TLS is the Gateway wildcard.
+  enabled: true
+  duration: 8760h # 1y
+  renewBefore: 720h # 30d
+  subject:
+    organization: atoca.house
+    country: NL
+    locality: Homelab
+
+indexer:
+  replicas: 3
+  images:
+    # renovate: datasource=docker depName=wazuh/wazuh-indexer
+    repository: wazuh/wazuh-indexer
+    tag: 4.14.11@sha256:d7ebaad728e966403060912bc015a2618e152ac0459b66e8cc91db9ef06eeaea
+  env:
+    OPENSEARCH_JAVA_OPTS: "-Xms1536m -Xmx1536m -Dlog4j2.formatMsgNoLookups=true"
+    CLUSTER_NAME: "wazuh"
+    NETWORK_HOST: "0.0.0.0"
+    DISABLE_INSTALL_DEMO_CONFIG: "true"
+  resources:
+    requests:
+      cpu: 250m
+      memory: 2Gi
+    limits:
+      memory: 3Gi
+  storageClass: ceph-block
+  storageSize: 50Gi
+  annotations:
+    reloader.stakater.com/auto: "true"
+  affinity:
+    podAntiAffinity:
+      preferredDuringSchedulingIgnoredDuringExecution:
+        - weight: 100
+          podAffinityTerm:
+            topologyKey: kubernetes.io/hostname
+            labelSelector:
+              matchLabels:
+                app: wazuh-indexer
+  pdb:
+    enabled: true
+  cred:
+    existingSecret: indexer-cred
+  config:
+    # Full internal_users.yml (admin + kibanaserver bcrypt hashes) from
+    # 1Password; see secrets.yaml.
+    internalUsersExistingSecret: wazuh-internal-users
+  networkPolicy:
+    enabled: true
+    # Cilium quirk: when every ingress rule has both `from` and `ports`, Cilium
+    # drops the return traffic of the pod's own egress connections. Each pod
+    # gets "loose" ingress rules (source only, no ports) for the peers it dials:
+    # its own namespace and kube-dns. Found during the 2026-04 deployment.
+    extraIngresses: &looseIngress
+      - from:
+          - namespaceSelector:
+              matchLabels:
+                kubernetes.io/metadata.name: wazuh
+      - from:
+          - namespaceSelector:
+              matchLabels:
+                kubernetes.io/metadata.name: kube-system
+            podSelector:
+              matchLabels:
+                k8s-app: kube-dns
+    extraEgresses:
+      # OIDC: the indexer fetches Authelia's discovery doc + JWKS to verify
+      # dashboard tokens.
+      - ports:
+          - protocol: TCP
+            port: 443
+
+dashboard:
+  replicas: 1
+  images:
+    # renovate: datasource=docker depName=wazuh/wazuh-dashboard
+    repository: wazuh/wazuh-dashboard
+    tag: 4.14.11@sha256:af5d20412a212fe26cabce3e25325ed374d878c5a394524870709697d437d3b4
+  annotations:
+    reloader.stakater.com/auto: "true"
+  resources:
+    requests:
+      cpu: 100m
+      memory: 512Mi
+    limits:
+      memory: 1Gi
+  # Plain HTTP in-cluster; TLS terminates on the internal Gateway
+  # (httproute.yaml) with the *.atoca.house wildcard.
+  enable_ssl: false
+  cred:
+    existingSecret: dashboard-cred
+  basicAuth:
+    # Break-glass `admin` login stays available below the SSO button.
+    enabled: true
+    challenge: false
+  sso:
+    oidc:
+      enabled: true
+      primary: true
+      url: https://auth.atoca.house/.well-known/openid-configuration
+      logoutUrl: https://auth.atoca.house/logout
+      baseRedirectUrl: https://wazuh.atoca.house
+      issuer: https://auth.atoca.house
+      scope: "openid profile email groups"
+      existingSecret: wazuh-oidc
+      config:
+        subjectKey: preferred_username
+        rolesKey: groups
+      roleMappings:
+        allAccess:
+          backendRoles: ["admins"]
+        kibanaUser:
+          backendRoles: ["admins"]
+      customizeLoginButton:
+        enabled: true
+        text: "Log in with Authelia"
+  networkPolicy:
+    enabled: true
+    extraIngresses: *looseIngress
+    extraEgresses:
+      # OIDC token exchange with Authelia.
+      - ports:
+          - protocol: TCP
+            port: 443
+
+wazuh:
+  images:
+    # renovate: datasource=docker depName=wazuh/wazuh-manager
+    repository: wazuh/wazuh-manager
+    tag: 4.14.11@sha256:5294323d7623bc9e20a80f89332a9c8553e21e99fb31a69a91377fa2dec013d2
+  clusterKey:
+    existingSecret: wazuh-cluster-key
+  apiCred:
+    existingSecret: wazuh-api-cred
+  authd:
+    existingSecret: wazuh-authd-pass
+
+  # Syslog on the workers (514 tcp+udp): UniFi gateway over the LB and the
+  # k8s audit stream from fluent-bit. remoted has no auth on this port, so
+  # only LAN + pod CIDRs are accepted.
+  syslog_enable: true
+  syslog:
+    protocols: [tcp, udp]
+    allowedIps:
+      - 192.168.0.0/16
+      - 10.244.0.0/16
+
+  # Agent enrollment (1515), agent events (1514) and syslog (514) for the
+  # LAN. externalTrafficPolicy Local keeps the real source IP for
+  # <allowed-ips> and agent IP tracking.
+  loadBalancer:
+    enabled: true
+    annotations:
+      lbipam.cilium.io/ips: 192.168.60.136
+      external-dns.alpha.kubernetes.io/hostname: wazuh-manager.atoca.house
+    ports: ["registration", "agents-events", "syslog-tcp", "syslog-udp"]
+    loadBalancerSourceRanges:
+      - 192.168.0.0/16
+    externalTrafficPolicy: Local
+
+  # Re-applies localRules/localDecoder on every node after a sync (ArgoCD
+  # PostSync hook); without it workers keep the old ruleset.
+  rulesetReload:
+    enabled: true
+
+  master:
+    annotations:
+      reloader.stakater.com/auto: "true"
+    resources:
+      requests:
+        cpu: 250m
+        memory: 1Gi
+      limits:
+        memory: 2Gi
+    storageClass: ceph-block
+    storageSize: 20Gi
+    additionalVolumes: &integrationVolumes
+      - name: integrations
+        configMap:
+          name: wazuh-integrations
+          defaultMode: 0755
+    additionalVolumeMounts: &integrationMounts
+      # Copied into /var/ossec/integrations by the image entrypoint.
+      - name: integrations
+        mountPath: /wazuh-config-mount/integrations/custom-alertmanager
+        subPath: custom-alertmanager
+    networkPolicy:
+      enabled: true
+      extraIngresses: &managerIngress
+        - from:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: wazuh
+        - from:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: kube-system
+              podSelector:
+                matchLabels:
+                  k8s-app: kube-dns
+        # Agents on the LAN via the LoadBalancer (source IP preserved).
+        - from:
+            - ipBlock:
+                cidr: 192.168.0.0/16
+          ports:
+            - protocol: TCP
+              port: 1514
+            - protocol: TCP
+              port: 1515
+      extraEgresses: &managerEgress
+        - to:
+            - namespaceSelector:
+                matchLabels:
+                  kubernetes.io/metadata.name: monitoring
+              podSelector:
+                matchLabels:
+                  app.kubernetes.io/name: alertmanager
+          ports:
+            - protocol: TCP
+              port: 9093
+    extraConf: &managerExtraConf |
+      <integration>
+        <name>custom-alertmanager</name>
+        <hook_url>http://kube-prometheus-stack-moni-alertmanager.monitoring.svc.cluster.local:9093/api/v2/alerts</hook_url>
+        <level>10</level>
+        <alert_format>json</alert_format>
+      </integration>
+
+  worker:
+    replicas: 2
+    annotations:
+      reloader.stakater.com/auto: "true"
+    resources:
+      requests:
+        cpu: 250m
+        memory: 1Gi
+      limits:
+        memory: 2Gi
+    storageClass: ceph-block
+    storageSize: 20Gi
+    additionalVolumes: *integrationVolumes
+    additionalVolumeMounts: *integrationMounts
+    networkPolicy:
+      enabled: true
+      extraIngresses: *managerIngress
+      extraEgresses: *managerEgress
+    extraConf: *managerExtraConf
+
+  # Centralised agent config, pushed to agents in each group.
+  agentGroupConf:
+    # docker/unraid/wazuh-agent: host paths are mounted under /host.
+    - name: unraid
+      agent: |
+        <agent_config>
+          <syscheck>
+            <frequency>21600</frequency>
+            <!-- Unraid flash config: users, shares, SSH keys, plugins. -->
+            <directories realtime="yes" check_all="yes" report_changes="yes">/host/boot/config</directories>
+            <directories check_all="yes">/host/etc</directories>
+            <ignore type="sregex">\.log$|\.tmp$|\.lock$</ignore>
+          </syscheck>
+          <rootcheck>
+            <base_directory>/host</base_directory>
+          </rootcheck>
+          <!-- sshd, sudo, login failures: the built-in ruleset covers them. -->
+          <localfile>
+            <log_format>syslog</log_format>
+            <location>/host/var/log/syslog</location>
+          </localfile>
+        </agent_config>
+
+  localDecoder: |
+    <!--
+      UniFi Network "SIEM integration" (CEF over syslog):
+      CEF:0|Ubiquiti|UniFi Network|<ver>|<id>|<name>|<severity>|UNIFIcategory=... src=... dst=...
+    -->
+    <decoder name="unifi-cef">
+      <prematch type="pcre2">CEF:0\|Ubiquiti\|</prematch>
+    </decoder>
+    <decoder name="unifi-cef-header">
+      <parent>unifi-cef</parent>
+      <regex type="pcre2">CEF:0\|Ubiquiti\|[^|]*\|[^|]*\|([^|]*)\|([^|]*)\|(\d+)\|</regex>
+      <order>unifi.event_id, unifi.name, unifi.severity</order>
+    </decoder>
+    <decoder name="unifi-cef-category">
+      <parent>unifi-cef</parent>
+      <regex type="pcre2">UNIFIcategory=(\S+)</regex>
+      <order>unifi.category</order>
+    </decoder>
+    <decoder name="unifi-cef-src">
+      <parent>unifi-cef</parent>
+      <regex type="pcre2"> src=(\S+)</regex>
+      <order>srcip</order>
+    </decoder>
+    <decoder name="unifi-cef-dst">
+      <parent>unifi-cef</parent>
+      <regex type="pcre2"> dst=(\S+)</regex>
+      <order>dstip</order>
+    </decoder>
+
+  localRules: |
+    <!--
+      Kubernetes audit (fluent-bit -> syslog, program "kube-audit", JSON body).
+      fluent-bit already drops reads (except secrets), leases/events and
+      node/control-plane identities, so every event here is a write or a
+      secret access by a workload or a human.
+    -->
+    <group name="kubernetes,k8s_audit,">
+      <rule id="100100" level="0">
+        <decoded_as>json</decoded_as>
+        <field name="apiVersion">^audit.k8s.io/v1$</field>
+        <description>Kubernetes audit event</description>
+      </rule>
+
+      <rule id="100101" level="10">
+        <if_sid>100100</if_sid>
+        <field name="objectRef.subresource" type="pcre2">^(exec|attach|portforward)$</field>
+        <description>Kubernetes: $(user.username) ran $(objectRef.subresource) in pod $(objectRef.namespace)/$(objectRef.name)</description>
+        <mitre><id>T1609</id></mitre>
+      </rule>
+
+      <rule id="100102" level="12">
+        <if_sid>100100</if_sid>
+        <field name="user.username">^system:anonymous$</field>
+        <field name="responseStatus.code" type="pcre2">^2\d\d$</field>
+        <description>Kubernetes: anonymous request to $(requestURI) was allowed</description>
+        <mitre><id>T1078.001</id></mitre>
+      </rule>
+
+      <rule id="100103" level="9">
+        <if_sid>100100</if_sid>
+        <field name="objectRef.resource" type="pcre2">^(clusterroles|clusterrolebindings|roles|rolebindings)$</field>
+        <field name="verb" type="pcre2">^(create|update|patch|delete)$</field>
+        <field name="user.username" type="pcre2" negate="yes">^system:serviceaccount:argocd:</field>
+        <description>Kubernetes: RBAC $(objectRef.resource) $(objectRef.name) $(verb) outside ArgoCD by $(user.username)</description>
+        <mitre><id>T1098</id></mitre>
+      </rule>
+
+      <rule id="100104" level="7">
+        <if_sid>100100</if_sid>
+        <field name="objectRef.resource">^secrets$</field>
+        <field name="verb" type="pcre2">^(get|list|watch)$</field>
+        <field name="user.username" type="pcre2" negate="yes">^system:</field>
+        <description>Kubernetes: human user $(user.username) read secret $(objectRef.namespace)/$(objectRef.name)</description>
+        <mitre><id>T1552.007</id></mitre>
+      </rule>
+
+      <rule id="100105" level="5">
+        <if_sid>100100</if_sid>
+        <field name="responseStatus.code">^403$</field>
+        <description>Kubernetes: $(user.username) forbidden to $(verb) $(objectRef.resource)</description>
+      </rule>
+
+      <rule id="100106" level="10" frequency="10" timeframe="120">
+        <if_matched_sid>100105</if_matched_sid>
+        <same_field>user.username</same_field>
+        <description>Kubernetes: $(user.username) hit 10 forbidden requests in 2 minutes (permission probing)</description>
+        <mitre><id>T1613</id></mitre>
+      </rule>
+
+      <rule id="100107" level="8">
+        <if_sid>100100</if_sid>
+        <field name="objectRef.resource">^namespaces$</field>
+        <field name="verb">^delete$</field>
+        <field name="user.username" type="pcre2" negate="yes">^system:serviceaccount:argocd:</field>
+        <description>Kubernetes: namespace $(objectRef.name) deleted outside ArgoCD by $(user.username)</description>
+        <mitre><id>T1485</id></mitre>
+      </rule>
+
+      <rule id="100108" level="10">
+        <if_sid>100100</if_sid>
+        <field name="objectRef.resource" type="pcre2">^(mutatingwebhookconfigurations|validatingwebhookconfigurations)$</field>
+        <field name="verb" type="pcre2">^(create|update|patch|delete)$</field>
+        <field name="user.username" type="pcre2" negate="yes">^system:serviceaccount:(argocd|cert-manager|kube-system):</field>
+        <description>Kubernetes: admission webhook $(objectRef.name) $(verb) by $(user.username)</description>
+        <mitre><id>T1546</id></mitre>
+      </rule>
+
+      <rule id="100109" level="7">
+        <if_sid>100100</if_sid>
+        <field name="objectRef.resource">^serviceaccounts$</field>
+        <field name="objectRef.subresource">^token$</field>
+        <field name="user.username" type="pcre2" negate="yes">^system:</field>
+        <description>Kubernetes: human user $(user.username) minted a token for $(objectRef.namespace)/$(objectRef.name)</description>
+        <mitre><id>T1528</id></mitre>
+      </rule>
+    </group>
+
+    <!-- UniFi gateway (decoders in localDecoder). Tune once real events arrive. -->
+    <group name="unifi,network,">
+      <rule id="100200" level="3">
+        <decoded_as>unifi-cef</decoded_as>
+        <description>UniFi: $(unifi.name)</description>
+      </rule>
+
+      <rule id="100201" level="10">
+        <if_sid>100200</if_sid>
+        <field name="unifi.category">^Security$</field>
+        <description>UniFi threat management: $(unifi.name) $(srcip) -> $(dstip)</description>
+        <mitre><id>T1190</id></mitre>
+      </rule>
+
+      <rule id="100202" level="8">
+        <if_sid>100200</if_sid>
+        <field name="unifi.name" type="pcre2">(?i)admin.*(access|log ?in)</field>
+        <description>UniFi: administrator access ($(unifi.name)) from $(srcip)</description>
+        <mitre><id>T1078</id></mitre>
+      </rule>
+
+      <rule id="100203" level="10">
+        <if_sid>100200</if_sid>
+        <field name="unifi.name" type="pcre2">(?i)fail</field>
+        <description>UniFi: failure event $(unifi.name) from $(srcip)</description>
+        <mitre><id>T1110</id></mitre>
+      </rule>
+    </group>
+
+# Talos nodes are covered by the audit log, not agents (see header).
+agent:
+  enabled: false

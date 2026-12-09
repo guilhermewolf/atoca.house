@@ -1,0 +1,25 @@
+---
+# Dashboard on the internal Gateway only (LAN / VPN). TLS ends at the
+# Gateway's *.atoca.house wildcard; the dashboard serves plain HTTP.
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/gateway.networking.k8s.io/httproute_v1.json
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: wazuh
+  namespace: wazuh
+  annotations:
+    gatus.io/enabled: "true"
+spec:
+  parentRefs:
+    - name: atoca-house-internal
+      namespace: kube-system
+  hostnames:
+    - wazuh.atoca.house
+  rules:
+    - backendRefs:
+        - name: wazuh-dashboard
+          port: 5601
+      matches:
+        - path:
+            type: PathPrefix
+            value: /

@@ -1,0 +1,5 @@
+---
+# Per-stack override of ../.doco-cd.yaml. Same value as AUTHD_PASSWORD in
+# the K8s vault item "wazuh".
+external_secrets:
+  WAZUH_REGISTRATION_PASSWORD: op://Unraid/wazuh-agent/WAZUH_REGISTRATION_PASSWORD

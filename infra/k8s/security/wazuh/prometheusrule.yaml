@@ -1,0 +1,63 @@
+---
+# Wazuh exposes no Prometheus metrics; health comes from kube-state-metrics
+# and kubelet volume stats. Security alerts themselves reach Alertmanager
+# through the custom-alertmanager integration (alertname WazuhAlert).
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: wazuh-health
+  namespace: wazuh
+spec:
+  groups:
+    - name: wazuh.health
+      rules:
+        - alert: WazuhStatefulSetDegraded
+          expr: |-
+            kube_statefulset_status_replicas_ready{namespace="wazuh"}
+              < kube_statefulset_replicas{namespace="wazuh"}
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: Wazuh {{ $labels.statefulset }} has unready replicas
+            description: >-
+              {{ $labels.statefulset }} has fewer ready replicas than desired for
+              15 minutes. Indexer: cluster health may be yellow/red. Manager:
+              agents on that node reconnect elsewhere, syslog on it is lost.
+
+        - alert: WazuhManagerMasterDown
+          expr: |-
+            kube_statefulset_status_replicas_ready{namespace="wazuh", statefulset="wazuh-manager-master"} == 0
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: Wazuh manager master is down
+            description: >-
+              No master: agent enrollment, the API and the dashboard's Wazuh
+              views are unavailable. Check `kubectl -n wazuh logs
+              wazuh-manager-master-0`.
+
+        - alert: WazuhDashboardDown
+          expr: |-
+            kube_deployment_status_replicas_available{namespace="wazuh", deployment="wazuh-dashboard"} == 0
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: Wazuh dashboard is unavailable
+            description: wazuh.atoca.house has no available pod for 10 minutes.
+
+        - alert: WazuhVolumeFillingUp
+          expr: |-
+            kubelet_volume_stats_used_bytes{namespace="wazuh"}
+              / kubelet_volume_stats_capacity_bytes{namespace="wazuh"} > 0.8
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: Wazuh PVC {{ $labels.persistentvolumeclaim }} is over 80% full
+            description: >-
+              Indexer: tighten the ISM retention policy or grow the PVC
+              (indexer.storageSize). Manager: check /var/ossec/logs archives.

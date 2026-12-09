@@ -1,0 +1,29 @@
+# Wazuh agent for the Unraid host. Enrolls through the cluster LB
+# (wazuh-manager.atoca.house = 192.168.60.136) into groups default + unraid;
+# what it watches (FIM on /boot/config, syslog, rootcheck) is pushed from
+# the manager: infra/k8s/security/wazuh/values.yaml -> agentGroupConf.
+services:
+  wazuh-agent:
+    # renovate: datasource=docker depName=wazuh/wazuh-agent
+    image: docker.io/wazuh/wazuh-agent:4.14.11@sha256:24b5a0e2352e993ef2ef928c43964625dae12a3a39521feaefbffee419955554
+    container_name: wazuh-agent
+    hostname: unraid
+    network_mode: host
+    restart: unless-stopped
+    environment:
+      WAZUH_MANAGER_SERVER: 192.168.60.136
+      WAZUH_AGENT_NAME: unraid
+      WAZUH_AGENT_GROUP: default,unraid
+      WAZUH_REGISTRATION_PASSWORD: $WAZUH_REGISTRATION_PASSWORD
+    volumes:
+      # Agent identity (client.keys) survives doco-cd/Renovate recreations;
+      # otherwise every recreate re-enrolls and orphans the old agent.
+      - wazuh-agent-etc:/var/ossec/etc
+      - /boot/config:/host/boot/config:ro
+      - /etc:/host/etc:ro
+      - /var/log:/host/var/log:ro
+    labels:
+      net.unraid.docker.icon: https://cdn.jsdelivr.net/gh/selfhst/icons@main/png/wazuh.png
+
+volumes:
+  wazuh-agent-etc:

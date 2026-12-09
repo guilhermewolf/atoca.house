@@ -1,0 +1,37 @@
+---
+# Manager master state: agent keys (client.keys), agent groups, API config,
+# queue. Losing it forces every agent to re-enroll. Indexer data is not
+# backed up: alerts are history, and Ceph keeps 3 copies.
+# No restore.yaml: the PVC comes from the chart's StatefulSet
+# volumeClaimTemplate, which cannot take a dataSourceRef. Restore by hand
+# (Outline "Wazuh" doc, Disaster recovery).
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/volsync.backube/replicationsource_v1alpha1.json
+apiVersion: volsync.backube/v1alpha1
+kind: ReplicationSource
+metadata:
+  name: wazuh-backup
+  namespace: wazuh
+spec:
+  sourcePVC: wazuh-manager-master-wazuh-manager-master-0
+  trigger:
+    schedule: "15 0 * * *"
+  restic:
+    accessModes:
+      - ReadWriteOnce
+    cacheAccessModes:
+      - ReadWriteOnce
+    cacheStorageClassName: openebs-hostpath
+    pruneIntervalDays: 14
+    repository: wazuh-r2-secret
+    # Manager files are root:wazuh(101) with 0640/0660 modes.
+    moverSecurityContext:
+      runAsUser: 0
+      runAsGroup: 101
+      fsGroup: 101
+    retain:
+      daily: 7
+      weekly: 4
+      monthly: 3
+    copyMethod: Snapshot
+    storageClassName: ceph-block
+    volumeSnapshotClassName: csi-ceph-blockpool

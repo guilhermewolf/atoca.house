@@ -3,5 +3,5 @@ app:
   namespace: argocd-diff-preview
   chart: argo-cd
   chartRepo: https://argoproj.github.io/argo-helm
-  chartVersion: 10.20.4
+  chartVersion: 10.20.6
   disableAutoSync: true

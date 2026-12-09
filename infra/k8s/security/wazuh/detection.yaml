@@ -1,0 +1,305 @@
+---
+# Wazuh detection content for atoca.house: ALL custom decoders and rules live here.
+#
+# Mounted read-only into every manager (master + workers) at
+#   /var/ossec/etc/custom/decoders/local_decoder.xml
+#   /var/ossec/etc/custom/rules/local_rules.xml
+# and loaded by the <ruleset> block in values.yaml (wazuh.master.extraConf).
+# Reloader restarts the managers when this ConfigMap changes.
+#
+# Rule-id map:
+#   1001xx  Kubernetes audit (fluent-bit -> syslog -> kube-audit decoder)
+#   1002xx  UniFi gateway CEF + Wazuh agent health
+#   Every rule that pages is marked "PAGES" in its comment.
+#   level 0 = silenced, 3-7 = recorded (dashboard + daily report), >=10 = pages.
+# Test a change before pushing:  wazuh-logtest inside a manager pod.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: wazuh-detection
+  namespace: wazuh
+data:
+  local_decoder.xml: |
+    <!--
+      Kubernetes audit via fluent-bit syslog: "<hdr> kube-apiserver kube-audit: {json}".
+      Wazuh's stock "json" decoder only matches bare JSON lines, not JSON
+      behind a syslog header, so decode the message by program name.
+    -->
+    <decoder name="kube-audit">
+      <program_name>^kube-audit$</program_name>
+      <plugin_decoder>JSON_Decoder</plugin_decoder>
+    </decoder>
+
+    <!--
+      UniFi Network "SIEM integration" (CEF over syslog):
+      CEF:0|Ubiquiti|UniFi Network|<ver>|<id>|<name>|<severity>|UNIFIcategory=... src=... dst=...
+    -->
+    <!-- UCG sends "<date> UCG-Max CEF:0|Ubiquiti|...": the pre-decoder takes
+         "CEF" as program_name, so the message itself starts at "0|Ubiquiti|".
+         Children share one name so Wazuh runs all of them (sibling decoders);
+         offset="after_parent" makes each search the whole message, since UniFi
+         field order varies per event type. -->
+    <decoder name="unifi-cef">
+      <program_name>^CEF$</program_name>
+      <prematch type="pcre2">^0\|Ubiquiti\|</prematch>
+    </decoder>
+    <decoder name="unifi-cef-fields">
+      <parent>unifi-cef</parent>
+      <regex type="pcre2" offset="after_parent">0\|Ubiquiti\|[^|]*\|[^|]*\|([^|]*)\|([^|]*)\|(\d+)\|</regex>
+      <order>unifi.event_id, unifi.name, unifi.severity</order>
+    </decoder>
+    <decoder name="unifi-cef-fields">
+      <parent>unifi-cef</parent>
+      <regex type="pcre2" offset="after_parent">UNIFIcategory=(\S+)</regex>
+      <order>unifi.category</order>
+    </decoder>
+    <decoder name="unifi-cef-fields">
+      <parent>unifi-cef</parent>
+      <regex type="pcre2" offset="after_parent"> src=(\S+)</regex>
+      <order>srcip</order>
+    </decoder>
+    <decoder name="unifi-cef-fields">
+      <parent>unifi-cef</parent>
+      <regex type="pcre2" offset="after_parent"> dst=(\S+)</regex>
+      <order>dstip</order>
+    </decoder>
+    <decoder name="unifi-cef-fields">
+      <parent>unifi-cef</parent>
+      <regex type="pcre2" offset="after_parent">UNIFIrisk=(\S+)</regex>
+      <order>unifi.risk</order>
+    </decoder>
+    <decoder name="unifi-cef-fields">
+      <parent>unifi-cef</parent>
+      <regex type="pcre2" offset="after_parent">UNIFIsrcClientIp=(\S+)</regex>
+      <order>unifi.client_ip</order>
+    </decoder>
+    <decoder name="unifi-cef-fields">
+      <parent>unifi-cef</parent>
+      <regex type="pcre2" offset="after_parent">UNIFIsrcClientAlias=(.+?) UNIFI</regex>
+      <order>unifi.client</order>
+    </decoder>
+    <decoder name="unifi-cef-fields">
+      <parent>unifi-cef</parent>
+      <regex type="pcre2" offset="after_parent">UNIFIpolicyName=(.+?) UNIFI</regex>
+      <order>unifi.policy</order>
+    </decoder>
+    <decoder name="unifi-cef-fields">
+      <parent>unifi-cef</parent>
+      <regex type="pcre2" offset="after_parent"> dpt=(\d+)</regex>
+      <order>dstport</order>
+    </decoder>
+    <decoder name="unifi-cef-fields">
+      <parent>unifi-cef</parent>
+      <regex type="pcre2" offset="after_parent">UNIFIdstDomain=(\S+)</regex>
+      <order>unifi.dst_domain</order>
+    </decoder>
+  local_rules.xml: |
+    <!--
+      Kubernetes audit (fluent-bit -> syslog, program "kube-audit", JSON body).
+      fluent-bit already drops reads (except secrets), leases/events and
+      node/control-plane identities, so every event here is a write or a
+      secret access by a workload or a human.
+      Allowlists name exact serviceaccounts (from managedFields/RBAC inventory,
+      2026-12-09), never whole namespaces, so a compromised neighbour still alerts.
+    -->
+    <group name="kubernetes,k8s_audit,">
+      <rule id="100100" level="0">
+        <decoded_as>kube-audit</decoded_as>
+        <field name="apiVersion">^audit.k8s.io/v1$</field>
+        <description>Kubernetes audit event</description>
+      </rule>
+
+      <!-- PAGES: exec/attach/port-forward by anyone not handled in 100111-100113. -->
+      <rule id="100101" level="10">
+        <if_sid>100100</if_sid>
+        <field name="objectRef.subresource" type="pcre2">^(exec|attach|portforward)$</field>
+        <description>Kubernetes: $(user.username) ran $(objectRef.subresource) in pod $(objectRef.namespace)/$(objectRef.name)</description>
+        <mitre><id>T1609</id></mitre>
+      </rule>
+
+      <!-- ARC CI runner execs into argocd-diff-preview-server on every push. -->
+      <rule id="100111" level="0">
+        <if_sid>100101</if_sid>
+        <field name="user.username">^system:serviceaccount:arc-diff-runners:arc-diff-runner$</field>
+        <field name="objectRef.namespace">^argocd-diff-preview$</field>
+        <description>Ignore CI diff-preview exec</description>
+      </rule>
+
+      <!-- You (talos admin kubeconfig, Headlamp OIDC) and operators that exec by
+           design (rook toolbox, CNPG): recorded + daily report, no page. -->
+      <rule id="100112" level="7">
+        <if_sid>100101</if_sid>
+        <field name="user.username" type="pcre2">^(admin|oidc:guilhermewolf|system:serviceaccount:(rook-ceph:rook-ceph-system|cloudnative-pg:cloudnative-pg))$</field>
+        <description>Kubernetes: $(user.username) ran $(objectRef.subresource) in pod $(objectRef.namespace)/$(objectRef.name) (known actor)</description>
+      </rule>
+
+      <!-- ToolHive stdio MCP proxies attach to their own server pods on every start. -->
+      <rule id="100113" level="0">
+        <if_sid>100101</if_sid>
+        <field name="user.username" type="pcre2">^system:serviceaccount:mcp:[a-z0-9-]+-mcp-proxy-runner$</field>
+        <field name="objectRef.subresource">^attach$</field>
+        <field name="objectRef.namespace">^mcp$</field>
+        <description>Ignore ToolHive MCP proxy attach</description>
+      </rule>
+
+      <!-- PAGES (critical): anonymous request allowed. Never benign. -->
+      <rule id="100102" level="12">
+        <if_sid>100100</if_sid>
+        <field name="user.username">^system:anonymous$</field>
+        <field name="responseStatus.code" type="pcre2">^2\d\d$</field>
+        <description>Kubernetes: anonymous request to $(requestURI) was allowed</description>
+        <mitre><id>T1078.001</id></mitre>
+      </rule>
+
+      <!-- Recorded (9): RBAC changes outside ArgoCD and the operators that own them. -->
+      <rule id="100103" level="9">
+        <if_sid>100100</if_sid>
+        <field name="objectRef.resource" type="pcre2">^(clusterroles|clusterrolebindings|roles|rolebindings)$</field>
+        <field name="verb" type="pcre2">^(create|update|patch|delete)$</field>
+        <field name="user.username" type="pcre2" negate="yes">^system:serviceaccount:(argocd:[a-z0-9-]+|kube-system:(generic-garbage-collector|clusterrole-aggregation-controller)|volsync-system:volsync-system|cloudnative-pg:cloudnative-pg|toolhive:toolhive-operator|arc-systems:arc-systems-gha-rs-controller)$</field>
+        <description>Kubernetes: RBAC $(objectRef.resource) $(objectRef.name) $(verb) outside ArgoCD by $(user.username)</description>
+        <mitre><id>T1098</id></mitre>
+      </rule>
+
+      <!-- Recorded (7): secret reads by humans. -->
+      <rule id="100104" level="7">
+        <if_sid>100100</if_sid>
+        <field name="objectRef.resource">^secrets$</field>
+        <field name="verb" type="pcre2">^(get|list|watch)$</field>
+        <field name="user.username" type="pcre2" negate="yes">^system:</field>
+        <description>Kubernetes: human user $(user.username) read secret $(objectRef.namespace)/$(objectRef.name)</description>
+        <mitre><id>T1552.007</id></mitre>
+      </rule>
+
+      <!-- Talos machined (identity talos:admin, Go client) reads the tuppr
+           talosconfig and watches secrets nonstop (~9.5k/day). kubectl with the
+           same identity keeps its kubectl user agent and is still recorded. -->
+      <rule id="100114" level="0">
+        <if_sid>100104</if_sid>
+        <field name="user.username">^talos:admin$</field>
+        <field name="userAgent">^Go-http-client/</field>
+        <description>Ignore Talos machined secret reads</description>
+      </rule>
+
+      <rule id="100105" level="5">
+        <if_sid>100100</if_sid>
+        <field name="responseStatus.code">^403$</field>
+        <!-- argocd-diff-preview's controller lists every type and lacks RBAC for some (hundreds/hour, benign). -->
+        <field name="user.username" type="pcre2" negate="yes">^system:serviceaccount:argocd-diff-preview:</field>
+        <description>Kubernetes: $(user.username) forbidden to $(verb) $(objectRef.resource)</description>
+      </rule>
+
+      <!-- PAGES: permission probing. ignore=900: one page per 15 min, not one per event. -->
+      <rule id="100106" level="10" frequency="10" timeframe="120" ignore="900">
+        <if_matched_sid>100105</if_matched_sid>
+        <same_field>user.username</same_field>
+        <description>Kubernetes: $(user.username) hit 10 forbidden requests in 2 minutes (permission probing)</description>
+        <mitre><id>T1613</id></mitre>
+      </rule>
+
+      <rule id="100107" level="8">
+        <if_sid>100100</if_sid>
+        <field name="objectRef.resource">^namespaces$</field>
+        <field name="verb">^delete$</field>
+        <field name="user.username" type="pcre2" negate="yes">^system:serviceaccount:argocd:</field>
+        <description>Kubernetes: namespace $(objectRef.name) deleted outside ArgoCD by $(user.username)</description>
+        <mitre><id>T1485</id></mitre>
+      </rule>
+
+      <!-- PAGES: admission webhook changed by anyone except GitOps and the
+           controllers that rotate their own webhook certs. -->
+      <rule id="100108" level="10">
+        <if_sid>100100</if_sid>
+        <field name="objectRef.resource" type="pcre2">^(mutatingwebhookconfigurations|validatingwebhookconfigurations)$</field>
+        <field name="verb" type="pcre2">^(create|update|patch|delete)$</field>
+        <field name="user.username" type="pcre2" negate="yes">^system:serviceaccount:(argocd:argocd-application-controller|kube-system:generic-garbage-collector|cert-manager:[a-z0-9-]+|tuppr:tuppr|keda:keda-operator|monitoring:kube-prometheus-stack-moni-admission|cloudnative-pg:cloudnative-pg|envoy-gateway-system:envoy-gateway|external-secrets:external-secrets-cert-controller|litellm-operator:litellm-operator)$</field>
+        <description>Kubernetes: admission webhook $(objectRef.name) $(verb) by $(user.username)</description>
+        <mitre><id>T1546</id></mitre>
+      </rule>
+
+      <rule id="100109" level="7">
+        <if_sid>100100</if_sid>
+        <field name="objectRef.resource">^serviceaccounts$</field>
+        <field name="objectRef.subresource">^token$</field>
+        <field name="user.username" type="pcre2" negate="yes">^system:</field>
+        <description>Kubernetes: human user $(user.username) minted a token for $(objectRef.namespace)/$(objectRef.name)</description>
+        <mitre><id>T1528</id></mitre>
+      </rule>
+    </group>
+
+    <!-- UniFi gateway CEF (decoders above). Verified against live UCG events
+         2026-12-09 (UniFi Network 11.1). Firewall drops carry UNIFIrisk=low. -->
+    <group name="unifi,network,">
+      <rule id="100200" level="3">
+        <decoded_as>unifi-cef</decoded_as>
+        <description>UniFi: $(unifi.name) $(unifi.client) -> $(dstip) $(unifi.policy)</description>
+      </rule>
+
+      <!-- PAGES: IPS/threat-management hits ("Threat Detected and Blocked", ...). -->
+      <rule id="100201" level="10">
+        <if_sid>100200</if_sid>
+        <field name="unifi.name" type="pcre2">(?i)(threat|intrusion|\bips\b|honeypot|malware|botnet|attack|exploit)</field>
+        <description>UniFi threat management: $(unifi.name) $(srcip) -> $(dstip)</description>
+        <mitre><id>T1190</id></mitre>
+      </rule>
+
+      <!-- PAGES: any Security event UniFi itself rates medium+ (catches new names). -->
+      <rule id="100205" level="10">
+        <if_sid>100200</if_sid>
+        <field name="unifi.category">^Security$</field>
+        <field name="unifi.risk" type="pcre2">(?i)^(medium|high|critical)$</field>
+        <description>UniFi security event ($(unifi.risk)): $(unifi.name) $(srcip) -> $(dstip)</description>
+        <mitre><id>T1190</id></mitre>
+      </rule>
+
+      <rule id="100202" level="8">
+        <if_sid>100200</if_sid>
+        <field name="unifi.name" type="pcre2">(?i)admin.*(access|log ?in)</field>
+        <description>UniFi: administrator access ($(unifi.name)) from $(srcip)</description>
+        <mitre><id>T1078</id></mitre>
+      </rule>
+
+      <!-- PAGES: login/auth failures only (not "WAN Failover" or "Backup Failed"). -->
+      <rule id="100203" level="10">
+        <if_sid>100200</if_sid>
+        <field name="unifi.name" type="pcre2">(?i)((log ?in|auth\w*|password|ssh).*fail|fail\w* (log ?in|auth))</field>
+        <description>UniFi: authentication failure $(unifi.name) from $(srcip)</description>
+        <mitre><id>T1110</id></mitre>
+      </rule>
+
+      <!-- "... Login Failed" also matches the stock syslog auth-failure rule
+           2501 (level 5) first, so 100203 never sees it: re-raise it here. -->
+      <rule id="100206" level="10">
+        <if_sid>2501</if_sid>
+        <decoded_as>unifi-cef</decoded_as>
+        <description>UniFi: authentication failure $(unifi.name) from $(srcip)</description>
+        <mitre><id>T1110</id></mitre>
+      </rule>
+    </group>
+
+    <group name="wazuh,agent,">
+      <!-- PAGES: the NAS agent dropped off (laptops sleep, so only Unraid).
+           504 disconnected / 506 stopped; monitord logs "Agent disconnected: 'unraid-any'".
+           ignore=1800: one page per 30 min (a manager rollout used to give 4-5). -->
+      <rule id="100204" level="10" ignore="1800">
+        <if_sid>504, 506</if_sid>
+        <match>'unraid-</match>
+        <description>Wazuh: Unraid agent disconnected (NAS down or agent stopped)</description>
+      </rule>
+    </group>
+
+    <group name="rootcheck,">
+      <!-- Kubernetes writes /dev/termination-log into every container. -->
+      <rule id="100110" level="0">
+        <if_sid>510</if_sid>
+        <match>/dev/termination-log</match>
+        <description>Ignore Kubernetes termination-log in rootcheck</description>
+      </rule>
+
+      <!-- macOS APFS link counts in /var/tmp are a known rootcheck false positive. -->
+      <rule id="100115" level="0">
+        <if_sid>510</if_sid>
+        <match>Files hidden inside directory '/var/tmp'</match>
+        <description>Ignore macOS /var/tmp link-count false positive</description>
+      </rule>
+    </group>

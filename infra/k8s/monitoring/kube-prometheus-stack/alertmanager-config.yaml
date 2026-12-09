@@ -17,6 +17,19 @@ spec:
     receiver: pushover-and-discord
     repeatInterval: 12h
     routes:
+      # Wazuh alerts are events, not states: one message per rule per hour max,
+      # never a "RESOLVED" follow-up (the integration auto-expires them after 1h).
+      - receiver: wazuh-events
+        matchers:
+          - name: alertname
+            value: WazuhAlert
+            matchType: =
+        groupBy:
+          - alertname
+          - rule_id
+        groupWait: 30s
+        groupInterval: 1h
+        repeatInterval: 24h
       - receiver: "null"
         matchers:
           - name: alertname
@@ -88,6 +101,59 @@ spec:
           priority: |-
             {{ if eq .Status "firing" }}1{{ else }}0{{ end }}
           sendResolved: true
+          sound: gamelan
+          title: >-
+            [{{ .Status | toUpper }}{{ if eq .Status "firing" }}:{{ .Alerts.Firing | len }}{{ end }}] {{ .CommonLabels.alertname }}
+          token:
+            name: alertmanager-secret
+            key: ALERTMANAGER_PUSHOVER_TOKEN
+          userKey:
+            name: alertmanager-secret
+            key: PUSHOVER_USER_KEY
+          url: https://alertmanager.atoca.house/#/alerts
+          urlTitle: View in Alertmanager
+    - name: wazuh-events
+      discordConfigs:
+        - sendResolved: false
+          title: >-
+            [{{ .Status | toUpper }}{{ if eq .Status "firing" }}:{{ .Alerts.Firing | len }}{{ end }}] {{ .CommonLabels.alertname }}
+          message: |-
+            {{- range .Alerts }}
+            **{{ .Labels.alertname }}** - {{ .Labels.severity }}
+            {{ if ne .Annotations.description "" }}{{ .Annotations.description }}{{ else if ne .Annotations.summary "" }}{{ .Annotations.summary }}{{ else if ne .Annotations.message "" }}{{ .Annotations.message }}{{ else }}Alert triggered{{ end }}
+
+            **Labels:**
+            {{- range .Labels.SortedPairs }}
+            • **{{ .Name }}:** {{ .Value }}
+            {{- end }}
+            {{- end }}
+          apiURL:
+            name: alertmanager-secret
+            key: ALERTMANAGER_DISCORD_WEBHOOK_URL
+      pushoverConfigs:
+        - html: true
+          message: |-
+            {{- range .Alerts }}
+              {{- if ne .Annotations.description "" }}
+                {{ .Annotations.description }}
+              {{- else if ne .Annotations.summary "" }}
+                {{ .Annotations.summary }}
+              {{- else if ne .Annotations.message "" }}
+                {{ .Annotations.message }}
+              {{- else }}
+                Alert description not available
+              {{- end }}
+              {{- if gt (len .Labels.SortedPairs) 0 }}
+                <small>
+                  {{- range .Labels.SortedPairs }}
+                    <b>{{ .Name }}:</b> {{ .Value }}
+                  {{- end }}
+                </small>
+              {{- end }}
+            {{- end }}
+          priority: |-
+            {{ if eq .Status "firing" }}1{{ else }}0{{ end }}
+          sendResolved: false
           sound: gamelan
           title: >-
             [{{ .Status | toUpper }}{{ if eq .Status "firing" }}:{{ .Alerts.Firing | len }}{{ end }}] {{ .CommonLabels.alertname }}

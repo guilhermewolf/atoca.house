@@ -9,7 +9,7 @@
 # Event sources (see Outline "Wazuh" doc for the full picture):
 #   - Wazuh agents: Unraid (docker/unraid/wazuh-agent), Macs/PCs (manual).
 #   - Kubernetes audit log: fluent-bit tails the Talos apiserver audit log
-#     and ships it to the workers over syslog (k8s rules in localRules).
+#     and ships it to the workers over syslog (k8s rules in detection.yaml).
 #   - UniFi gateway: remote syslog / SIEM (CEF) to the LB on 514.
 # Alerts >= level 10 go to Alertmanager (custom-alertmanager integration).
 #
@@ -203,8 +203,7 @@ wazuh:
       - 192.168.0.0/16
     externalTrafficPolicy: Local
 
-  # Re-applies localRules/localDecoder on every node after a sync (ArgoCD
-  # PostSync hook); without it workers keep the old ruleset.
+  # Reloads the ruleset on every node after a sync (ArgoCD PostSync hook).
   rulesetReload:
     enabled: true
 
@@ -219,17 +218,37 @@ wazuh:
         cpu: null
         memory: 2Gi
     storageClass: ceph-block
-    storageSize: 20Gi
+    # Vulnerability-detection feed (queue/vd ~13G + queue/vd_updater ~7G) lives on
+    # every manager; 20Gi filled all three on 2026-12-09 (wazuh-db "disk is full",
+    # agents stuck pending). Live PVCs were expanded with kubectl patch (StatefulSet
+    # volumeClaimTemplates are immutable); this only sizes newly created PVCs.
+    # Changing it needs: kubectl -n wazuh delete sts <name> --cascade=orphan,
+    # then ArgoCD recreates the StatefulSet (pods and PVCs keep running).
+    storageSize: 50Gi
     additionalVolumes:
       - name: integrations
         configMap:
           name: wazuh-integrations
           defaultMode: 0755
+      - name: detection
+        configMap:
+          name: wazuh-detection
+          items:
+            - key: local_decoder.xml
+              path: decoders/local_decoder.xml
+            - key: local_rules.xml
+              path: rules/local_rules.xml
     additionalVolumeMounts:
-      # Copied into /var/ossec/integrations by the image entrypoint.
+      # Mounted read-only straight into place (0755, never group-writable).
+      # Copying it via /wazuh-config-mount left it 0770 on the PVC after each
+      # restart, and integratord refuses group-writable scripts ("has write
+      # permissions"), which silently stopped all Alertmanager paging.
       - name: integrations
-        mountPath: /wazuh-config-mount/integrations/custom-alertmanager
+        mountPath: /var/ossec/integrations/custom-alertmanager
         subPath: custom-alertmanager
+      - name: detection
+        mountPath: /var/ossec/etc/custom
+        readOnly: true
     networkPolicy:
       enabled: true
       extraIngresses: &managerIngress
@@ -271,6 +290,29 @@ wazuh:
         <level>10</level>
         <alert_format>json</alert_format>
       </integration>
+      <!-- Wazuh's built-in threat-intel rules (0999-malicious-ioc-rules.xml,
+           99901-99920) need the malicious-ioc CDB lists, which the chart's
+           ossec.conf omits. A later <ruleset> block REPLACES the decoder/rule
+           directories of the chart's one (a lists-only block silently dropped
+           etc/decoders: no kube-audit/UniFi alerts, 2026-12-09), so this block
+           repeats the chart's whole ruleset plus the IOC lists. Verified with
+           wazuh-logtest: custom + default decoders, IOC lists, 0 warnings. -->
+      <ruleset>
+        <decoder_dir>ruleset/decoders</decoder_dir>
+        <rule_dir>ruleset/rules</rule_dir>
+        <rule_exclude>0215-policy_rules.xml</rule_exclude>
+        <list>etc/lists/audit-keys</list>
+        <list>etc/lists/amazon/aws-sources</list>
+        <list>etc/lists/amazon/aws-eventnames</list>
+        <list>etc/lists/malicious-ioc/malicious-ip</list>
+        <list>etc/lists/malicious-ioc/malicious-domains</list>
+        <list>etc/lists/malicious-ioc/malware-hashes</list>
+        <decoder_dir>etc/decoders</decoder_dir>
+        <rule_dir>etc/rules</rule_dir>
+        <!-- All custom content: detection.yaml (ConfigMap wazuh-detection). -->
+        <decoder_dir>etc/custom/decoders</decoder_dir>
+        <rule_dir>etc/custom/rules</rule_dir>
+      </ruleset>
 
   worker:
     replicas: 2
@@ -284,7 +326,13 @@ wazuh:
         cpu: null
         memory: 2Gi
     storageClass: ceph-block
-    storageSize: 20Gi
+    # Vulnerability-detection feed (queue/vd ~13G + queue/vd_updater ~7G) lives on
+    # every manager; 20Gi filled all three on 2026-12-09 (wazuh-db "disk is full",
+    # agents stuck pending). Live PVCs were expanded with kubectl patch (StatefulSet
+    # volumeClaimTemplates are immutable); this only sizes newly created PVCs.
+    # Changing it needs: kubectl -n wazuh delete sts <name> --cascade=orphan,
+    # then ArgoCD recreates the StatefulSet (pods and PVCs keep running).
+    storageSize: 50Gi
     # The chart mounts authd.pass on the master only, so worker authd picked a
     # random password and every enrollment the LB sent to a worker failed.
     additionalVolumes:
@@ -292,13 +340,24 @@ wazuh:
         configMap:
           name: wazuh-integrations
           defaultMode: 0755
+      - name: detection
+        configMap:
+          name: wazuh-detection
+          items:
+            - key: local_decoder.xml
+              path: decoders/local_decoder.xml
+            - key: local_rules.xml
+              path: rules/local_rules.xml
       - name: authd-pass
         secret:
           secretName: wazuh-authd-pass
     additionalVolumeMounts:
       - name: integrations
-        mountPath: /wazuh-config-mount/integrations/custom-alertmanager
+        mountPath: /var/ossec/integrations/custom-alertmanager
         subPath: custom-alertmanager
+      - name: detection
+        mountPath: /var/ossec/etc/custom
+        readOnly: true
       - name: authd-pass
         mountPath: /wazuh-config-mount/etc/authd.pass
         subPath: authd.pass
@@ -335,172 +394,6 @@ wazuh:
             <location>/host/var/log/syslog</location>
           </localfile>
         </agent_config>
-
-  localDecoder: |
-    <!--
-      Kubernetes audit via fluent-bit syslog: "<hdr> kube-apiserver kube-audit: {json}".
-      Wazuh's stock "json" decoder only matches bare JSON lines, not JSON
-      behind a syslog header, so decode the message by program name.
-    -->
-    <decoder name="kube-audit">
-      <program_name>^kube-audit$</program_name>
-      <plugin_decoder>JSON_Decoder</plugin_decoder>
-    </decoder>
-
-    <!--
-      UniFi Network "SIEM integration" (CEF over syslog):
-      CEF:0|Ubiquiti|UniFi Network|<ver>|<id>|<name>|<severity>|UNIFIcategory=... src=... dst=...
-    -->
-    <!-- UCG sends "<date> UCG-Max CEF:0|Ubiquiti|...": the pre-decoder takes
-         "CEF" as program_name, so the message itself starts at "0|Ubiquiti|".
-         Children share one name so Wazuh runs all of them (sibling decoders). -->
-    <decoder name="unifi-cef">
-      <program_name>^CEF$</program_name>
-      <prematch type="pcre2">^0\|Ubiquiti\|</prematch>
-    </decoder>
-    <decoder name="unifi-cef-fields">
-      <parent>unifi-cef</parent>
-      <regex type="pcre2">0\|Ubiquiti\|[^|]*\|[^|]*\|([^|]*)\|([^|]*)\|(\d+)\|</regex>
-      <order>unifi.event_id, unifi.name, unifi.severity</order>
-    </decoder>
-    <decoder name="unifi-cef-fields">
-      <parent>unifi-cef</parent>
-      <regex type="pcre2">UNIFIcategory=(\S+)</regex>
-      <order>unifi.category</order>
-    </decoder>
-    <decoder name="unifi-cef-fields">
-      <parent>unifi-cef</parent>
-      <regex type="pcre2"> src=(\S+)</regex>
-      <order>srcip</order>
-    </decoder>
-    <decoder name="unifi-cef-fields">
-      <parent>unifi-cef</parent>
-      <regex type="pcre2"> dst=(\S+)</regex>
-      <order>dstip</order>
-    </decoder>
-
-  localRules: |
-    <!--
-      Kubernetes audit (fluent-bit -> syslog, program "kube-audit", JSON body).
-      fluent-bit already drops reads (except secrets), leases/events and
-      node/control-plane identities, so every event here is a write or a
-      secret access by a workload or a human.
-    -->
-    <group name="kubernetes,k8s_audit,">
-      <rule id="100100" level="0">
-        <decoded_as>kube-audit</decoded_as>
-        <field name="apiVersion">^audit.k8s.io/v1$</field>
-        <description>Kubernetes audit event</description>
-      </rule>
-
-      <rule id="100101" level="10">
-        <if_sid>100100</if_sid>
-        <field name="objectRef.subresource" type="pcre2">^(exec|attach|portforward)$</field>
-        <description>Kubernetes: $(user.username) ran $(objectRef.subresource) in pod $(objectRef.namespace)/$(objectRef.name)</description>
-        <mitre><id>T1609</id></mitre>
-      </rule>
-
-      <rule id="100102" level="12">
-        <if_sid>100100</if_sid>
-        <field name="user.username">^system:anonymous$</field>
-        <field name="responseStatus.code" type="pcre2">^2\d\d$</field>
-        <description>Kubernetes: anonymous request to $(requestURI) was allowed</description>
-        <mitre><id>T1078.001</id></mitre>
-      </rule>
-
-      <rule id="100103" level="9">
-        <if_sid>100100</if_sid>
-        <field name="objectRef.resource" type="pcre2">^(clusterroles|clusterrolebindings|roles|rolebindings)$</field>
-        <field name="verb" type="pcre2">^(create|update|patch|delete)$</field>
-        <field name="user.username" type="pcre2" negate="yes">^system:serviceaccount:argocd:</field>
-        <description>Kubernetes: RBAC $(objectRef.resource) $(objectRef.name) $(verb) outside ArgoCD by $(user.username)</description>
-        <mitre><id>T1098</id></mitre>
-      </rule>
-
-      <rule id="100104" level="7">
-        <if_sid>100100</if_sid>
-        <field name="objectRef.resource">^secrets$</field>
-        <field name="verb" type="pcre2">^(get|list|watch)$</field>
-        <field name="user.username" type="pcre2" negate="yes">^system:</field>
-        <description>Kubernetes: human user $(user.username) read secret $(objectRef.namespace)/$(objectRef.name)</description>
-        <mitre><id>T1552.007</id></mitre>
-      </rule>
-
-      <rule id="100105" level="5">
-        <if_sid>100100</if_sid>
-        <field name="responseStatus.code">^403$</field>
-        <!-- argocd-diff-preview's controller lists every type and lacks RBAC for some (hundreds/hour, benign). -->
-        <field name="user.username" type="pcre2" negate="yes">^system:serviceaccount:argocd-diff-preview:</field>
-        <description>Kubernetes: $(user.username) forbidden to $(verb) $(objectRef.resource)</description>
-      </rule>
-
-      <rule id="100106" level="10" frequency="10" timeframe="120">
-        <if_matched_sid>100105</if_matched_sid>
-        <same_field>user.username</same_field>
-        <description>Kubernetes: $(user.username) hit 10 forbidden requests in 2 minutes (permission probing)</description>
-        <mitre><id>T1613</id></mitre>
-      </rule>
-
-      <rule id="100107" level="8">
-        <if_sid>100100</if_sid>
-        <field name="objectRef.resource">^namespaces$</field>
-        <field name="verb">^delete$</field>
-        <field name="user.username" type="pcre2" negate="yes">^system:serviceaccount:argocd:</field>
-        <description>Kubernetes: namespace $(objectRef.name) deleted outside ArgoCD by $(user.username)</description>
-        <mitre><id>T1485</id></mitre>
-      </rule>
-
-      <rule id="100108" level="10">
-        <if_sid>100100</if_sid>
-        <field name="objectRef.resource" type="pcre2">^(mutatingwebhookconfigurations|validatingwebhookconfigurations)$</field>
-        <field name="verb" type="pcre2">^(create|update|patch|delete)$</field>
-        <field name="user.username" type="pcre2" negate="yes">^system:serviceaccount:(argocd|cert-manager|kube-system):</field>
-        <description>Kubernetes: admission webhook $(objectRef.name) $(verb) by $(user.username)</description>
-        <mitre><id>T1546</id></mitre>
-      </rule>
-
-      <rule id="100109" level="7">
-        <if_sid>100100</if_sid>
-        <field name="objectRef.resource">^serviceaccounts$</field>
-        <field name="objectRef.subresource">^token$</field>
-        <field name="user.username" type="pcre2" negate="yes">^system:</field>
-        <description>Kubernetes: human user $(user.username) minted a token for $(objectRef.namespace)/$(objectRef.name)</description>
-        <mitre><id>T1528</id></mitre>
-      </rule>
-    </group>
-
-    <!-- UniFi gateway CEF (decoders in localDecoder). Verified against live UCG
-         events 2026-12-09 (UniFi Network 11.1). -->
-    <group name="unifi,network,">
-      <rule id="100200" level="3">
-        <decoded_as>unifi-cef</decoded_as>
-        <description>UniFi: $(unifi.name)</description>
-      </rule>
-
-      <rule id="100201" level="10">
-        <if_sid>100200</if_sid>
-        <field name="unifi.category">^Security$</field>
-        <!-- Plain firewall drops are also category Security; with "All Traffic"
-             flow logging they'd page constantly. Keep them at 100200 (level 3). -->
-        <field name="unifi.name" type="pcre2" negate="yes">^Blocked by Firewall$</field>
-        <description>UniFi threat management: $(unifi.name) $(srcip) -> $(dstip)</description>
-        <mitre><id>T1190</id></mitre>
-      </rule>
-
-      <rule id="100202" level="8">
-        <if_sid>100200</if_sid>
-        <field name="unifi.name" type="pcre2">(?i)admin.*(access|log ?in)</field>
-        <description>UniFi: administrator access ($(unifi.name)) from $(srcip)</description>
-        <mitre><id>T1078</id></mitre>
-      </rule>
-
-      <rule id="100203" level="10">
-        <if_sid>100200</if_sid>
-        <field name="unifi.name" type="pcre2">(?i)fail</field>
-        <description>UniFi: failure event $(unifi.name) from $(srcip)</description>
-        <mitre><id>T1110</id></mitre>
-      </rule>
-    </group>
 
 # Talos nodes are covered by the audit log, not agents (see header).
 agent:

@@ -1,0 +1,382 @@
+---
+# Daily security report: queries the indexer as the read-only `reporter` user
+# and emails an HTML digest (agents, high alerts, CVEs, CIS score, UniFi,
+# Kubernetes audit, FIM). Real-time paging stays in Alertmanager; this is the
+# "read with coffee" view. Run now:
+#   kubectl -n wazuh create job --from=cronjob/wazuh-report wazuh-report-now
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: wazuh-report-script
+  namespace: wazuh
+data:
+  report.py: |
+    #!/usr/bin/env python3
+    """atoca.house daily security report: queries the Wazuh indexer (read-only
+    user) and emails an HTML digest. Stdlib only.
+
+    Env: INDEXER_URL INDEXER_USERNAME INDEXER_PASSWORD INDEXER_CA (path, optional)
+         SMTP_HOST SMTP_PORT SMTP_USERNAME SMTP_PASSWORD SMTP_FROM REPORT_TO
+         WINDOW_HOURS (default 24)  DASHBOARD_URL
+         DRY_RUN=<file>  write the HTML there instead of sending.
+    """
+    import base64
+    import html
+    import json
+    import os
+    import smtplib
+    import ssl
+    import sys
+    import urllib.request
+    from datetime import datetime, timedelta, timezone
+    from email.message import EmailMessage
+
+    E = os.environ
+    URL = E.get("INDEXER_URL", "https://wazuh-indexer.wazuh.svc:9200").rstrip("/")
+    HOURS = int(E.get("WINDOW_HOURS", "24"))
+    DASH = E.get("DASHBOARD_URL", "https://wazuh.atoca.house")
+    AUTH = "Basic " + base64.b64encode(f"{E['INDEXER_USERNAME']}:{E['INDEXER_PASSWORD']}".encode()).decode()
+    CTX = ssl.create_default_context(cafile=E.get("INDEXER_CA") or None)
+    if E.get("INDEXER_INSECURE"):  # local testing through a port-forward only
+        CTX.check_hostname, CTX.verify_mode = False, ssl.CERT_NONE
+
+    NOW = datetime.now(timezone.utc)
+    SINCE = (NOW - timedelta(hours=HOURS)).isoformat()
+
+
+    def search(index, body):
+        req = urllib.request.Request(f"{URL}/{index}/_search", json.dumps(body).encode(),
+                                     {"Authorization": AUTH, "Content-Type": "application/json"})
+        with urllib.request.urlopen(req, context=CTX, timeout=60) as r:
+            return json.load(r)
+
+
+    def alerts(query, size=0, aggs=None, since=SINCE):
+        body = {"size": size, "query": {"bool": {"filter": [{"range": {"timestamp": {"gte": since}}}, *query]}}}
+        if aggs:
+            body["aggs"] = aggs
+        if size:
+            body["sort"] = [{"timestamp": "desc"}]
+        return search("wazuh-alerts-*", body)
+
+
+    def terms(field, size=10, **sub):
+        t = {"terms": {"field": field, "size": size}}
+        if sub:
+            t["aggs"] = sub
+        return t
+
+
+    def rid(*ids):
+        return {"terms": {"rule.id": [str(i) for i in ids]}}
+
+
+    def buckets(res, name):
+        return res["aggregations"][name]["buckets"]
+
+
+    def t(ts):
+        return ts[:16].replace("T", " ") if ts else ""
+
+
+    # ---------------------------------------------------------------- collect
+    def collect():
+        d = {}
+        lv = alerts([], aggs={"lv": {"range": {"field": "rule.level", "keyed": True, "ranges": [
+            {"key": "critical", "from": 12}, {"key": "high", "from": 10, "to": 12},
+            {"key": "medium", "from": 7, "to": 10}, {"key": "low", "to": 7}]}}})
+        d["levels"] = {k: b["doc_count"] for k, b in lv["aggregations"]["lv"]["buckets"].items()}
+
+        d["high_alerts"] = [h["_source"] for h in alerts(
+            [{"range": {"rule.level": {"gte": 10}}}], size=25)["hits"]["hits"]]
+
+        top = alerts([{"range": {"rule.level": {"gte": 5}}}], aggs={"r": terms(
+            "rule.id", 12, d={"top_hits": {"size": 1, "_source": ["rule.description", "rule.level"]}},
+            a=terms("agent.name", 3))})
+        d["top_rules"] = [(b["key"], b["doc_count"], b["d"]["hits"]["hits"][0]["_source"]["rule"],
+                           ", ".join(a["key"] for a in b["a"]["buckets"])) for b in buckets(top, "r")]
+
+        # Agents: newest wazuh-monitoring snapshot (dashboard writes one every 15 min).
+        last = search("wazuh-monitoring-*", {"size": 1, "sort": [{"timestamp": "desc"}], "_source": ["timestamp"]})
+        hits = last["hits"]["hits"]
+        d["agents"] = [h["_source"] for h in search("wazuh-monitoring-*", {
+            "size": 200, "query": {"term": {"timestamp": hits[0]["_source"]["timestamp"]}}})["hits"]["hits"]] if hits else []
+
+        v = "wazuh-states-vulnerabilities-*"
+        sev = search(v, {"size": 0, "aggs": {"a": terms("agent.name", 50, s=terms("vulnerability.severity", 5))}})
+        d["vuln_by_agent"] = {b["key"]: {s["key"]: s["doc_count"] for s in b["s"]["buckets"]} for b in buckets(sev, "a")}
+        src = ["agent.name", "package.name", "package.version", "vulnerability.id",
+               "vulnerability.severity", "vulnerability.score.base", "vulnerability.detected_at"]
+        d["vuln_new"] = [h["_source"] for h in search(v, {"size": 30, "_source": src,
+            "query": {"bool": {"filter": [{"terms": {"vulnerability.severity": ["Critical", "High"]}},
+                                          {"range": {"vulnerability.detected_at": {"gte": SINCE}}}]}},
+            "sort": [{"vulnerability.score.base": "desc"}]})["hits"]["hits"]]
+        d["vuln_critical"] = [h["_source"] for h in search(v, {"size": 20, "_source": src,
+            "query": {"term": {"vulnerability.severity": "Critical"}},
+            "sort": [{"vulnerability.score.base": "desc"}]})["hits"]["hits"]]
+
+        # SCA: latest result per check per agent over the last 7 days (scans run every 12h).
+        sca = alerts([{"term": {"rule.groups": "sca"}}, {"exists": {"field": "data.sca.check.id"}}],
+                     since=(NOW - timedelta(days=7)).isoformat(),
+                     aggs={"a": terms("agent.name", 50, c=terms("data.sca.check.id", 1000, l={"top_hits": {
+                         "size": 1, "sort": [{"timestamp": "desc"}],
+                         "_source": ["data.sca.check.result", "data.sca.check.title", "data.sca.policy"]}}))})
+        d["sca"] = {}
+        for a in buckets(sca, "a"):
+            rows = [c["l"]["hits"]["hits"][0]["_source"]["data"]["sca"] for c in a["c"]["buckets"]]
+            p = sum(r["check"]["result"] == "passed" for r in rows)
+            f = [r["check"]["title"] for r in rows if r["check"]["result"] == "failed"]
+            d["sca"][a["key"]] = {"policy": rows[0]["policy"] if rows else "", "passed": p, "failed": f,
+                                  "score": round(100 * p / (p + len(f))) if p + len(f) else None}
+
+        u = alerts([rid(100200, 100201)], aggs={"r": terms("rule.id", 5), "src": terms("data.srcip", 10),
+                   "cat": terms("data.unifi.category", 10)})
+        d["unifi_counts"] = {b["key"]: b["doc_count"] for b in buckets(u, "r")}
+        d["unifi_src"] = [(b["key"], b["doc_count"]) for b in buckets(u, "src")]
+        d["unifi_cat"] = [(b["key"], b["doc_count"]) for b in buckets(u, "cat")]
+        d["unifi_threats"] = [h["_source"] for h in alerts([rid(100201)], size=20)["hits"]["hits"]]
+        d["unifi_audit"] = [h["_source"] for h in alerts(
+            [rid(100200), {"term": {"data.unifi.category": "Audit"}}], size=20)["hits"]["hits"]]
+
+        k = alerts([rid(100101, 100104, 100105, 100106)], aggs={
+            "r": terms("rule.id", 10, u=terms("data.user.username", 5))})
+        d["k8s"] = [(b["key"], b["doc_count"], [(x["key"], x["doc_count"]) for x in b["u"]["buckets"]])
+                    for b in buckets(k, "r")]
+
+        fim = alerts([{"term": {"rule.groups": "syscheck"}}], aggs={
+            "a": terms("agent.name", 20), "p": terms("syscheck.path", 15)})
+        d["fim_agents"] = [(b["key"], b["doc_count"]) for b in buckets(fim, "a")]
+        d["fim_paths"] = [(b["key"], b["doc_count"]) for b in buckets(fim, "p")]
+        return d
+
+
+    # ---------------------------------------------------------------- render
+    CSS = ("body{font-family:-apple-system,Segoe UI,Roboto,sans-serif;color:#1f2328;max-width:900px;margin:auto}"
+           "h1{font-size:20px}h2{font-size:16px;margin-top:28px;border-bottom:1px solid #d0d7de;padding-bottom:4px}"
+           "table{border-collapse:collapse;width:100%;font-size:13px}td,th{border:1px solid #d0d7de;padding:4px 6px;"
+           "text-align:left;vertical-align:top}th{background:#f6f8fa}.k{display:inline-block;margin:0 8px 8px 0;"
+           "padding:8px 12px;border-radius:6px;background:#f6f8fa;font-size:13px}.k b{font-size:20px;display:block}"
+           ".bad{background:#ffebe9}.warn{background:#fff8c5}.ok{background:#dafbe1}small{color:#656d76}")
+
+
+    def e(x):
+        return html.escape(str(x if x is not None else ""))
+
+
+    def table(head, rows, empty="Nothing in this window."):
+        if not rows:
+            return f"<p><small>{e(empty)}</small></p>"
+        h = "".join(f"<th>{e(c)}</th>" for c in head)
+        b = "".join("<tr>" + "".join(f"<td>{e(c)}</td>" for c in r) + "</tr>" for r in rows)
+        return f"<table><tr>{h}</tr>{b}</table>"
+
+
+    def kpi(label, n, cls):
+        return f'<span class="k {cls}"><b>{e(n)}</b>{e(label)}</span>'
+
+
+    def render(d):
+        lv = d["levels"]
+        down = [a for a in d["agents"] if a.get("status") != "active"]
+        crit_v = sum(v.get("Critical", 0) for v in d["vuln_by_agent"].values())
+        high_v = sum(v.get("High", 0) for v in d["vuln_by_agent"].values())
+        threats = d["unifi_counts"].get("100201", 0)
+
+        problems = []
+        if lv.get("critical"): problems.append(f"{lv['critical']} critical alerts")
+        if lv.get("high"): problems.append(f"{lv['high']} high alerts")
+        if down: problems.append(f"{len(down)} agent(s) not active")
+        if threats: problems.append(f"{threats} UniFi threats")
+        if d["vuln_new"]: problems.append(f"{len(d['vuln_new'])} new high/critical CVEs")
+        subject = "[atoca.house] Security report: " + (", ".join(problems) if problems else "all quiet")
+
+        p = [f"<h1>atoca.house security report</h1><p><small>Last {HOURS}h, until {NOW.astimezone().strftime('%Y-%m-%d %H:%M %Z')} · "
+             f'<a href="{e(DASH)}">Open Wazuh</a></small></p>',
+             kpi("critical alerts (lvl 12+)", lv.get("critical", 0), "bad" if lv.get("critical") else "ok"),
+             kpi("high alerts (lvl 10-11)", lv.get("high", 0), "bad" if lv.get("high") else "ok"),
+             kpi("medium alerts (lvl 7-9)", lv.get("medium", 0), "warn" if lv.get("medium") else "ok"),
+             kpi("agents not active", len(down), "bad" if down else "ok"),
+             kpi("critical CVEs (open)", crit_v, "bad" if crit_v else "ok"),
+             kpi("high CVEs (open)", high_v, "warn" if high_v else "ok"),
+             kpi("UniFi threats", threats, "bad" if threats else "ok")]
+
+        p.append("<h2>What needs attention</h2>")
+        todo = []
+        for a in down:
+            todo.append(f"Agent <b>{e(a.get('name'))}</b> is {e(a.get('status'))} (last seen {e(t(a.get('lastKeepAlive')))}).")
+        for h in d["high_alerts"][:5]:
+            todo.append(f"Level {e(h['rule']['level'])} on <b>{e(h.get('agent', {}).get('name'))}</b>: {e(h['rule']['description'])}")
+        for x in d["vuln_new"][:5]:
+            vv = x["vulnerability"]
+            todo.append(f"New {e(vv['severity'])} {e(vv['id'])} ({e(vv.get('score', {}).get('base'))}) in "
+                        f"{e(x['package']['name'])} {e(x['package'].get('version'))} on <b>{e(x['agent']['name'])}</b>: update it.")
+        for ag, s in d["sca"].items():
+            if s["score"] is not None and s["score"] < 70:
+                todo.append(f"<b>{e(ag)}</b> hardening score {s['score']}% ({len(s['failed'])} failed checks).")
+        p.append("<ul>" + "".join(f"<li>{x}</li>" for x in todo) + "</ul>" if todo else "<p>Nothing urgent. 🎉</p>")
+
+        p.append("<h2>Agents</h2>")
+        p.append(table(["Agent", "ID", "OS", "Status", "Last keepalive"],
+                       [(a.get("name"), a.get("id"), a.get("os", {}).get("name"), a.get("status"), t(a.get("lastKeepAlive")))
+                        for a in sorted(d["agents"], key=lambda a: a.get("id", ""))],
+                       "No agent snapshot found (wazuh-monitoring index empty)."))
+
+        p.append("<h2>High and critical alerts</h2>")
+        p.append(table(["Time", "Lvl", "Agent", "Rule", "Description"],
+                       [(t(h["timestamp"]), h["rule"]["level"], h.get("agent", {}).get("name"), h["rule"]["id"],
+                         h["rule"]["description"]) for h in d["high_alerts"]]))
+
+        p.append("<h2>Noisiest rules (level 5+)</h2>")
+        p.append(table(["Rule", "Lvl", "Count", "Description", "Top agents"],
+                       [(i, r["level"], n, r["description"], ag) for i, n, r, ag in d["top_rules"]]))
+
+        p.append("<h2>Vulnerabilities (open, per agent)</h2>")
+        p.append(table(["Agent", "Critical", "High", "Medium", "Low"],
+                       [(a, s.get("Critical", 0), s.get("High", 0), s.get("Medium", 0), s.get("Low", 0))
+                        for a, s in sorted(d["vuln_by_agent"].items())], "No vulnerability data yet."))
+        p.append("<p><b>Worst open CVEs</b></p>")
+        p.append(table(["Agent", "CVE", "Score", "Package", "Version", "Detected"],
+                       [(x["agent"]["name"], x["vulnerability"]["id"], x["vulnerability"].get("score", {}).get("base"),
+                         x["package"]["name"], x["package"].get("version"), t(x["vulnerability"].get("detected_at")))
+                        for x in d["vuln_critical"]], "No critical CVEs."))
+
+        p.append("<h2>Hardening (CIS / SCA)</h2>")
+        p.append(table(["Agent", "Policy", "Score", "Passed", "Failed"],
+                       [(a, s["policy"], f"{s['score']}%" if s["score"] is not None else "-", s["passed"], len(s["failed"]))
+                        for a, s in sorted(d["sca"].items())], "No SCA scans in the last 7 days."))
+        for a, s in sorted(d["sca"].items()):
+            if s["failed"]:
+                p.append(f"<p><b>{e(a)}</b>: top failed checks</p><ul>" +
+                         "".join(f"<li>{e(x)}</li>" for x in s["failed"][:10]) +
+                         (f"<li><small>…and {len(s['failed']) - 10} more in Wazuh → Configuration Assessment</small></li>"
+                          if len(s["failed"]) > 10 else "") + "</ul>")
+
+        p.append("<h2>UniFi network</h2>")
+        p.append(f"<p>Firewall/other events: <b>{d['unifi_counts'].get('100200', 0)}</b> · "
+                 f"Threats (IPS): <b>{threats}</b></p>")
+        p.append(table(["Time", "Event", "Category", "Source", "Destination"],
+                       [(t(h["timestamp"]), h["data"].get("unifi", {}).get("name"), h["data"].get("unifi", {}).get("category"),
+                         h["data"].get("srcip"), h["data"].get("dstip")) for h in d["unifi_threats"]], "No IPS threats."))
+        p.append("<p><b>Admin / config changes (Audit)</b></p>")
+        p.append(table(["Time", "Event", "Source"],
+                       [(t(h["timestamp"]), h["data"].get("unifi", {}).get("name"), h["data"].get("srcip"))
+                        for h in d["unifi_audit"]], "No UniFi config changes."))
+        p.append("<p><b>Top sources</b></p>" + table(["Source IP", "Events"], d["unifi_src"]))
+        p.append("<p><b>Categories</b></p>" + table(["Category", "Events"], d["unifi_cat"]))
+
+        p.append("<h2>Kubernetes cluster</h2>")
+        names = {"100101": "exec/attach/port-forward", "100104": "human read a Secret",
+                 "100105": "403 forbidden", "100106": "403 burst"}
+        p.append(table(["Rule", "What", "Count", "Who"],
+                       [(r, names.get(r, ""), n, ", ".join(f"{u} ({c})" for u, c in us)) for r, n, us in d["k8s"]]))
+
+        p.append("<h2>File integrity</h2>")
+        p.append(table(["Agent", "Changes"], d["fim_agents"], "No file changes detected."))
+        if d["fim_paths"]:
+            p.append(table(["Path", "Changes"], d["fim_paths"]))
+
+        return subject, f"<html><head><style>{CSS}</style></head><body>{''.join(p)}</body></html>"
+
+
+    def send(subject, body):
+        m = EmailMessage()
+        m["Subject"], m["From"], m["To"] = subject, E["SMTP_FROM"], E["REPORT_TO"]
+        m.set_content("This report is HTML. Open it in a mail client that renders HTML.")
+        m.add_alternative(body, subtype="html")
+        port = int(E.get("SMTP_PORT", "465"))
+        if port == 465:
+            s = smtplib.SMTP_SSL(E["SMTP_HOST"], port, context=ssl.create_default_context(), timeout=60)
+        else:
+            s = smtplib.SMTP(E["SMTP_HOST"], port, timeout=60)
+            s.starttls(context=ssl.create_default_context())
+        with s:
+            s.login(E["SMTP_USERNAME"], E["SMTP_PASSWORD"])
+            s.send_message(m)
+
+
+    if __name__ == "__main__":
+        subject, body = render(collect())
+        print(subject)
+        if E.get("DRY_RUN"):
+            open(E["DRY_RUN"], "w").write(body)
+            sys.exit(0)
+        send(subject, body)
+        print("sent")
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: wazuh-report
+  namespace: wazuh
+spec:
+  schedule: "30 7 * * *"
+  timeZone: Europe/Amsterdam
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 600
+      ttlSecondsAfterFinished: 86400
+      template:
+        metadata:
+          labels:
+            app: wazuh-report
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+            runAsGroup: 65534
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: report
+              # renovate: datasource=docker depName=python
+              image: python:3.13-alpine@sha256:758d04216452bb905dc25d2c34792b88c111eb4306b754a4cabb655293fca8a5
+              command: ["python3", "-I", "/app/report.py"]
+              env:
+                - name: INDEXER_URL
+                  value: https://wazuh-indexer.wazuh.svc:9200
+                - name: INDEXER_CA
+                  value: /ca/ca.crt
+                - name: WINDOW_HOURS
+                  value: "24"
+                - name: DASHBOARD_URL
+                  value: https://wazuh.atoca.house
+                - name: PYTHONDONTWRITEBYTECODE
+                  value: "1"
+              envFrom:
+                - secretRef:
+                    name: wazuh-report
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 64Mi
+                limits:
+                  memory: 256Mi
+              volumeMounts:
+                - name: script
+                  mountPath: /app
+                  readOnly: true
+                - name: ca
+                  mountPath: /ca
+                  readOnly: true
+          volumes:
+            - name: script
+              configMap:
+                name: wazuh-report-script
+            # Only the CA certificate; the secret also holds the CA key.
+            - name: ca
+              secret:
+                secretName: wazuh-root-secret
+                items:
+                  - key: ca.crt
+                    path: ca.crt

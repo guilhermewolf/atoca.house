@@ -1,0 +1,1599 @@
+---
+# Wazuh indexer as Grafana datasources (read-only `reporter` user) and the
+# "Security (Wazuh)" dashboard: agents, alerts, CVEs, UniFi, Kubernetes, CIS.
+# Ingress to the indexer: infra/k8s/security/wazuh/networkpolicy-grafana.yaml.
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/grafana.integreatly.org/grafanadatasource_v1beta1.json
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDatasource
+metadata:
+  name: wazuh-alerts
+  namespace: grafana
+spec:
+  instanceSelector:
+    matchLabels:
+      grafana.internal/instance: grafana
+  # operator installs the plugin into the Grafana instance
+  plugins:
+    - name: grafana-opensearch-datasource
+      version: 2.34.8
+  valuesFrom:
+    - targetPath: secureJsonData.basicAuthPassword
+      valueFrom:
+        secretKeyRef:
+          name: wazuh-reader
+          key: WAZUH_READER_PASSWORD
+  datasource:
+    name: Wazuh alerts
+    type: grafana-opensearch-datasource
+    uid: wazuh-alerts
+    access: proxy
+    url: https://wazuh-indexer.wazuh.svc.cluster.local:9200
+    basicAuth: true
+    basicAuthUser: reporter
+    jsonData:
+      database: "wazuh-alerts-*"
+      timeField: timestamp
+      flavor: opensearch
+      version: 2.19.0
+      maxConcurrentShardRequests: 5
+      # Wazuh's chart-generated CA lives in the wazuh namespace; in-cluster hop only.
+      tlsSkipVerify: true
+    secureJsonData:
+      basicAuthPassword: "${WAZUH_READER_PASSWORD}"
+    editable: false
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/grafana.integreatly.org/grafanadatasource_v1beta1.json
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDatasource
+metadata:
+  name: wazuh-vulns
+  namespace: grafana
+spec:
+  instanceSelector:
+    matchLabels:
+      grafana.internal/instance: grafana
+  valuesFrom:
+    - targetPath: secureJsonData.basicAuthPassword
+      valueFrom:
+        secretKeyRef:
+          name: wazuh-reader
+          key: WAZUH_READER_PASSWORD
+  datasource:
+    name: Wazuh vulnerabilities
+    type: grafana-opensearch-datasource
+    uid: wazuh-vulns
+    access: proxy
+    url: https://wazuh-indexer.wazuh.svc.cluster.local:9200
+    basicAuth: true
+    basicAuthUser: reporter
+    jsonData:
+      database: "wazuh-states-vulnerabilities-*"
+      timeField: vulnerability.detected_at
+      flavor: opensearch
+      version: 2.19.0
+      maxConcurrentShardRequests: 5
+      # Wazuh's chart-generated CA lives in the wazuh namespace; in-cluster hop only.
+      tlsSkipVerify: true
+    secureJsonData:
+      basicAuthPassword: "${WAZUH_READER_PASSWORD}"
+    editable: false
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/grafana.integreatly.org/grafanadatasource_v1beta1.json
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDatasource
+metadata:
+  name: wazuh-agents
+  namespace: grafana
+spec:
+  instanceSelector:
+    matchLabels:
+      grafana.internal/instance: grafana
+  valuesFrom:
+    - targetPath: secureJsonData.basicAuthPassword
+      valueFrom:
+        secretKeyRef:
+          name: wazuh-reader
+          key: WAZUH_READER_PASSWORD
+  datasource:
+    name: Wazuh agents
+    type: grafana-opensearch-datasource
+    uid: wazuh-agents
+    access: proxy
+    url: https://wazuh-indexer.wazuh.svc.cluster.local:9200
+    basicAuth: true
+    basicAuthUser: reporter
+    jsonData:
+      database: "wazuh-monitoring-*"
+      timeField: timestamp
+      flavor: opensearch
+      version: 2.19.0
+      maxConcurrentShardRequests: 5
+      # Wazuh's chart-generated CA lives in the wazuh namespace; in-cluster hop only.
+      tlsSkipVerify: true
+    secureJsonData:
+      basicAuthPassword: "${WAZUH_READER_PASSWORD}"
+    editable: false
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/grafana.integreatly.org/grafanadashboard_v1beta1.json
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDashboard
+metadata:
+  name: wazuh-security
+  namespace: grafana
+spec:
+  allowCrossNamespaceImport: true
+  folder: Security
+  instanceSelector:
+    matchLabels:
+      grafana.internal/instance: grafana
+  json: |
+    {
+      "uid": "wazuh-security",
+      "title": "Security (Wazuh)",
+      "tags": [
+        "homelab",
+        "security",
+        "wazuh"
+      ],
+      "editable": true,
+      "graphTooltip": 1,
+      "refresh": "5m",
+      "schemaVersion": 39,
+      "time": {
+        "from": "now-24h",
+        "to": "now"
+      },
+      "links": [
+        {
+          "title": "Open Wazuh",
+          "type": "link",
+          "url": "https://wazuh.atoca.house",
+          "targetBlank": true,
+          "icon": "external link"
+        }
+      ],
+      "panels": [
+        {
+          "id": 1,
+          "type": "row",
+          "title": "Right now",
+          "collapsed": false,
+          "gridPos": {
+            "x": 0,
+            "y": 0,
+            "w": 24,
+            "h": 1
+          }
+        },
+        {
+          "id": 2,
+          "type": "stat",
+          "title": "Critical alerts (lvl 12+)",
+          "gridPos": {
+            "x": 0,
+            "y": 1,
+            "w": 4,
+            "h": 4
+          },
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "wazuh-alerts"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "grafana-opensearch-datasource",
+                "uid": "wazuh-alerts"
+              },
+              "queryType": "lucene",
+              "query": "rule.level:>=12",
+              "metrics": [
+                {
+                  "type": "count",
+                  "id": "1"
+                }
+              ],
+              "bucketAggs": [
+                {
+                  "type": "date_histogram",
+                  "id": "2",
+                  "field": "timestamp",
+                  "settings": {
+                    "interval": "auto",
+                    "min_doc_count": "0"
+                  }
+                }
+              ],
+              "timeField": "timestamp"
+            }
+          ],
+          "description": "",
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "sum"
+              ]
+            },
+            "colorMode": "background",
+            "graphMode": "none"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "red",
+                    "value": 1
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          }
+        },
+        {
+          "id": 3,
+          "type": "stat",
+          "title": "High alerts (lvl 10-11)",
+          "gridPos": {
+            "x": 4,
+            "y": 1,
+            "w": 4,
+            "h": 4
+          },
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "wazuh-alerts"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "grafana-opensearch-datasource",
+                "uid": "wazuh-alerts"
+              },
+              "queryType": "lucene",
+              "query": "rule.level:[10 TO 11]",
+              "metrics": [
+                {
+                  "type": "count",
+                  "id": "1"
+                }
+              ],
+              "bucketAggs": [
+                {
+                  "type": "date_histogram",
+                  "id": "2",
+                  "field": "timestamp",
+                  "settings": {
+                    "interval": "auto",
+                    "min_doc_count": "0"
+                  }
+                }
+              ],
+              "timeField": "timestamp"
+            }
+          ],
+          "description": "",
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "sum"
+              ]
+            },
+            "colorMode": "background",
+            "graphMode": "none"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "red",
+                    "value": 1
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          }
+        },
+        {
+          "id": 4,
+          "type": "stat",
+          "title": "UniFi threats",
+          "gridPos": {
+            "x": 8,
+            "y": 1,
+            "w": 4,
+            "h": 4
+          },
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "wazuh-alerts"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "grafana-opensearch-datasource",
+                "uid": "wazuh-alerts"
+              },
+              "queryType": "lucene",
+              "query": "rule.id:100201",
+              "metrics": [
+                {
+                  "type": "count",
+                  "id": "1"
+                }
+              ],
+              "bucketAggs": [
+                {
+                  "type": "date_histogram",
+                  "id": "2",
+                  "field": "timestamp",
+                  "settings": {
+                    "interval": "auto",
+                    "min_doc_count": "0"
+                  }
+                }
+              ],
+              "timeField": "timestamp"
+            }
+          ],
+          "description": "IPS / threat management events from the UniFi gateway.",
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "sum"
+              ]
+            },
+            "colorMode": "background",
+            "graphMode": "none"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "red",
+                    "value": 1
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          }
+        },
+        {
+          "id": 5,
+          "type": "stat",
+          "title": "Agents not active",
+          "gridPos": {
+            "x": 12,
+            "y": 1,
+            "w": 4,
+            "h": 4
+          },
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "wazuh-agents"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "grafana-opensearch-datasource",
+                "uid": "wazuh-agents"
+              },
+              "queryType": "lucene",
+              "query": "NOT status:active",
+              "metrics": [
+                {
+                  "type": "count",
+                  "id": "1"
+                }
+              ],
+              "bucketAggs": [
+                {
+                  "type": "date_histogram",
+                  "id": "2",
+                  "field": "timestamp",
+                  "settings": {
+                    "interval": "auto",
+                    "min_doc_count": "0"
+                  }
+                }
+              ],
+              "timeField": "timestamp"
+            }
+          ],
+          "description": "From the newest wazuh-monitoring snapshot (written every 15 min).",
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "sum"
+              ]
+            },
+            "colorMode": "background",
+            "graphMode": "none"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "red",
+                    "value": 1
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "timeFrom": "15m"
+        },
+        {
+          "id": 6,
+          "type": "stat",
+          "title": "Critical CVEs (open)",
+          "gridPos": {
+            "x": 16,
+            "y": 1,
+            "w": 4,
+            "h": 4
+          },
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "wazuh-vulns"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "grafana-opensearch-datasource",
+                "uid": "wazuh-vulns"
+              },
+              "queryType": "lucene",
+              "query": "vulnerability.severity:Critical",
+              "metrics": [
+                {
+                  "type": "count",
+                  "id": "1"
+                }
+              ],
+              "bucketAggs": [
+                {
+                  "type": "date_histogram",
+                  "id": "2",
+                  "field": "timestamp",
+                  "settings": {
+                    "interval": "auto",
+                    "min_doc_count": "0"
+                  }
+                }
+              ],
+              "timeField": "vulnerability.detected_at"
+            }
+          ],
+          "description": "All currently open vulnerabilities, regardless of time range.",
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "sum"
+              ]
+            },
+            "colorMode": "background",
+            "graphMode": "none"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "red",
+                    "value": 1
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "timeFrom": "10y"
+        },
+        {
+          "id": 7,
+          "type": "stat",
+          "title": "High CVEs (open)",
+          "gridPos": {
+            "x": 20,
+            "y": 1,
+            "w": 4,
+            "h": 4
+          },
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "wazuh-vulns"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "grafana-opensearch-datasource",
+                "uid": "wazuh-vulns"
+              },
+              "queryType": "lucene",
+              "query": "vulnerability.severity:High",
+              "metrics": [
+                {
+                  "type": "count",
+                  "id": "1"
+                }
+              ],
+              "bucketAggs": [
+                {
+                  "type": "date_histogram",
+                  "id": "2",
+                  "field": "timestamp",
+                  "settings": {
+                    "interval": "auto",
+                    "min_doc_count": "0"
+                  }
+                }
+              ],
+              "timeField": "vulnerability.detected_at"
+            }
+          ],
+          "description": "",
+          "options": {
+            "reduceOptions": {
+              "calcs": [
+                "sum"
+              ]
+            },
+            "colorMode": "background",
+            "graphMode": "none"
+          },
+          "fieldConfig": {
+            "defaults": {
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "red",
+                    "value": 10
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "timeFrom": "10y"
+        },
+        {
+          "id": 8,
+          "type": "row",
+          "title": "Alerts",
+          "collapsed": false,
+          "gridPos": {
+            "x": 0,
+            "y": 5,
+            "w": 24,
+            "h": 1
+          }
+        },
+        {
+          "id": 9,
+          "type": "timeseries",
+          "title": "Alerts by severity",
+          "gridPos": {
+            "x": 0,
+            "y": 6,
+            "w": 14,
+            "h": 8
+          },
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "wazuh-alerts"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "grafana-opensearch-datasource",
+                "uid": "wazuh-alerts"
+              },
+              "queryType": "lucene",
+              "query": "rule.level:>=12",
+              "metrics": [
+                {
+                  "type": "count",
+                  "id": "1"
+                }
+              ],
+              "bucketAggs": [
+                {
+                  "type": "date_histogram",
+                  "id": "2",
+                  "field": "timestamp",
+                  "settings": {
+                    "interval": "auto",
+                    "min_doc_count": "0"
+                  }
+                }
+              ],
+              "timeField": "timestamp",
+              "alias": "critical (12+)"
+            },
+            {
+              "refId": "B",
+              "datasource": {
+                "type": "grafana-opensearch-datasource",
+                "uid": "wazuh-alerts"
+              },
+              "queryType": "lucene",
+              "query": "rule.level:[10 TO 11]",
+              "metrics": [
+                {
+                  "type": "count",
+                  "id": "1"
+                }
+              ],
+              "bucketAggs": [
+                {
+                  "type": "date_histogram",
+                  "id": "2",
+                  "field": "timestamp",
+                  "settings": {
+                    "interval": "auto",
+                    "min_doc_count": "0"
+                  }
+                }
+              ],
+              "timeField": "timestamp",
+              "alias": "high (10-11)"
+            },
+            {
+              "refId": "C",
+              "datasource": {
+                "type": "grafana-opensearch-datasource",
+                "uid": "wazuh-alerts"
+              },
+              "queryType": "lucene",
+              "query": "rule.level:[7 TO 9]",
+              "metrics": [
+                {
+                  "type": "count",
+                  "id": "1"
+                }
+              ],
+              "bucketAggs": [
+                {
+                  "type": "date_histogram",
+                  "id": "2",
+                  "field": "timestamp",
+                  "settings": {
+                    "interval": "auto",
+                    "min_doc_count": "0"
+                  }
+                }
+              ],
+              "timeField": "timestamp",
+              "alias": "medium (7-9)"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "drawStyle": "bars",
+                "fillOpacity": 80,
+                "stacking": {
+                  "mode": "normal"
+                }
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "critical (12+)"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "dark-red"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "high (10-11)"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "orange"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "medium (7-9)"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "yellow"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": 10,
+          "type": "table",
+          "title": "Agents",
+          "gridPos": {
+            "x": 14,
+            "y": 6,
+            "w": 10,
+            "h": 8
+          },
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "wazuh-agents"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "grafana-opensearch-datasource",
+                "uid": "wazuh-agents"
+              },
+              "queryType": "lucene",
+              "query": "*",
+              "metrics": [
+                {
+                  "type": "raw_data",
+                  "id": "1",
+                  "settings": {
+                    "size": "200"
+                  }
+                }
+              ],
+              "bucketAggs": [],
+              "timeField": "timestamp"
+            }
+          ],
+          "timeFrom": "15m",
+          "transformations": [
+            {
+              "id": "organize",
+              "options": {
+                "includeByName": {
+                  "name": true,
+                  "id": true,
+                  "status": true,
+                  "os.name": true,
+                  "lastKeepAlive": true
+                },
+                "indexByName": {
+                  "name": 0,
+                  "id": 1,
+                  "status": 2,
+                  "os.name": 3,
+                  "lastKeepAlive": 4
+                },
+                "renameByName": {
+                  "name": "Agent",
+                  "os.name": "OS",
+                  "lastKeepAlive": "Last keepalive"
+                }
+              }
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {},
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "status"
+                },
+                "properties": [
+                  {
+                    "id": "custom.cellOptions",
+                    "value": {
+                      "type": "color-background"
+                    }
+                  },
+                  {
+                    "id": "mappings",
+                    "value": [
+                      {
+                        "type": "value",
+                        "options": {
+                          "active": {
+                            "color": "green",
+                            "index": 0
+                          },
+                          "disconnected": {
+                            "color": "red",
+                            "index": 1
+                          },
+                          "never_connected": {
+                            "color": "orange",
+                            "index": 2
+                          },
+                          "pending": {
+                            "color": "yellow",
+                            "index": 3
+                          }
+                        }
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": 11,
+          "type": "table",
+          "title": "High and critical alerts",
+          "gridPos": {
+            "x": 0,
+            "y": 14,
+            "w": 14,
+            "h": 10
+          },
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "wazuh-alerts"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "grafana-opensearch-datasource",
+                "uid": "wazuh-alerts"
+              },
+              "queryType": "lucene",
+              "query": "rule.level:>=10",
+              "metrics": [
+                {
+                  "type": "raw_data",
+                  "id": "1",
+                  "settings": {
+                    "size": "200"
+                  }
+                }
+              ],
+              "bucketAggs": [],
+              "timeField": "timestamp"
+            }
+          ],
+          "transformations": [
+            {
+              "id": "organize",
+              "options": {
+                "includeByName": {
+                  "timestamp": true,
+                  "rule.level": true,
+                  "agent.name": true,
+                  "rule.id": true,
+                  "rule.description": true
+                },
+                "indexByName": {
+                  "timestamp": 0,
+                  "rule.level": 1,
+                  "agent.name": 2,
+                  "rule.id": 3,
+                  "rule.description": 4
+                },
+                "renameByName": {
+                  "timestamp": "Time",
+                  "rule.level": "Lvl",
+                  "agent.name": "Agent",
+                  "rule.id": "Rule",
+                  "rule.description": "Description"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": 12,
+          "type": "table",
+          "title": "Noisiest rules (level 5+)",
+          "gridPos": {
+            "x": 14,
+            "y": 14,
+            "w": 10,
+            "h": 10
+          },
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "wazuh-alerts"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "grafana-opensearch-datasource",
+                "uid": "wazuh-alerts"
+              },
+              "queryType": "lucene",
+              "query": "rule.level:>=5",
+              "metrics": [
+                {
+                  "type": "count",
+                  "id": "1"
+                }
+              ],
+              "bucketAggs": [
+                {
+                  "type": "terms",
+                  "id": "3",
+                  "field": "rule.description",
+                  "settings": {
+                    "size": "20",
+                    "order": "desc",
+                    "orderBy": "_count",
+                    "min_doc_count": "1"
+                  }
+                }
+              ],
+              "timeField": "timestamp"
+            }
+          ],
+          "transformations": [
+            {
+              "id": "organize",
+              "options": {
+                "includeByName": {
+                  "rule.description": true,
+                  "Count": true
+                },
+                "indexByName": {
+                  "rule.description": 0,
+                  "Count": 1
+                },
+                "renameByName": {
+                  "rule.description": "Rule"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": 13,
+          "type": "row",
+          "title": "Vulnerabilities",
+          "collapsed": false,
+          "gridPos": {
+            "x": 0,
+            "y": 24,
+            "w": 24,
+            "h": 1
+          }
+        },
+        {
+          "id": 14,
+          "type": "table",
+          "title": "Open CVEs per agent",
+          "gridPos": {
+            "x": 0,
+            "y": 25,
+            "w": 8,
+            "h": 8
+          },
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "wazuh-vulns"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "grafana-opensearch-datasource",
+                "uid": "wazuh-vulns"
+              },
+              "queryType": "lucene",
+              "query": "*",
+              "metrics": [
+                {
+                  "type": "count",
+                  "id": "1"
+                }
+              ],
+              "bucketAggs": [
+                {
+                  "type": "terms",
+                  "id": "2",
+                  "field": "agent.name",
+                  "settings": {
+                    "size": "50",
+                    "order": "desc",
+                    "orderBy": "_count",
+                    "min_doc_count": "1"
+                  }
+                },
+                {
+                  "type": "terms",
+                  "id": "3",
+                  "field": "vulnerability.severity",
+                  "settings": {
+                    "size": "5",
+                    "order": "desc",
+                    "orderBy": "_count",
+                    "min_doc_count": "1"
+                  }
+                }
+              ],
+              "timeField": "timestamp"
+            }
+          ],
+          "timeFrom": "10y",
+          "transformations": [
+            {
+              "id": "groupingToMatrix",
+              "options": {
+                "columnField": "vulnerability.severity",
+                "rowField": "agent.name",
+                "valueField": "Count"
+              }
+            }
+          ]
+        },
+        {
+          "id": 15,
+          "type": "table",
+          "title": "Critical and high CVEs",
+          "gridPos": {
+            "x": 8,
+            "y": 25,
+            "w": 16,
+            "h": 8
+          },
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "wazuh-vulns"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "grafana-opensearch-datasource",
+                "uid": "wazuh-vulns"
+              },
+              "queryType": "lucene",
+              "query": "vulnerability.severity:(Critical OR High)",
+              "metrics": [
+                {
+                  "type": "raw_data",
+                  "id": "1",
+                  "settings": {
+                    "size": "500"
+                  }
+                }
+              ],
+              "bucketAggs": [],
+              "timeField": "timestamp"
+            }
+          ],
+          "timeFrom": "10y",
+          "transformations": [
+            {
+              "id": "organize",
+              "options": {
+                "includeByName": {
+                  "agent.name": true,
+                  "vulnerability.id": true,
+                  "vulnerability.severity": true,
+                  "vulnerability.score.base": true,
+                  "package.name": true,
+                  "package.version": true,
+                  "vulnerability.detected_at": true
+                },
+                "indexByName": {
+                  "agent.name": 0,
+                  "vulnerability.id": 1,
+                  "vulnerability.severity": 2,
+                  "vulnerability.score.base": 3,
+                  "package.name": 4,
+                  "package.version": 5,
+                  "vulnerability.detected_at": 6
+                },
+                "renameByName": {
+                  "agent.name": "Agent",
+                  "vulnerability.id": "CVE",
+                  "vulnerability.severity": "Severity",
+                  "vulnerability.score.base": "Score",
+                  "package.name": "Package",
+                  "package.version": "Version",
+                  "vulnerability.detected_at": "Detected"
+                }
+              }
+            }
+          ],
+          "options": {
+            "sortBy": [
+              {
+                "displayName": "Score",
+                "desc": true
+              }
+            ]
+          }
+        },
+        {
+          "id": 16,
+          "type": "row",
+          "title": "UniFi network",
+          "collapsed": false,
+          "gridPos": {
+            "x": 0,
+            "y": 33,
+            "w": 24,
+            "h": 1
+          }
+        },
+        {
+          "id": 17,
+          "type": "timeseries",
+          "title": "UniFi events by category",
+          "gridPos": {
+            "x": 0,
+            "y": 34,
+            "w": 12,
+            "h": 8
+          },
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "wazuh-alerts"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "grafana-opensearch-datasource",
+                "uid": "wazuh-alerts"
+              },
+              "queryType": "lucene",
+              "query": "rule.id:(100200 OR 100201 OR 100202 OR 100203)",
+              "metrics": [
+                {
+                  "type": "count",
+                  "id": "1"
+                }
+              ],
+              "bucketAggs": [
+                {
+                  "type": "terms",
+                  "id": "3",
+                  "field": "data.unifi.category",
+                  "settings": {
+                    "size": "10",
+                    "order": "desc",
+                    "orderBy": "_count",
+                    "min_doc_count": "1"
+                  }
+                },
+                {
+                  "type": "date_histogram",
+                  "id": "2",
+                  "field": "timestamp",
+                  "settings": {
+                    "interval": "auto",
+                    "min_doc_count": "0"
+                  }
+                }
+              ],
+              "timeField": "timestamp"
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "drawStyle": "bars",
+                "fillOpacity": 80,
+                "stacking": {
+                  "mode": "normal"
+                }
+              }
+            },
+            "overrides": []
+          }
+        },
+        {
+          "id": 18,
+          "type": "table",
+          "title": "Top source IPs",
+          "gridPos": {
+            "x": 12,
+            "y": 34,
+            "w": 6,
+            "h": 8
+          },
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "wazuh-alerts"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "grafana-opensearch-datasource",
+                "uid": "wazuh-alerts"
+              },
+              "queryType": "lucene",
+              "query": "rule.id:(100200 OR 100201)",
+              "metrics": [
+                {
+                  "type": "count",
+                  "id": "1"
+                }
+              ],
+              "bucketAggs": [
+                {
+                  "type": "terms",
+                  "id": "3",
+                  "field": "data.srcip",
+                  "settings": {
+                    "size": "15",
+                    "order": "desc",
+                    "orderBy": "_count",
+                    "min_doc_count": "1"
+                  }
+                }
+              ],
+              "timeField": "timestamp"
+            }
+          ],
+          "transformations": [
+            {
+              "id": "organize",
+              "options": {
+                "includeByName": {
+                  "data.srcip": true,
+                  "Count": true
+                },
+                "indexByName": {
+                  "data.srcip": 0,
+                  "Count": 1
+                },
+                "renameByName": {
+                  "data.srcip": "Source"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": 19,
+          "type": "table",
+          "title": "Top event types",
+          "gridPos": {
+            "x": 18,
+            "y": 34,
+            "w": 6,
+            "h": 8
+          },
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "wazuh-alerts"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "grafana-opensearch-datasource",
+                "uid": "wazuh-alerts"
+              },
+              "queryType": "lucene",
+              "query": "rule.id:(100200 OR 100201)",
+              "metrics": [
+                {
+                  "type": "count",
+                  "id": "1"
+                }
+              ],
+              "bucketAggs": [
+                {
+                  "type": "terms",
+                  "id": "3",
+                  "field": "data.unifi.name",
+                  "settings": {
+                    "size": "15",
+                    "order": "desc",
+                    "orderBy": "_count",
+                    "min_doc_count": "1"
+                  }
+                }
+              ],
+              "timeField": "timestamp"
+            }
+          ],
+          "transformations": [
+            {
+              "id": "organize",
+              "options": {
+                "includeByName": {
+                  "data.unifi.name": true,
+                  "Count": true
+                },
+                "indexByName": {
+                  "data.unifi.name": 0,
+                  "Count": 1
+                },
+                "renameByName": {
+                  "data.unifi.name": "Event"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": 20,
+          "type": "table",
+          "title": "Threats, admin access and config changes",
+          "gridPos": {
+            "x": 0,
+            "y": 42,
+            "w": 24,
+            "h": 8
+          },
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "wazuh-alerts"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "grafana-opensearch-datasource",
+                "uid": "wazuh-alerts"
+              },
+              "queryType": "lucene",
+              "query": "rule.id:(100201 OR 100202 OR 100203) OR data.unifi.category:Audit",
+              "metrics": [
+                {
+                  "type": "raw_data",
+                  "id": "1",
+                  "settings": {
+                    "size": "200"
+                  }
+                }
+              ],
+              "bucketAggs": [],
+              "timeField": "timestamp"
+            }
+          ],
+          "transformations": [
+            {
+              "id": "organize",
+              "options": {
+                "includeByName": {
+                  "timestamp": true,
+                  "rule.level": true,
+                  "data.unifi.name": true,
+                  "data.unifi.category": true,
+                  "data.srcip": true,
+                  "data.dstip": true
+                },
+                "indexByName": {
+                  "timestamp": 0,
+                  "rule.level": 1,
+                  "data.unifi.name": 2,
+                  "data.unifi.category": 3,
+                  "data.srcip": 4,
+                  "data.dstip": 5
+                },
+                "renameByName": {
+                  "timestamp": "Time",
+                  "rule.level": "Lvl",
+                  "data.unifi.name": "Event",
+                  "data.unifi.category": "Category",
+                  "data.srcip": "Source",
+                  "data.dstip": "Destination"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": 21,
+          "type": "row",
+          "title": "Kubernetes and hardening",
+          "collapsed": false,
+          "gridPos": {
+            "x": 0,
+            "y": 50,
+            "w": 24,
+            "h": 1
+          }
+        },
+        {
+          "id": 22,
+          "type": "table",
+          "title": "Sensitive Kubernetes actions",
+          "gridPos": {
+            "x": 0,
+            "y": 51,
+            "w": 14,
+            "h": 9
+          },
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "wazuh-alerts"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "grafana-opensearch-datasource",
+                "uid": "wazuh-alerts"
+              },
+              "queryType": "lucene",
+              "query": "rule.id:(100101 OR 100102 OR 100103 OR 100104 OR 100107 OR 100108 OR 100109)",
+              "metrics": [
+                {
+                  "type": "raw_data",
+                  "id": "1",
+                  "settings": {
+                    "size": "200"
+                  }
+                }
+              ],
+              "bucketAggs": [],
+              "timeField": "timestamp"
+            }
+          ],
+          "transformations": [
+            {
+              "id": "organize",
+              "options": {
+                "includeByName": {
+                  "timestamp": true,
+                  "rule.level": true,
+                  "data.user.username": true,
+                  "rule.description": true
+                },
+                "indexByName": {
+                  "timestamp": 0,
+                  "rule.level": 1,
+                  "data.user.username": 2,
+                  "rule.description": 3
+                },
+                "renameByName": {
+                  "timestamp": "Time",
+                  "rule.level": "Lvl",
+                  "data.user.username": "Who",
+                  "rule.description": "What"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": 23,
+          "type": "table",
+          "title": "Failed CIS checks (last 7 days)",
+          "gridPos": {
+            "x": 14,
+            "y": 51,
+            "w": 10,
+            "h": 9
+          },
+          "datasource": {
+            "type": "grafana-opensearch-datasource",
+            "uid": "wazuh-alerts"
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "grafana-opensearch-datasource",
+                "uid": "wazuh-alerts"
+              },
+              "queryType": "lucene",
+              "query": "rule.id:19007",
+              "metrics": [
+                {
+                  "type": "count",
+                  "id": "1"
+                }
+              ],
+              "bucketAggs": [
+                {
+                  "type": "terms",
+                  "id": "2",
+                  "field": "agent.name",
+                  "settings": {
+                    "size": "20",
+                    "order": "desc",
+                    "orderBy": "_count",
+                    "min_doc_count": "1"
+                  }
+                },
+                {
+                  "type": "terms",
+                  "id": "3",
+                  "field": "data.sca.check.title",
+                  "settings": {
+                    "size": "200",
+                    "order": "desc",
+                    "orderBy": "_count",
+                    "min_doc_count": "1"
+                  }
+                }
+              ],
+              "timeField": "timestamp"
+            }
+          ],
+          "timeFrom": "7d",
+          "transformations": [
+            {
+              "id": "organize",
+              "options": {
+                "includeByName": {
+                  "agent.name": true,
+                  "data.sca.check.title": true
+                },
+                "indexByName": {
+                  "agent.name": 0,
+                  "data.sca.check.title": 1
+                },
+                "renameByName": {
+                  "agent.name": "Agent",
+                  "data.sca.check.title": "Check"
+                }
+              }
+            }
+          ]
+        }
+      ]
+    }

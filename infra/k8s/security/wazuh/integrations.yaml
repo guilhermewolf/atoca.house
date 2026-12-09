@@ -20,6 +20,20 @@ data:
     from datetime import datetime, timedelta, timezone
 
 
+    def describe(alert):
+        # Short human line for the phone; the raw event stays in the Wazuh dashboard.
+        d = alert.get("data", {})
+        if isinstance(d.get("user"), dict):  # Kubernetes audit event
+            o = d.get("objectRef", {})
+            where = "/".join(x for x in (o.get("namespace"), o.get("name")) if x)
+            what = " ".join(x for x in (d.get("verb"), o.get("resource"), o.get("subresource")) if x)
+            src = ",".join(d.get("sourceIPs", []))
+            return f"{d['user'].get('username')} {what} {where} from {src}".strip()
+        if d.get("srcip"):  # UniFi / network events
+            return f"{d.get('srcip')} -> {d.get('dstip', '?')}: {str(alert.get('full_log', ''))[:200]}"
+        return str(alert.get("full_log", ""))[:300]
+
+
     def build_payload(alert, now):
         rule = alert.get("rule", {})
         level = int(rule.get("level", 0))
@@ -36,7 +50,7 @@ data:
             "annotations": {
                 "summary": f"Wazuh [{level}] {rule.get('description', '')} ({agent})",
                 # full_log is attacker-controlled; json.dumps keeps it data.
-                "description": str(alert.get("full_log", ""))[:1000],
+                "description": describe(alert),
             },
             "startsAt": now.isoformat(),
             "endsAt": (now + timedelta(hours=1)).isoformat(),
@@ -53,6 +67,10 @@ data:
             assert p[0]["labels"]["rule_id"] == "100101"
             assert build_payload({"rule": {"level": 10}}, now)[0]["labels"]["severity"] == "warning"
             assert json.loads(json.dumps(p))[0]["annotations"]["description"] == "a\"b"
+            k = {"data": {"user": {"username": "admin"}, "verb": "get", "sourceIPs": ["1.2.3.4"],
+                          "objectRef": {"resource": "pods", "subresource": "exec",
+                                        "namespace": "wazuh", "name": "m-0"}}}
+            assert describe(k) == "admin get pods exec wazuh/m-0 from 1.2.3.4", describe(k)
             print("ok")
             return
         with open(argv[1]) as f:

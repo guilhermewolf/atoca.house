@@ -120,6 +120,24 @@ route:
           - path:
               type: PathPrefix
               value: /
+  # Public, single path only: GitHub App webhook deliveries (signed with
+  # GITHUB_WEBHOOK_SECRET). Shares hooks.atoca.house with n8n's /webhook/.
+  github-webhook:
+    enabled: true
+    kind: HTTPRoute
+    parentRefs:
+      - name: atoca-house-external
+        namespace: kube-system
+    hostnames:
+      - hooks.atoca.house
+    rules:
+      - backendRefs:
+          - name: kaneo
+            port: *port
+        matches:
+          - path:
+              type: Exact
+              value: /api/github-integration/webhook
 
 persistence:
   # Entrypoint copies web assets + nginx config/pid/temp dirs here and uses

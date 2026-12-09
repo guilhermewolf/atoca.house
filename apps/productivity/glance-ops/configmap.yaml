@@ -486,8 +486,6 @@ data:
         flaresolverr-url: https://flaresolverr.atoca.house
         garage: sh:garage-light
         garage-url: https://garage.atoca.house
-        garage-ui: sh:garage-light
-        garage-ui-url: https://garage-ui.atoca.house
         glance: sh:glance-light
         glance-url: https://home.atoca.house
         glance-ops: sh:glance-light

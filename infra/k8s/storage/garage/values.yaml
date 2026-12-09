@@ -38,9 +38,27 @@ service:
       s3:
         port: &port 3900
       api:
-        port: 3903
+        port: &adminPort 3903
 
 route:
+  # Native web admin UI (Garage >= v2.6.0), served by the admin API at /ui/.
+  # Log in with GARAGE_ADMIN_TOKEN.
+  admin:
+    enabled: true
+    kind: HTTPRoute
+    parentRefs:
+      - name: atoca-house-internal
+        namespace: kube-system
+    hostnames:
+      - garage.atoca.house
+    rules:
+      - backendRefs:
+          - name: garage
+            port: *adminPort
+        matches:
+          - path:
+              type: PathPrefix
+              value: /
   app:
     enabled: true
     kind: HTTPRoute

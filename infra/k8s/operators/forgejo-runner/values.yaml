@@ -11,7 +11,7 @@ controllers:
         image:
           # renovate: datasource=docker depName=docker
           repository: docker.io/library/docker
-          tag: 29-dind@sha256:788c403e819858c41171119a6fa32ac79431d3ea5b50596a9712a5a7db5a1679
+          tag: 29-dind@sha256:637dfe00c0d4978768f4037864ecf8cb35f7a7ca6125f588fda21846f324141f
         args:
           - dockerd
           - --host=tcp://0.0.0.0:2375

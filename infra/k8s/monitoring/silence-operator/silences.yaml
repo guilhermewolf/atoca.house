@@ -23,9 +23,11 @@ spec:
     - name: alertname
       matchType: '='
       value: CephNodeNetworkPacketDrops
+    # bond0.5 (IoT) / bond0.6 (VPN macvlan, gluetun-router) carry no Ceph
+    # traffic; their tx drops are fq flow_limit tail drops on bulk flows.
     - name: device
-      matchType: '='
-      value: wlp3s0
+      matchType: "=~"
+      value: wlp3s0|bond0\.[56]
 ---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/observability.giantswarm.io/silence_v1alpha2.json
 apiVersion: observability.giantswarm.io/v1alpha2

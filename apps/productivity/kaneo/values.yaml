@@ -4,6 +4,9 @@ controllers:
     # Stateless (DB in CNPG, files in S3, MCP/OAuth state in Postgres);
     # Redis relays WebSocket updates between the replicas.
     replicas: 2
+    # No PVCs, so pods can overlap: zero-downtime rollouts. Drizzle migrations
+    # run on start; an incompatible schema change could briefly hit the old pod.
+    strategy: RollingUpdate
     annotations:
       reloader.stakater.com/auto: "true"
     containers:

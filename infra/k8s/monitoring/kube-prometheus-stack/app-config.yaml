@@ -5,7 +5,7 @@ app:
   namespace: monitoring
   chart: kube-prometheus-stack
   chartRepo: https://prometheus-community.github.io/helm-charts
-  chartVersion: 94.7.1
+  chartVersion: 95.0.0
   volsyncPrivileged: true
   podSecurityPrivileged: true
   ignoreWebhooks: true # Ignore webhook configuration diffs

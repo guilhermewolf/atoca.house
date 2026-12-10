@@ -24,6 +24,8 @@ data:
           group_name: cn
           mail: mail
           member_of: memberOf
+          # Gravatar URL, filled daily by the lldap-avatars CronJob → OIDC `picture`.
+          picture: picture-url
       password_reset:
         disable: false
       password_change:
@@ -180,7 +182,7 @@ data:
           # Restores standard claims into the ID Token for clients that read the
           # profile from the id_token rather than the UserInfo endpoint (Authelia 4.39+).
           default:
-            id_token: ['groups', 'email', 'email_verified', 'alt_emails', 'preferred_username', 'name']
+            id_token: ['groups', 'email', 'email_verified', 'alt_emails', 'preferred_username', 'name', 'picture']
           # ToolHive vMCP (mcp-gateway) evaluates Cedar against the upstream
           # *access token*, so groups must be in the JWT access token itself.
           mcp:

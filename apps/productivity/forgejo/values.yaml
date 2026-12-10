@@ -68,6 +68,8 @@ controllers:
           FORGEJO__oauth2_client__ENABLE_AUTO_REGISTRATION: false
           FORGEJO__oauth2_client__ACCOUNT_LINKING: login
           FORGEJO__oauth2_client__USERNAME: nickname
+          # Refresh avatar from the OIDC `picture` claim (Gravatar) on every login.
+          FORGEJO__oauth2_client__UPDATE_AVATAR: true
           # Prometheus /metrics (no token: only reachable in-cluster and via the internal gateway)
           FORGEJO__metrics__ENABLED: true
           # Logging

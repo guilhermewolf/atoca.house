@@ -34,6 +34,8 @@ controllers:
           CUSTOM_OAUTH_CLIENT_ID: kaneo
           CUSTOM_OAUTH_DISCOVERY_URL: https://auth.atoca.house/.well-known/openid-configuration
           CUSTOM_OAUTH_SCOPES: openid,profile,email
+          # Refresh avatar from the OIDC `picture` claim (Gravatar) on every login.
+          CUSTOM_OAUTH_MANAGED_PROFILE_FIELDS: image
           CUSTOM_AUTH_PKCE: true
           CUSTOM_OAUTH_AUTO_LOGIN: true
           CUSTOM_OAUTH_LOGOUT_URL: https://auth.atoca.house/logout

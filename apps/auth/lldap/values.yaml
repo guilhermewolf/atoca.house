@@ -5,7 +5,7 @@ controllers:
       reloader.stakater.com/auto: "true"
     containers:
       lldap:
-        image:
+        image: &image
           repository: ghcr.io/lldap/lldap
           tag: v0.6.4-alpine-rootless@sha256:98f9d3d5f73e8390fdb4a01bb571e3aa8a0b317724e7641f4bbb5f4219e37e58
         env:
@@ -40,6 +40,68 @@ controllers:
           labelSelector:
             matchLabels:
               app.kubernetes.io/name: lldap
+              app.kubernetes.io/controller: lldap
+  # Daily: pull each user's Gravatar into LLDAP (avatar + picture-url attribute,
+  # which Authelia exposes as the OIDC `picture` claim). Configs are generated
+  # from live users so no emails land in this public repo.
+  avatars:
+    type: cronjob
+    cronjob:
+      schedule: "0 4 * * *"
+      backoffLimit: 2
+      ttlSecondsAfterFinished: 86400
+    containers:
+      avatars:
+        image: *image
+        command: ["/bin/bash", "/scripts/sync-avatars.sh"]
+        envFrom:
+          - secretRef:
+              name: lldap-secret
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities: { drop: ["ALL"] }
+        resources:
+          requests:
+            cpu: 10m
+            memory: 32Mi
+          limits:
+            memory: 128M
+configMaps:
+  avatars:
+    data:
+      user-schema.json: |
+        [{"name": "picture-url", "attributeType": "STRING", "isList": false, "isVisible": true, "isEditable": false}]
+      sync-avatars.sh: |
+        #!/bin/bash
+        # Wraps LLDAP's /app/bootstrap.sh. Only users with a real Gravatar are
+        # touched; everyone else is left as-is (bootstrap only warns about them).
+        # ponytail: re-uploads every avatar daily; fine for a handful of users.
+        set -euo pipefail
+        export LLDAP_URL=http://lldap.lldap.svc.cluster.local
+        export LLDAP_ADMIN_USERNAME="$LLDAP_LDAP_USER_DN" LLDAP_ADMIN_PASSWORD="$LLDAP_LDAP_USER_PASS"
+        export USER_CONFIGS_DIR=/tmp/users USER_SCHEMAS_DIR=/scripts \
+          GROUP_CONFIGS_DIR=/tmp/none GROUP_SCHEMAS_DIR=/tmp/none DO_CLEANUP=false
+        mkdir -p /tmp/users
+
+        token=$(curl -sf "$LLDAP_URL/auth/simple/login" -H 'Content-Type: application/json' \
+          -d "$(jo username="$LLDAP_ADMIN_USERNAME" password="$LLDAP_ADMIN_PASSWORD")" | jq -r .token)
+        curl -sf "$LLDAP_URL/api/graphql" -H "Authorization: Bearer $token" -H 'Content-Type: application/json' \
+          -d '{"query":"{users{id email displayName firstName lastName}}"}' | jq -c '.data.users[]' |
+        while read -r user; do
+          id=$(jq -r .id <<<"$user")
+          hash=$(jq -r '.email | ascii_downcase' <<<"$user" | tr -d '\n' | sha256sum | cut -d' ' -f1)
+          url="https://gravatar.com/avatar/$hash?size=512"
+          if [[ "$(curl -s -o /dev/null -w '%{http_code}' "$url&d=404")" != 200 ]]; then
+            echo "skip $id: no gravatar"; continue
+          fi
+          # Name fields must be "" not null: bootstrap would store the string "null".
+          # Gravatar serves PNG; weserv converts to the JPEG LLDAP requires.
+          jq --arg url "$url" '{id, email,
+              displayName: (.displayName // ""), firstName: (.firstName // ""), lastName: (.lastName // ""),
+              avatar_url: $url, weserv_avatar: "true", "picture-url": $url}' <<<"$user" > "/tmp/users/$id.json"
+        done
+        exec /app/bootstrap.sh
 service:
   lldap:
     controller: lldap
@@ -71,6 +133,14 @@ persistence:
     type: emptyDir
   tmp:
     type: emptyDir
+  avatars:
+    type: configMap
+    identifier: avatars
+    advancedMounts:
+      avatars:
+        avatars:
+          - path: /scripts
+            readOnly: true
 defaultPodOptions:
   securityContext:
     runAsNonRoot: true

@@ -118,6 +118,8 @@ controllers:
           OAUTH_ADMIN_ROLES: "admins"
           OAUTH_ROLES_CLAIM: "groups"
           OAUTH_CODE_CHALLENGE_METHOD: "S256"
+          # Refresh avatar from the OIDC `picture` claim (Gravatar) on every login.
+          OAUTH_UPDATE_PICTURE_ON_LOGIN: "true"
 
           # Text-to-Speech: browser-native Web Speech API (no in-cluster TTS
           # backend anymore).

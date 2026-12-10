@@ -335,7 +335,7 @@ spec:
           containers:
             - name: report
               # renovate: datasource=docker depName=python
-              image: python:3.13-alpine@sha256:758d04216452bb905dc25d2c34792b88c111eb4306b754a4cabb655293fca8a5
+              image: python:3.15-alpine@sha256:bbd1ee7fbacaa4773bb3043ab007801c98685f4b0098083e75e85b5a155e49cb
               command: ["python3", "-I", "/app/report.py"]
               env:
                 - name: INDEXER_URL

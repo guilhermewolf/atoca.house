@@ -5,4 +5,4 @@ app:
   namespace: cloudnative-pg
   chart: cloudnative-pg
   chartRepo: ghcr.io/cloudnative-pg/charts
-  chartVersion: 0.29.2
+  chartVersion: 0.30.0

@@ -22,8 +22,11 @@ controllers:
           # (DATABASE_URL in kaneo-db-secret uses sslmode=require).
           NODE_EXTRA_CA_CERTS: /etc/ssl/postgres/ca.crt
           # SSO-only via Authelia: no local sign-up, no email/password/OTP login
-          # form, no guests. OIDC users are auto-created on first login, gated
-          # by Authelia's household_friends policy.
+          # form, no guests. Registration is closed: GitHub sign-in (enabled for
+          # the GitHub App account linking) would otherwise let any GitHub user
+          # create an account and bypass Authelia. New people join via a
+          # workspace invite, matched to their Authelia email on first login.
+          DISABLE_REGISTRATION: true
           DISABLE_PASSWORD_REGISTRATION: true
           DISABLE_LOGIN_FORM: true
           DISABLE_GUEST_ACCESS: true
@@ -39,7 +42,8 @@ controllers:
           S3_REGION: eu-east-1
           S3_BUCKET: kaneo
           S3_FORCE_PATH_STYLE: true
-          S3_MAX_IMAGE_UPLOAD_BYTES: 52428800
+          # Quoted: unquoted, Helm renders 5.24288e+07 and Kaneo parses it as 5 bytes.
+          S3_MAX_IMAGE_UPLOAD_BYTES: "52428800"
           # Lets notifications/webhooks (ntfy, Gotify) and the Forgejo/Gitea
           # integration + importers reach in-cluster / LAN addresses.
           # Login is SSO-gated to household/friends, so SSRF exposure is internal.

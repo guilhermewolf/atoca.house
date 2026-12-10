@@ -125,6 +125,12 @@ route:
   github-webhook:
     enabled: true
     kind: HTTPRoute
+    annotations:
+      # Unsigned POST reaches the webhook handler and is rejected (400 "Missing signature").
+      gatus.home-operations.com/endpoint: |-
+        url: https://hooks.atoca.house/api/github-integration/webhook
+        method: POST
+        conditions: ["[STATUS] == 400"]
     parentRefs:
       - name: atoca-house-external
         namespace: kube-system

@@ -8,7 +8,7 @@ spec:
   groupRef:
     name: mcp-tools
   # renovate: datasource=docker depName=ghcr.io/argoproj-labs/mcp-for-argocd
-  image: ghcr.io/argoproj-labs/mcp-for-argocd:v0.9.0@sha256:dffc6c719d8635be2d5f2c8ad1c0178540325da4b40da0b373307e12b4c48f86
+  image: ghcr.io/argoproj-labs/mcp-for-argocd:v0.9.1@sha256:93dd25194e0d34c4364deda3c907e39049d2023f84f262005359d529e46e0ff9
   # Image CMD defaults to `http`; ToolHive fronts stdio with its own proxy.
   args:
     - stdio

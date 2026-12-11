@@ -61,3 +61,15 @@ spec:
             description: >-
               Indexer: tighten the ISM retention policy or grow the PVC
               (indexer.storageSize). Manager: check /var/ossec/logs archives.
+
+        - alert: WazuhManagerRestarted
+          expr: |-
+            increase(kube_pod_container_status_restarts_total{namespace="wazuh", container="wazuh-manager"}[1h]) > 0
+          labels:
+            severity: warning
+          annotations:
+            summary: Wazuh manager {{ $labels.pod }} was restarted by its liveness probe
+            description: >-
+              A Wazuh daemon (wazuh-db, wazuh-remoted, ...) stopped and the pod
+              self-healed. If it repeats, check /var/ossec/logs/ossec.log in
+              {{ $labels.pod }} for the daemon that died.

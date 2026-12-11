@@ -218,6 +218,36 @@ wazuh:
         cpu: null
         memory: 2Gi
     storageClass: ceph-block
+    # Self-heal: on 2026-12-10 wazuh-db wedged and wazuh-remoted died while the
+    # pod stayed Running/Ready for a day (dashboard API calls all 500). Fail
+    # when any daemon is down, except maild/agentlessd/csyslogd (disabled by
+    # config). Daemons are up ~10s after start; 4x30s tolerates a slow boot.
+    livenessProbe: &managerLiveness
+      exec:
+        command:
+          - sh
+          - -c
+          - >-
+            ! /var/ossec/bin/wazuh-control status | grep "not running"
+            | grep -vE "^wazuh-(maild|agentlessd|csyslogd) "
+      initialDelaySeconds: 120
+      periodSeconds: 30
+      timeoutSeconds: 10
+      failureThreshold: 4
+    # Same check, faster: takes a broken node out of the agent LB and the API
+    # Service, and trips WazuhStatefulSetDegraded.
+    readinessProbe: &managerReadiness
+      exec:
+        command:
+          - sh
+          - -c
+          - >-
+            ! /var/ossec/bin/wazuh-control status | grep "not running"
+            | grep -vE "^wazuh-(maild|agentlessd|csyslogd) "
+      initialDelaySeconds: 15
+      periodSeconds: 30
+      timeoutSeconds: 10
+      failureThreshold: 2
     # Vulnerability-detection feed (queue/vd ~13G + queue/vd_updater ~7G) lives on
     # every manager; 20Gi filled all three on 2026-12-09 (wazuh-db "disk is full",
     # agents stuck pending). Live PVCs were expanded with kubectl patch (StatefulSet
@@ -326,6 +356,8 @@ wazuh:
         cpu: null
         memory: 2Gi
     storageClass: ceph-block
+    livenessProbe: *managerLiveness
+    readinessProbe: *managerReadiness
     # Vulnerability-detection feed (queue/vd ~13G + queue/vd_updater ~7G) lives on
     # every manager; 20Gi filled all three on 2026-12-09 (wazuh-db "disk is full",
     # agents stuck pending). Live PVCs were expanded with kubectl patch (StatefulSet

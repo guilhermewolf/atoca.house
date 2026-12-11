@@ -13,6 +13,12 @@ dashboards:
         matchLabels:
           grafana.internal/instance: grafana
 server:
+  # 7d p90 ~1.2Gi, max ~1.7Gi
+  resources:
+    requests:
+      memory: 1280Mi
+    limits:
+      memory: 2560Mi
   persistentVolume:
     enabled: true
     storageClassName: ceph-block

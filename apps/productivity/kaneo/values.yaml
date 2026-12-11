@@ -135,11 +135,13 @@ route:
     enabled: true
     kind: HTTPRoute
     annotations:
-      # Unsigned POST reaches the webhook handler and is rejected (400 "Missing signature").
+      # Gatus goes out through Cloudflare from the home IP, which isn't in the
+      # Access bypass (GitHub CIDRs only, infra/terraform/access.tf), so the
+      # expected answer is Access's 403. Same as n8n's hooks probe.
       gatus.home-operations.com/endpoint: |-
         url: https://hooks.atoca.house/api/github-integration/webhook
         method: POST
-        conditions: ["[STATUS] == 400"]
+        conditions: ["[STATUS] == 403"]
     parentRefs:
       - name: atoca-house-external
         namespace: kube-system

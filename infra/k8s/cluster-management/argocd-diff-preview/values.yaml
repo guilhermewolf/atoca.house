@@ -60,6 +60,12 @@ controller:
       verbs: [create, patch]
 
 repoServer:
+  # Idle ~90Mi; spikes to ~860Mi while rendering a PR diff
+  resources:
+    requests:
+      memory: 128Mi
+    limits:
+      memory: 1536Mi
   extraContainers:
     - name: avp
       command: [/var/run/argocd/argocd-cmp-server]

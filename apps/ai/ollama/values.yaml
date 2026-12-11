@@ -38,7 +38,7 @@ controllers:
           requests:
             # 7d p95 ~0, max 2.1 cores (model load); inference is on GPU
             cpu: 500m
-            memory: 8Gi
+            memory: 6Gi  # p90 ~5Gi; model loads burst into the 16Gi limit
             nvidia.com/gpu: 1
           limits:
             cpu: 8

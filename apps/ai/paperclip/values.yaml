@@ -56,7 +56,7 @@ controllers:
           # Each agent run spawns a Claude/Codex CLI child (~300-600Mi each).
           requests:
             cpu: 500m
-            memory: 2Gi
+            memory: 768Mi
           limits:
             memory: 8Gi
         probes:

@@ -50,7 +50,7 @@ indexer:
   resources:
     requests:
       cpu: 250m
-      memory: 1536Mi  # 1g heap + ~0.4Gi off-heap; KubeMemoryOvercommit at 2Gi
+      memory: 2560Mi  # 7d p90 ~2.4Gi (JVM, steady)
     limits:
       cpu: null # drop chart default (1 core); repo runs without CPU limits
       memory: 3Gi
@@ -213,7 +213,7 @@ wazuh:
     resources:
       requests:
         cpu: 250m
-        memory: 512Mi  # measured ~500Mi
+        memory: 1Gi  # 7d p90 ~930Mi
       limits:
         cpu: null
         memory: 2Gi

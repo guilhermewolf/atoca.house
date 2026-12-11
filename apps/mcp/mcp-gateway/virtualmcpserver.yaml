@@ -45,6 +45,14 @@ spec:
         prefixFormat: "{workload}_"
   authServerConfig:
     issuer: https://mcp.atoca.house
+    # Refresh tokens rotate and a reused one revokes the whole family. Several
+    # Claude Code sessions share one keychain credential, so a session holding
+    # the pre-rotation token kills everyone's login (seen 2026-12-11 21:04).
+    # No reuse-grace knob in vMCP; long access tokens make refreshes (and so
+    # the race) ~24x rarer. Refresh matches Authelia's upstream 30d.
+    tokenLifespans:
+      accessTokenLifespan: 24h
+      refreshTokenLifespan: 720h
     # Persistent keys: without them every restart invalidates all tokens.
     signingKeySecretRefs:
       - name: mcp-gateway-secret

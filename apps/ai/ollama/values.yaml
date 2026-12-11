@@ -12,8 +12,9 @@ controllers:
           LIBVA_DRIVER_NAME: nvidia
           OLLAMA_MODELS: /models
           OLLAMA_ORIGINS: "*"
-          OLLAMA_NUM_PARALLEL: "4"
-          OLLAMA_CONTEXT_LENGTH: "15000"
+          # 2 x 32K = same KV VRAM as the old 4 x 15K; agents (OpenCode) need >=32K per request
+          OLLAMA_NUM_PARALLEL: "2"
+          OLLAMA_CONTEXT_LENGTH: "32768"
           # q8 KV cache halves context VRAM so 27B models fit fully on the 16GB GPU
           OLLAMA_FLASH_ATTENTION: "1"
           OLLAMA_KV_CACHE_TYPE: q8_0

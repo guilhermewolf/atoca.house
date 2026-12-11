@@ -16,7 +16,7 @@ controllers:
           # /api/ to the Node API on 127.0.0.1:1337.
           # renovate: datasource=docker depName=ghcr.io/usekaneo/kaneo
           repository: ghcr.io/usekaneo/kaneo
-          tag: 2.50.0@sha256:03ad082e33945b9c091266af60c7c88865cb2fab37ff33d91cbbcab626b0094d
+          tag: 2.52.0@sha256:cb1f2eaf1e2e15a876e44b505728339ab5d1ef61387dc26e4e60cf01d28cb7fa
         env:
           KANEO_CLIENT_URL: https://kaneo.atoca.house
           KANEO_API_URL: https://kaneo.atoca.house/api

@@ -14,5 +14,5 @@ spec:
       inputName: DS_PROMETHEUS
     - datasourceName: __expr__ # Grafana's built-in expression datasource
       inputName: DS_EXPRESSION
-  url: https://grafana.com/api/dashboards/20417/revisions/4/download
+  url: https://grafana.com/api/dashboards/20417/revisions/5/download
   folder: Apps

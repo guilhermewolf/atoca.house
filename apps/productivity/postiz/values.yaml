@@ -9,7 +9,7 @@ controllers:
       app:
         image:
           repository: ghcr.io/gitroomhq/postiz-app
-          tag: v2.26.2@sha256:0f9082b0f6f2d64baa779b625b844b35a3a7bd31b3453f1a30db41284f091087
+          tag: v2.26.4@sha256:cf0d1bb5be39dc5bbebbae9ba054045df4d78ac74504d7fd49812c144859d230
         env:
           # Combined image: Caddy on 5000 proxies / -> frontend(4200), /api -> backend(3000)
           MAIN_URL: "https://postiz.atoca.house"

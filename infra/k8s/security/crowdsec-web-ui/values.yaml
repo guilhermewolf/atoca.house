@@ -8,7 +8,7 @@ controllers:
         image:
           # renovate: datasource=docker depName=ghcr.io/theduffman85/crowdsec-web-ui
           repository: ghcr.io/theduffman85/crowdsec-web-ui
-          tag: 2026.12.4@sha256:1b4d0b8ed424817312dd62b834dfe415acd93abeb5a13b45c20567df56486a02
+          tag: 2026.12.5@sha256:1a851e1601d153ae8cb0f3e5c1d4c0fc91769c50fe284db5bbd8bc8ab1ecdb43
         env:
           TZ: Europe/Amsterdam
           CONFIG_UPDATES_ENABLED: "false"

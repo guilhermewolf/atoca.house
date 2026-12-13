@@ -1,0 +1,105 @@
+---
+# RustDesk OSS server: hbbs (ID/rendezvous) + hbbr (relay) in one pod, sharing
+# the key pair and SQLite DB on /data.
+controllers:
+  rustdesk:
+    annotations:
+      reloader.stakater.com/auto: "true"
+    containers:
+      hbbs:
+        image: &image
+          # renovate: datasource=docker depName=docker.io/rustdesk/rustdesk-server
+          repository: docker.io/rustdesk/rustdesk-server
+          tag: 1.1.16@sha256:8ecdab65deb7c84652a626380e31d11a8f1fbafd97916d57f95c20628f943c00
+        command: ["hbbs"]
+        args: ["-k", "_"]
+        # Key pair, DB and blocklists are all relative to the working directory.
+        workingDir: &dataDir /data
+        probes:
+          liveness: &hbbsProbe
+            enabled: true
+            custom: true
+            spec:
+              tcpSocket:
+                port: &idPort 21116
+              periodSeconds: 30
+              failureThreshold: 5
+          readiness: *hbbsProbe
+        securityContext: &securityContext
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities: { drop: ["ALL"] }
+        resources: &resources
+          requests:
+            cpu: 10m
+            memory: 32Mi
+          limits:
+            memory: 256Mi
+      hbbr:
+        # Start after hbbs, which generates the key pair on first boot.
+        dependsOn: hbbs
+        image: *image
+        command: ["hbbr"]
+        # Required: without -k, hbbr 1.1.16 skips key checks and is an open relay.
+        args: ["-k", "_"]
+        workingDir: *dataDir
+        probes:
+          liveness: &hbbrProbe
+            enabled: true
+            custom: true
+            spec:
+              tcpSocket:
+                port: &relayPort 21117
+              periodSeconds: 30
+              failureThreshold: 5
+          readiness: *hbbrProbe
+        securityContext: *securityContext
+        resources: *resources
+
+defaultPodOptions:
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    runAsGroup: 1000
+    fsGroup: 1000
+    fsGroupChangePolicy: OnRootMismatch
+    seccompProfile: { type: RuntimeDefault }
+
+service:
+  # Fixed LAN IP, BGP-advertised to the UCG only (not internet-facing).
+  # WebSocket ports 21118/21119 stay closed: only the web client needs them and
+  # they trust unvalidated X-Forwarded-For headers.
+  app:
+    controller: rustdesk
+    type: LoadBalancer
+    annotations:
+      lbipam.cilium.io/ips: 192.168.60.137
+      external-dns.alpha.kubernetes.io/hostname: rustdesk.atoca.house
+    # Keep client source IPs: hbbs uses them for NAT detection and hole punching.
+    externalTrafficPolicy: Local
+    ports:
+      nat-test:
+        port: 21115
+      id:
+        primary: true
+        port: *idPort
+      id-udp:
+        port: *idPort
+        protocol: UDP
+      relay:
+        port: *relayPort
+
+persistence:
+  data:
+    enabled: true
+    type: persistentVolumeClaim
+    storageClass: ceph-block
+    accessMode: ReadWriteOnce
+    size: 1Gi
+    # Restore gate - see restore.yaml.
+    dataSourceRef:
+      apiGroup: volsync.backube
+      kind: ReplicationDestination
+      name: rustdesk-restore
+    globalMounts:
+      - path: *dataDir

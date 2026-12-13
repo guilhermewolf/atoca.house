@@ -8,7 +8,7 @@ controllers:
         image:
           # renovate: datasource=docker depName=ghcr.io/maziggy/bambuddy
           repository: ghcr.io/maziggy/bambuddy
-          tag: 1.3.2@sha256:16be075c5517b5ceab201d0105938c1a890f5b315bf185fdfa98d47f12f6bd03
+          tag: 1.4.0@sha256:8dfabc059864b353b277927d2cea31f10722b465d849857468e0ffa0f7f018e2
         env:
           PORT: &port 8000
           # Base for the OIDC redirect_uri (<APP_URL>/api/v1/auth/oidc/callback).
@@ -69,7 +69,7 @@ controllers:
         image:
           # renovate: datasource=docker depName=ghcr.io/maziggy/bambu-studio-api
           repository: ghcr.io/maziggy/bambu-studio-api
-          tag: bambuddy-1.3.2@sha256:c28c16d9e11e5d7c326e05f4fb30838e2d918e6a3c301feedbb321b56bcbf647
+          tag: bambuddy-1.4.0@sha256:1517d63d75fd1e6f98494dad129d5cda091193c99323eca79f9f8f8d1fe7ffc0
         env:
           PORT: &slicerPort 3001
           # Bambu Studio CLI writes its config under $HOME.

@@ -31,9 +31,9 @@ jobs:
     runs-on: arc-diff-runners
     env:
       # renovate-attachment: depName=dag-andersen/argocd-diff-preview
-      ADP_VERSION: v0.2.18
+      ADP_VERSION: v0.2.19
       # sha256 of argocd-diff-preview-Linux-x86_64.tar.gz; Renovate bumps it with ADP_VERSION.
-      ADP_SHA256: 6b7427af5be0763777bdbc5dbe5d3aa030b69669a3476db7c89242dd974fc8f5
+      ADP_SHA256: 92d79ca2086fff56ce44eef864d64a6328ef2fe5e031a20133efe91db166ed19
     steps:
       # Pin both sides to exact SHAs: the long-lived Argo CD caches branch refs
       # (https://dag-andersen.github.io/argocd-diff-preview/reusing-clusters/branch-vs-sha/).

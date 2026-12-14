@@ -8,7 +8,7 @@ controllers:
         image:
           # renovate: datasource=docker depName=ghcr.io/rmyndharis/openwa
           repository: ghcr.io/rmyndharis/openwa
-          tag: 0.37.0@sha256:c9a82f3ca2cdea586a077a923a111b58177fdba07406629f5bea9ffa664beb81
+          tag: 0.38.0@sha256:c5e16ac2ff6058ab3421fda27b96bbc7dfe192c558f63c4114521ae8480b1689
           pullPolicy: IfNotPresent
         env:
           PORT: &port 2785

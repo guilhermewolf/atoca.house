@@ -8,7 +8,7 @@ controllers:
         image:
           # renovate: datasource=docker depName=getontime/ontime
           repository: getontime/ontime
-          tag: v4.16.0@sha256:c55bcde3dc2351af4187c6b11e9bfa6ff8d00d0fe0546b6a81530e5303e0b0fc
+          tag: v4.16.1@sha256:63b4190cec7a30a8952ad26aab43339c76ad7eb3417d1a3a88f1e43dbe701406
         env:
           TZ: Europe/Amsterdam
         securityContext:

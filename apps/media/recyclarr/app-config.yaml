@@ -5,5 +5,5 @@ app:
   namespace: recyclarr
   chart: recyclarr
   chartRepo: ghcr.io/recyclarr/charts
-  chartVersion: 9.0.0
+  chartVersion: 9.1.0
   volsyncPrivileged: false

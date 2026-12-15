@@ -65,6 +65,14 @@ controllers:
           # the DB, registered once with `forgejo admin auth add-oauth` (see the
           # OIDC doc in Outline). Registration stays closed: an SSO login must
           # link to an existing local account.
+          # SSO-only: hide the username/password form and OpenID 2.0 sign-in so
+          # Authelia (and its 2FA) is the only interactive login. HTTP basic auth
+          # stays on, so git-over-HTTPS / registry pulls with PATs keep working,
+          # and the account-linking page still accepts the local password once.
+          # Forgejo has no auto-redirect: click "Sign in with Authelia".
+          FORGEJO__service__ENABLE_INTERNAL_SIGNIN: false
+          FORGEJO__openid__ENABLE_OPENID_SIGNIN: false
+          FORGEJO__openid__ENABLE_OPENID_SIGNUP: false
           FORGEJO__oauth2_client__ENABLE_AUTO_REGISTRATION: false
           FORGEJO__oauth2_client__ACCOUNT_LINKING: login
           FORGEJO__oauth2_client__USERNAME: nickname

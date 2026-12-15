@@ -21,9 +21,12 @@ controllers:
           CRAWLER_JOB_TIMEOUT_SEC: 120
           DATA_DIR: /data
           # OIDC-only: allow OAuth users to auto-provision, but disable the
-          # password signup/login form so OAuth is the only entry point.
+          # password signup/login form so OAuth is the only entry point, and
+          # skip the login page straight to Authelia. API keys (browser
+          # extension / mobile apps / integrations) keep working.
           DISABLE_SIGNUPS: false
           DISABLE_PASSWORD_AUTH: true
+          OAUTH_AUTO_REDIRECT: true
           MAX_ASSET_SIZE_MB: 50
           MEILI_ADDR: http://karakeep-meilisearch.karakeep.svc.cluster.local:7700
           NEXTAUTH_URL: https://karakeep.atoca.house

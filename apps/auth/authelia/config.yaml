@@ -334,7 +334,7 @@ data:
             client_secret: '{{ secret "/config/secret/OUTLINE_OAUTH_CLIENT_SECRET" }}'
             lifespan: 'outline'
             public: false
-            authorization_policy: two_factor
+            authorization_policy: household_friends
             pre_configured_consent_duration: 1y
             require_pkce: false
             pkce_challenge_method: ''

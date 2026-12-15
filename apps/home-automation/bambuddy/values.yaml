@@ -21,6 +21,10 @@ controllers:
           BAMBUDDY_OIDC_SCOPES: openid email profile groups
           BAMBUDDY_OIDC_AUTO_CREATE_USERS: "true"
           BAMBUDDY_OIDC_GROUP_MAPPING: '{"admins":"Administrators","household":"Operators"}'
+          # Login page redirects straight to Authelia (/login?fallback=local skips it).
+          # Turning local login off has no env var: it's the DB setting
+          # local_login_enabled (Settings > Authentication, admin only).
+          BAMBUDDY_OIDC_AUTOLOGIN: "true"
         envFrom:
           - secretRef:
               name: bambuddy-secret

@@ -48,9 +48,13 @@ controllers:
           PGADMIN_DISABLE_POSTFIX: "true"
           PGADMIN_LISTEN_PORT: &port 80
           PGADMIN_DEFAULT_EMAIL: "admin@atoca.house"
-          # Authelia OIDC (authorization_policy: admins); internal login kept as
-          # break-glass. Provider config (with secret) comes from pgadmin-secret-auth.
-          PGADMIN_CONFIG_AUTHENTICATION_SOURCES: "['oauth2', 'internal']"
+          # SSO-only via Authelia (authorization_policy: admins): no internal
+          # login form, and the login page redirects straight to Authelia
+          # (/login?no_auto_login shows it). Admin role comes from the `groups`
+          # claim (OAUTH2_ROLE_CLAIM in pgadmin-secret-auth). Break-glass: add
+          # 'internal' back to log in as PGADMIN_DEFAULT_EMAIL.
+          PGADMIN_CONFIG_AUTHENTICATION_SOURCES: "['oauth2']"
+          PGADMIN_CONFIG_OAUTH2_AUTO_LOGIN: "True"
           PGADMIN_CONFIG_OAUTH2_AUTO_CREATE_USER: "True"
           PGADMIN_CONFIG_OAUTH2_CONFIG:
             valueFrom:

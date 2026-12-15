@@ -88,7 +88,14 @@ controllers:
             ]
           ENABLE_SEARCH_QUERY_GENERATION: True
           ENABLE_WEB_SEARCH: True
+          # SSO-only via Authelia: no login form, password /signin and /ldap
+          # rejected (403), no local sign-up (OAuth sign-up is separate:
+          # ENABLE_OAUTH_SIGNUP), and the login page redirects to Authelia.
+          # API keys are unaffected.
           ENABLE_LOGIN_FORM: False
+          ENABLE_PASSWORD_AUTH: False
+          ENABLE_SIGNUP: False
+          OAUTH_AUTO_REDIRECT: True
           DATABASE_PORT: "5432"
           DATABASE_TYPE: postgres
           WEBUI_URL: https://chat.atoca.house

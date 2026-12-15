@@ -25,6 +25,11 @@ spec:
     # UI login is SSO only (Authelia); no shared UI_USERNAME/master-key login.
     # The master key still works for the API.
     disable_env_credential_login: true
+    # Also reject DB-user username/password logins on /login, /v2/login,
+    # /v3/login while SSO is configured, and send the UI login page straight
+    # to Authelia. API keys / master key are unaffected.
+    disable_password_login_when_sso_enabled: true
+    auto_redirect_ui_login_to_sso: true
     # Spend logs live in Postgres; keep a month (budgets/alerts use counters).
     maximum_spend_logs_retention_period: 30d
   routerSettings:

@@ -29,6 +29,34 @@ spec:
       angular_support_enabled: "true"
     plugins:
       plugin_admin_enabled: "false"
+    # SSO-only via Authelia (client `grafana`): no login form, straight to
+    # Authelia. [auth.basic] stays on: the grafana-operator calls the API with
+    # the GF_SECURITY_ADMIN_* user; grafana-mcp uses a service-account token.
+    # Break-glass if Authelia is down: set disable_login_form to "false", then
+    # log in as the local admin at /login?disableAutoLogin.
+    auth:
+      disable_login_form: "true"
+    auth.generic_oauth:
+      enabled: "true"
+      name: Authelia
+      icon: signin
+      client_id: grafana
+      # client_secret: GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET env (grafana-secrets)
+      scopes: openid profile email groups
+      empty_scopes: "false"
+      auth_url: https://auth.atoca.house/api/oidc/authorization
+      token_url: https://auth.atoca.house/api/oidc/token
+      api_url: https://auth.atoca.house/api/oidc/userinfo
+      # Authelia client uses token_endpoint_auth_method: client_secret_post
+      auth_style: InParams
+      use_pkce: "true"
+      login_attribute_path: preferred_username
+      groups_attribute_path: groups
+      name_attribute_path: name
+      # `admins` keeps the admin path that the local admin login used to be.
+      role_attribute_path: contains(groups[*], 'admins') && 'GrafanaAdmin' || 'Viewer'
+      allow_assign_grafana_admin: "true"
+      auto_login: "true"
 
   deployment:
     spec:
@@ -58,6 +86,11 @@ spec:
                   valueFrom:
                     secretKeyRef:
                       key: admin-password
+                      name: grafana-secrets
+                - name: GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET
+                  valueFrom:
+                    secretKeyRef:
+                      key: GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET
                       name: grafana-secrets
   service:
     metadata:

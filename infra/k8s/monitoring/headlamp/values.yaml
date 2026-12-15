@@ -23,6 +23,11 @@ env:
     value: https://headlamp.atoca.house/oidc-callback
   - name: OIDC_USE_PKCE
     value: "true"
+  # Skip the cluster chooser/login page and redirect straight to Authelia
+  # (chart adds -oidc-auto-login). Headlamp has no local accounts; the
+  # "use a token" option (kube bearer token) can't be turned off.
+  - name: OIDC_AUTO_LOGIN
+    value: "true"
 # Sidecar running pluginctl: pulls each plugin from Artifact Hub and checks its
 # sha256 before installing it into the shared /headlamp/plugins emptyDir.
 # Prometheus is bundled in the image (static plugin), no entry needed.

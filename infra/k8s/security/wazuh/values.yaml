@@ -139,8 +139,13 @@ dashboard:
   cred:
     existingSecret: dashboard-cred
   basicAuth:
-    # Break-glass `admin` login stays available below the SSO button.
-    enabled: true
+    # Dashboard login is Authelia-only: removes "basicauth" from
+    # opensearch_security.auth.type, so with openid alone the login page
+    # redirects straight to Authelia. Only affects the dashboard: the indexer's
+    # basic_internal_auth_domain stays on, so filebeat/admin, kibanaserver and
+    # reporter (report CronJob, Grafana datasource) keep HTTP basic auth.
+    # Break-glass: set back to true, or curl the indexer API as admin.
+    enabled: false
     challenge: false
   sso:
     oidc:

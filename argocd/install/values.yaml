@@ -21,6 +21,13 @@ configs:
     statusbadge.enabled: true
     url: &argocd-url https://argocd.atoca.house
 
+    # SSO-only: disable the built-in `admin` user. Nothing in the repo uses it
+    # (argocd-mcp uses the `mcp` token; argocd-diff-preview is its own instance).
+    # With no account holding the `login` capability the UI hides the
+    # username/password form and shows only "Log in via Authelia".
+    # Break-glass: `argocd --core` / kubectl, or flip this back to "true".
+    admin.enabled: "false"
+
     # API-token-only account for apps/mcp/argocd-mcp (role:readonly below).
     accounts.mcp: apiKey
 

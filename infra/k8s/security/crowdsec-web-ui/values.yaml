@@ -25,6 +25,11 @@ controllers:
           CONFIG_AUTH_OIDC_SCOPE: openid profile email groups
           CONFIG_AUTH_OIDC_ADMIN_GROUPS: "[admins]"
           CONFIG_AUTH_OIDC_UNMATCHED_ROLE: deny
+          # SSO-only: password login off (also locks the Settings toggle) and the
+          # login page redirects straight to Authelia (autoLogin needs password
+          # login disabled). LAPI watcher login above is unrelated.
+          CONFIG_AUTH_PASSWORD_LOGIN_ENABLED: "false"
+          CONFIG_AUTH_OIDC_AUTO_LOGIN: "true"
         envFrom:
           - secretRef:
               name: crowdsec-web-ui

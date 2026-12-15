@@ -11,6 +11,16 @@ spec:
   # node (affinity below) because the ChatGPT token PVC is RWO and no RWX
   # class exists; a node loss reschedules both once Ceph releases the volume.
   replicas: 2
+  # Startup (Prisma + model load) takes ~60s; the operator default liveness
+  # (10s delay x 3 fails) kills the pod mid-boot. The CRD has no startupProbe.
+  livenessProbe:
+    httpGet:
+      path: /health/liveliness
+      port: 4000
+    initialDelaySeconds: 90
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 3
   # Models come from LiteLLMModel CRs in ./models, rendered into config.yaml
   # (GitOps source of truth). Postgres still backs the UI, virtual keys, spend.
   applyMode: file

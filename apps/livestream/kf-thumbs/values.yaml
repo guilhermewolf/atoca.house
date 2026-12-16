@@ -1,0 +1,126 @@
+---
+# kf-thumbs: the YouTube thumbnail studio for Kitchen Frequencies.
+# Source: forge.atoca.house/guilherme/kf-thumbs (Kaneo AUTO-13).
+#
+# Finds front-camera moments in the DJ sets on the NAS, has the in-cluster Ollama
+# judge them, and draws them in the brand templates at 3840x2160. People pick,
+# edit and approve in the web UI; approved.jpg lands next to the rest on the NAS.
+# Nothing is uploaded to YouTube from here.
+#
+# No database: catalog, scores, thumbnails and the job log all live in
+# Thumbnails/ on the NAS, so the pod itself holds no state.
+
+controllers:
+  kf-thumbs:
+    annotations:
+      reloader.stakater.com/auto: "true"
+    # One replica, always. Jobs run on one in-process worker thread and write
+    # JSON files on the NAS; a second pod would run a second queue on the same files.
+    replicas: 1
+    strategy: Recreate
+    containers:
+      app:
+        image:
+          # Built by .forgejo/workflows/release.yaml on a v* tag, or by hand:
+          #   docker buildx build --platform linux/amd64 --push \
+          #     -t forge.atoca.house/guilherme/kf-thumbs:<version> .
+          repository: forge.atoca.house/guilherme/kf-thumbs
+          tag: 0.1.7@sha256:53cbc5e181b32c2c0d764e27874a04c81dd9972f2520f45f83889cfc3b993c28
+        env:
+          KF_RECORDING_ROOT: /mnt/kf/Recording
+          KF_DATA_ROOT: /mnt/kf/Thumbnails
+          KF_OLLAMA_URL: http://ollama.ollama.svc.cluster.local
+          KF_VISION_MODEL: gemma4:12b
+          # Set to an n8n webhook to be told when a thumbnail is approved
+          # (the future "approved -> YouTube thumbnails.set" flow).
+          # KF_APPROVE_WEBHOOK: http://n8n.n8n.svc.cluster.local/webhook/...
+        probes:
+          # /healthz only says the process is up. /api/health also calls Ollama,
+          # and Ollama being busy must not take the UI down.
+          liveness: &probe
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /healthz
+                port: &port 8080
+              periodSeconds: 30
+              timeoutSeconds: 5
+              failureThreshold: 3
+          readiness: *probe
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities: { drop: ["ALL"] }
+        resources:
+          requests:
+            cpu: 200m
+            memory: 384Mi
+          limits:
+            # A 4K render holds a few 3840x2160 RGBA layers (~33 MB each) plus the
+            # native frame; ffmpeg seeks into 20-30 GB sets. 2Gi is a guard.
+            memory: 2Gi
+
+defaultPodOptions:
+  automountServiceAccountToken: false
+  imagePullSecrets:
+    - name: forgejo-registry
+  # nobody:users, like everything else on the Unraid share (all_squash 99:100).
+  securityContext:
+    seccompProfile: { type: RuntimeDefault }
+    runAsNonRoot: true
+    runAsUser: 99
+    runAsGroup: 100
+    fsGroup: 100
+    fsGroupChangePolicy: OnRootMismatch
+
+service:
+  app:
+    controller: kf-thumbs
+    ports:
+      http:
+        port: *port
+
+route:
+  app:
+    enabled: true
+    kind: HTTPRoute
+    parentRefs:
+      - name: atoca-house-internal
+        namespace: kube-system
+    hostnames:
+      - thumbs.atoca.house
+    rules:
+      - backendRefs:
+          - name: kf-thumbs
+            port: *port
+        matches:
+          - path:
+              type: PathPrefix
+              value: /
+
+persistence:
+  # Read-only root filesystem: uvicorn and Pillow temp files land here.
+  tmp:
+    enabled: true
+    type: emptyDir
+    sizeLimit: 1Gi
+    globalMounts:
+      - path: /tmp
+  # The DJ sets. Read-only: kf-thumbs never changes a recording.
+  recordings:
+    enabled: true
+    type: nfs
+    server: nas.internal
+    path: /mnt/user/KitchenFrequencies.TV/Recording
+    globalMounts:
+      - path: /mnt/kf/Recording
+        readOnly: true
+  # Catalog, stills, scores, thumbnails, approved.jpg: the app's whole state.
+  thumbnails:
+    enabled: true
+    type: nfs
+    server: nas.internal
+    path: /mnt/user/KitchenFrequencies.TV/Thumbnails
+    globalMounts:
+      - path: /mnt/kf/Thumbnails

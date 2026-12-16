@@ -1,0 +1,11 @@
+---
+# The image lives in the private Forgejo registry: the `forgejo-registry` label
+# makes the ClusterExternalSecret project the pull Secret into this namespace.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: kf-thumbs
+  labels:
+    forgejo-registry: "true"
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/audit: restricted

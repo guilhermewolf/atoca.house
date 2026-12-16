@@ -42,6 +42,15 @@ controllers:
           # a wrong URL cannot fill the disk.
           KF_MAX_DOWNLOAD_BYTES: "536870912"
           KF_RENDER_TIMEOUT_SECONDS: "600"
+          # YouTube thumbnails (POST /thumbnail). The sets are read straight off
+          # the NAS over NFS (read-only); the five results per set are written
+          # to Thumbnails/recipe-NNN/ for a human to pick from. Frames are judged
+          # by a vision model on the in-cluster Ollama.
+          KF_RECORDING_ROOT: /mnt/kf/Recording
+          KF_THUMB_ROOT: /mnt/kf/Thumbnails
+          KF_THUMB_TIMEOUT_SECONDS: "1800"
+          KF_OLLAMA_URL: http://ollama.ollama.svc.cluster.local
+          KF_VISION_MODEL: gemma4:12b
           # Media is only ever fetched from OpusClip's signed CDN or our own
           # hosts. Anything else is refused before a socket is opened; combined
           # with the in-code SSRF screen this keeps a service that sits next to
@@ -142,6 +151,26 @@ persistence:
       kf-render:
         app:
           - path: /tmp
+  # Full DJ sets, 20-30 GB each. Read-only: kf-render never changes a recording.
+  recordings:
+    enabled: true
+    type: nfs
+    server: nas.internal
+    path: /mnt/user/KitchenFrequencies.TV/Recording
+    advancedMounts:
+      kf-render:
+        app:
+          - path: /mnt/kf/Recording
+            readOnly: true
+  thumbnails:
+    enabled: true
+    type: nfs
+    server: nas.internal
+    path: /mnt/user/KitchenFrequencies.TV/Thumbnails
+    advancedMounts:
+      kf-render:
+        app:
+          - path: /mnt/kf/Thumbnails
 
 # No `route:` block on purpose.
 #

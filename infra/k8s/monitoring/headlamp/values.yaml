@@ -36,7 +36,7 @@ pluginsManager:
   # renovate: datasource=docker depName=docker.io/library/node
   baseImage: docker.io/library/node:26-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e
   # renovate: datasource=npm depName=@headlamp-k8s/pluginctl
-  version: 0.1.1
+  version: 0.2.0
   resources:
     requests:
       cpu: 10m

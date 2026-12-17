@@ -33,6 +33,15 @@
     },
     {
       customType: "regex",
+      description: "Grafana CR spec.version as a full image ref (repo:tag@digest)",
+      managerFilePatterns: ["/(^|/)infra/k8s/monitoring/grafana/grafana\\.yaml$/"],
+      matchStrings: [
+        "version:\\s+(?<depName>[^:\\s]+):(?<currentValue>[^@\\s]+)@(?<currentDigest>sha256:[a-f0-9]{64})",
+      ],
+      datasourceTemplate: "docker",
+    },
+    {
+      customType: "regex",
       description: "Process OCI dependencies",
       managerFilePatterns: ["/\\.yaml(?:\\.j2)?$/"],
       matchStrings: ["oci://(?<depName>[^:]+):(?<currentValue>\\S+)"],

@@ -10,6 +10,8 @@ metadata:
     # victoria-logs chart dashboards select on this label (chart default)
     dashboards: grafana
 spec:
+  # >= 12.2 required by client.useKubeAuth (jwk_set_bearer_token_file)
+  version: docker.io/grafana/grafana:12.4.17@sha256:dd99fc996790aa7d70afa503d81df867f5be799277f5b63386a3e94b6f17181b
   config:
     analytics:
       check_for_updates: "false"
@@ -30,12 +32,27 @@ spec:
     plugins:
       plugin_admin_enabled: "false"
     # SSO-only via Authelia (client `grafana`): no login form, straight to
-    # Authelia. [auth.basic] stays on: the grafana-operator calls the API with
-    # the GF_SECURITY_ADMIN_* user; grafana-mcp uses a service-account token.
+    # Authelia. The grafana-operator authenticates with its own Kubernetes
+    # ServiceAccount JWT (client.useKubeAuth + auth.jwt), not the admin
+    # password; grafana-mcp uses a service-account token.
     # Break-glass if Authelia is down: set disable_login_form to "false", then
     # log in as the local admin at /login?disableAutoLogin.
     auth:
       disable_login_form: "true"
+    auth.jwt:
+      enabled: "true"
+      header_name: Authorization
+      # only tokens minted for the operator, not default pod SA tokens
+      expect_claims: '{"aud": ["operator.grafana.com"]}'
+      username_claim: sub
+      email_claim: sub
+      auto_sign_up: "true"
+      role_attribute_strict: "true"
+      role_attribute_path: "contains(sub, 'system:serviceaccount:grafana:grafana-grafana-operator') && 'GrafanaAdmin' || 'None'"
+      allow_assign_grafana_admin: "true"
+      jwk_set_url: https://${KUBERNETES_SERVICE_HOST}:${KUBERNETES_SERVICE_PORT_HTTPS}/openid/v1/jwks
+      jwk_set_bearer_token_file: /var/run/secrets/kubernetes.io/serviceaccount/token
+      tls_client_ca: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
     auth.generic_oauth:
       enabled: "true"
       name: Authelia
@@ -111,6 +128,7 @@ spec:
 
   client:
     preferIngress: false
+    useKubeAuth: true
 
   # landing page = dashboard-homelab-overview.yaml
   preferences:

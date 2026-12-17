@@ -199,6 +199,10 @@ data:
             redirect_uris: ["https://grafana.atoca.house/login/generic_oauth"]
             token_endpoint_auth_method: client_secret_post
             userinfo_signed_response_alg: none
+            # groups must be in the id_token: Grafana evaluates
+            # role_attribute_path there first and the `|| 'Viewer'` fallback
+            # stops it from ever reaching the userinfo groups
+            claims_policy: 'default'
 
           - client_id: vikunja
             client_name: Vikunja

@@ -11,7 +11,7 @@ metadata:
     dashboards: grafana
 spec:
   # >= 12.2 required by client.useKubeAuth (jwk_set_bearer_token_file)
-  version: docker.io/grafana/grafana:12.4.17@sha256:dd99fc996790aa7d70afa503d81df867f5be799277f5b63386a3e94b6f17181b
+  version: docker.io/grafana/grafana:13.4.0@sha256:0dcf4655bb133fe9f477dadc16c89b28d3da234b4598221ea693c391ac0d68b2
   config:
     analytics:
       check_for_updates: "false"

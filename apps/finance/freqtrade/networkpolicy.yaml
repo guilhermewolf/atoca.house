@@ -1,0 +1,81 @@
+---
+# yaml-language-server: $schema=https://kube-schemas.pages.dev/networking.k8s.io/networkpolicy_v1.json
+# Ingress: only the internal Envoy gateway (user traffic, behind OIDC) and Gatus.
+# No LAN ipBlock: the Service is ClusterIP only. Kubelet probes come from the host.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: freqtrade
+  namespace: freqtrade
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: freqtrade
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              gateway.envoyproxy.io/owning-gateway-name: atoca-house-internal
+      ports:
+        - port: 8080
+          protocol: TCP
+        - port: 8081
+          protocol: TCP
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: gatus
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: gatus
+      ports:
+        - port: 8080
+          protocol: TCP
+    # DNS replies via the kube-dns VIP; port-less on purpose (Cilium DSR conntrack
+    # caveat, see apps/media/vidya/networkpolicy.yaml).
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumnetworkpolicy_v2.json
+# Egress allow-list: DNS + Kraken over HTTPS, nothing else. A stolen/compromised bot
+# can't phone home or reach the LAN. First FQDN egress policy in this cluster:
+# verify on rollout (`hubble observe -n freqtrade --verdict DROPPED`).
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: freqtrade-egress
+  namespace: freqtrade
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: freqtrade
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+          rules:
+            dns:
+              - matchPattern: "*"
+    - toFQDNs:
+        - matchName: api.kraken.com
+        - matchName: ws.kraken.com
+        - matchName: ws-auth.kraken.com
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP

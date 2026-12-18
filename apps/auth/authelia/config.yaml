@@ -664,6 +664,22 @@ data:
             # Envoy Gateway's oauth2 filter sends credentials as HTTP Basic auth.
             token_endpoint_auth_method: client_secret_basic
 
+          - client_id: freqtrade
+            client_name: Freqtrade
+            client_secret: '{{ secret "/config/secret/FREQTRADE_OAUTH_CLIENT_SECRET" }}'
+            public: false
+            # Trading bot UI (can place orders): gateway-level OIDC in front of FreqUI's
+            # own login, see apps/finance/freqtrade/securitypolicy.yaml.
+            authorization_policy: admins
+            pre_configured_consent_duration: 1y
+            redirect_uris: ["https://freqtrade.atoca.house/oauth2/callback"]
+            scopes: ["openid", "profile", "email", "offline_access"]
+            response_types: ["code"]
+            grant_types: ["authorization_code", "refresh_token"]
+            userinfo_signed_response_alg: none
+            # Envoy Gateway's oauth2 filter sends credentials as HTTP Basic auth.
+            token_endpoint_auth_method: client_secret_basic
+
           - client_id: litellm
             client_name: LiteLLM
             client_secret: '{{ secret "/config/secret/LITELLM_OAUTH_CLIENT_SECRET" }}'

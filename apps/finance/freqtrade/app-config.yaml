@@ -1,0 +1,11 @@
+---
+# Application configuration for freqtrade (Kraken spot bot).
+# Strategy, bot config and report script live ONLY in the private image
+# forge.atoca.house/guilherme/freq-bot (source: forge.atoca.house/guilherme/freq).
+# This public repo holds deployment plumbing only.
+app:
+  name: freqtrade
+  namespace: freqtrade
+  chart: app-template
+  chartRepo: ghcr.io/bjw-s-labs/helm
+  chartVersion: 5.4.0

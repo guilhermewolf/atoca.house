@@ -1,0 +1,179 @@
+---
+controllers:
+  freqtrade:
+    annotations:
+      reloader.stakater.com/auto: "true"
+    replicas: 1
+    strategy: Recreate
+    containers:
+      app:
+        image: &image
+          repository: forge.atoca.house/guilherme/freq-bot
+          tag: 0.2.0@sha256:ee44f1dfca7a5041f2a56b59de23a5292b016063f11457e84783c68dc8e2f1cb
+        args:
+          - trade
+          - --config
+          - /freqtrade/config/config.json
+          - --strategy-path
+          - /freqtrade/strategies
+          - --strategy
+          - DailyMomentumBTC
+          - --db-url
+          - sqlite:////freqtrade/user_data/tradesv3.live.sqlite
+        env:
+          FREQTRADE__API_SERVER__ENABLED: "true"
+          FREQTRADE__API_SERVER__LISTEN_IP_ADDRESS: 0.0.0.0
+          FREQTRADE__API_SERVER__LISTEN_PORT: "8080"
+          TMPDIR: /tmp
+        envFrom:
+          - secretRef:
+              name: freqtrade
+        probes:
+          liveness: &probes
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /api/v1/ping
+                port: 8080
+              periodSeconds: 60
+              timeoutSeconds: 10
+              failureThreshold: 5
+          readiness: *probes
+          startup:
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /api/v1/ping
+                port: 8080
+              periodSeconds: 5
+              timeoutSeconds: 5
+              failureThreshold: 60
+        securityContext: &secctx
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities: { drop: ["ALL"] }
+        resources:
+          requests:
+            cpu: 50m
+            memory: 384Mi
+          limits:
+            memory: 1Gi
+
+      # Hourly HTML report (profit vs BTC hold, drawdown, trades) from the bot's REST API.
+      report:
+        image: *image
+        command: ["python", "/freqtrade/report.py"]
+        args:
+          [
+            "--api",
+            "http://localhost:8080",
+            "--out",
+            "/tmp/reports",
+            "--every",
+            "3600",
+            "--serve",
+            "8081",
+          ]
+        envFrom:
+          - secretRef:
+              name: freqtrade
+        securityContext: *secctx
+        resources:
+          requests:
+            cpu: 10m
+            memory: 64Mi
+          limits:
+            memory: 256Mi
+
+defaultPodOptions:
+  terminationGracePeriodSeconds: 60
+  dnsConfig:
+    options:
+      - name: ndots
+        value: "1"
+  automountServiceAccountToken: false
+  imagePullSecrets:
+    - name: forgejo-registry
+  securityContext:
+    seccompProfile: { type: RuntimeDefault }
+    runAsNonRoot: true
+    runAsUser: 1000
+    runAsGroup: 1000
+    fsGroup: 1000
+    fsGroupChangePolicy: OnRootMismatch
+
+service:
+  app:
+    controller: freqtrade
+    # Gatus probes in-cluster: the route is behind gateway OIDC.
+    annotations:
+      gatus.home-operations.com/enabled: "true"
+      gatus.home-operations.com/endpoint: |-
+        name: freqtrade-ping
+        group: internal
+        url: http://freqtrade.freqtrade.svc.cluster.local:8080/api/v1/ping
+        conditions: ["[STATUS] == 200"]
+    ports:
+      http:
+        port: 8080
+      report:
+        port: 8081
+
+route:
+  app:
+    enabled: true
+    kind: HTTPRoute
+    parentRefs:
+      - name: atoca-house-internal
+        namespace: kube-system
+    hostnames:
+      - freqtrade.atoca.house
+    rules:
+      # https://freqtrade.atoca.house/report/ -> report sidecar
+      - matches:
+          - path:
+              type: PathPrefix
+              value: /report
+        filters:
+          - type: URLRewrite
+            urlRewrite:
+              path:
+                type: ReplacePrefixMatch
+                replacePrefixMatch: /
+        backendRefs:
+          - name: freqtrade
+            port: 8081
+      # everything else -> FreqUI / REST API
+      - matches:
+          - path:
+              type: PathPrefix
+              value: /
+        backendRefs:
+          - name: freqtrade
+            port: 8080
+
+persistence:
+  data:
+    enabled: true
+    type: persistentVolumeClaim
+    storageClass: ceph-block
+    accessMode: ReadWriteOnce
+    size: 2Gi
+    suffix: data
+    # Restore gate - see restore.yaml.
+    dataSourceRef:
+      apiGroup: volsync.backube
+      kind: ReplicationDestination
+      name: freqtrade-restore
+    advancedMounts:
+      freqtrade:
+        app:
+          - path: /freqtrade/user_data
+
+  tmp:
+    enabled: true
+    type: emptyDir
+    medium: Memory
+    sizeLimit: 64Mi

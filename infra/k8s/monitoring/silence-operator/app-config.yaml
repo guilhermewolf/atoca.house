@@ -5,5 +5,5 @@ app:
   namespace: silence-operator
   chart: silence-operator
   chartRepo: gsoci.azurecr.io/charts/giantswarm
-  chartVersion: 0.22.0
+  chartVersion: 0.23.0
   useVaultPlugin: false

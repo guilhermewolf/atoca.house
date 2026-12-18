@@ -15,7 +15,7 @@ controllers:
         image: &backendImage
           # renovate: datasource=docker depName=docker.io/zimengxiong/excalidash-backend
           repository: docker.io/zimengxiong/excalidash-backend
-          tag: 0.7.0@sha256:f0160bc2b28d24e8ec4ab8d07eeaea357e4c524e983b1fbf6f712503ca5fe17f
+          tag: 0.7.1@sha256:8580a92080613ba7c00783a384d6dc60b545fe95e887c90a142e8bcba2321086
         command:
           - /bin/sh
           - -c

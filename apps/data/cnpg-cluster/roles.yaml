@@ -1135,3 +1135,57 @@ spec:
     name: postgres
   name: kaneo
   owner: kaneo
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: pguser-streamystats
+spec:
+  refreshPolicy: CreatedOnce
+  target:
+    name: pguser-streamystats
+    template:
+      type: kubernetes.io/basic-auth
+      metadata:
+        labels:
+          cnpg.io/reload: "true"
+      data:
+        username: streamystats
+        password: "{{ .password }}"
+  dataFrom:
+    - sourceRef:
+        generatorRef:
+          apiVersion: generators.external-secrets.io/v1alpha1
+          kind: Password
+          name: role-password
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: DatabaseRole
+metadata:
+  name: streamystats
+spec:
+  cluster:
+    name: postgres
+  name: streamystats
+  ensure: present
+  login: true
+  passwordSecret:
+    name: pguser-streamystats
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: streamystats
+spec:
+  cluster:
+    name: postgres
+  name: streamystats
+  owner: streamystats
+  # `vector` is not a trusted extension, so the app role cannot create it.
+  extensions:
+    - name: vector
+      ensure: present
+    - name: pg_trgm
+      ensure: present
+    - name: uuid-ossp
+      ensure: present

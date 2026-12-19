@@ -1,0 +1,8 @@
+---
+# Application configuration for Cleanrr
+app:
+  name: cleanrr
+  namespace: cleanrr
+  chart: app-template
+  chartRepo: ghcr.io/bjw-s-labs/helm
+  chartVersion: 5.4.0

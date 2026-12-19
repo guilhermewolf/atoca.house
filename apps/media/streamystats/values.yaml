@@ -1,0 +1,145 @@
+---
+# Jellyfin statistics, replacing Jellystat v1 (archived upstream).
+controllers:
+  streamystats:
+    annotations:
+      reloader.stakater.com/auto: "true"
+    # The job server polls Jellyfin and runs the DB migrations: never two at once.
+    strategy: Recreate
+    containers:
+      app:
+        image:
+          repository: ghcr.io/fredrikburmester/streamystats-nextjs
+          tag: v2.23.0@sha256:2967d8908c39db2e3cf2442a414a556f57c53a7d588aead721daf2b20f2a8f3a
+        env:
+          HOSTNAME: 0.0.0.0
+          PORT: &port 3000
+          JOB_SERVER_URL: http://localhost:3005
+          NODE_EXTRA_CA_CERTS: &ca /etc/ssl/postgres/ca.crt
+        envFrom: &envFrom
+          - secretRef:
+              name: streamystats-secret
+          - secretRef:
+              name: streamystats-db-secret
+        probes:
+          liveness: &probe
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /api/health
+                port: *port
+              periodSeconds: 30
+              timeoutSeconds: 5
+              failureThreshold: 5
+          readiness: *probe
+          startup:
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /api/health
+                port: *port
+              failureThreshold: 30
+              periodSeconds: 10
+        securityContext: &securityContext
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities: { drop: ["ALL"] }
+        resources:
+          requests:
+            cpu: 10m
+            memory: 256Mi
+          limits:
+            memory: 1Gi
+      jobs:
+        image:
+          repository: ghcr.io/fredrikburmester/streamystats-job-server
+          tag: v2.23.0@sha256:b177d7ab7b2c5fba5232fed94011b3b02c9e18434243cff35f224d468ef579bc
+        env:
+          HOST: 0.0.0.0
+          PORT: &jobsPort 3005
+          NEXTJS_URL: http://localhost:3000
+          NODE_EXTRA_CA_CERTS: *ca
+        envFrom: *envFrom
+        probes:
+          liveness: &jobsProbe
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /health
+                port: *jobsPort
+              periodSeconds: 30
+              timeoutSeconds: 5
+              failureThreshold: 5
+          readiness: *jobsProbe
+          startup:
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /health
+                port: *jobsPort
+              failureThreshold: 30
+              periodSeconds: 10
+        securityContext: *securityContext
+        resources:
+          requests:
+            cpu: 10m
+            memory: 256Mi
+          limits:
+            memory: 1Gi
+
+defaultPodOptions:
+  securityContext:
+    seccompProfile: { type: RuntimeDefault }
+    runAsNonRoot: true
+    runAsUser: 1000
+    runAsGroup: 1000
+    fsGroup: 1000
+    fsGroupChangePolicy: OnRootMismatch
+
+persistence:
+  postgres-ca:
+    type: configMap
+    name: postgres-ca
+    globalMounts:
+      - path: *ca
+        subPath: ca.crt
+        readOnly: true
+  tmp:
+    type: emptyDir
+    globalMounts:
+      - path: /tmp
+        subPath: tmp
+    advancedMounts:
+      streamystats:
+        app:
+          - path: /app/apps/nextjs-app/.next/cache
+            subPath: next-cache
+
+service:
+  app:
+    controller: streamystats
+    ports:
+      http:
+        port: *port
+
+route:
+  streamystats:
+    enabled: true
+    kind: HTTPRoute
+    parentRefs:
+      - name: atoca-house-internal
+        namespace: kube-system
+    hostnames:
+      - streamystats.atoca.house
+    rules:
+      - backendRefs:
+          - name: streamystats
+            port: *port
+        matches:
+          - path:
+              type: PathPrefix
+              value: /

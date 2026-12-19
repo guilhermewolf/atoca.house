@@ -1,0 +1,14 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cert-manager.io/certificate_v1.json
+# Let's Encrypt is reported working for this vacuum (QRevo Pro a101, 02.15.26).
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: roborock-tls
+spec:
+  secretName: roborock-tls
+  issuerRef:
+    name: cloudflare-prod
+    kind: ClusterIssuer
+  dnsNames:
+    - api-rr.atoca.house

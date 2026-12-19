@@ -1,0 +1,8 @@
+---
+# Application configuration for Roborock local server
+app:
+  name: roborock
+  namespace: roborock
+  chart: app-template
+  chartRepo: ghcr.io/bjw-s-labs/helm
+  chartVersion: 5.4.0

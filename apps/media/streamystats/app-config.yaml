@@ -1,0 +1,8 @@
+---
+# Application configuration for Streamystats
+app:
+  name: streamystats
+  namespace: streamystats
+  chart: app-template
+  chartRepo: ghcr.io/bjw-s-labs/helm
+  chartVersion: 5.4.0

@@ -1,0 +1,128 @@
+---
+# Light Conductor: listens to the OBS sound over Sendspin, works out the beat, the
+# build-ups and the drops, and picks the LedFx look for the whole house.
+# Source: github.com/guilhermewolf/light-conductor
+#
+# LedFx (apps/home-automation/ledfx) hears the same Sendspin stream and draws the
+# effects. This app only chooses them, through the LedFx API.
+
+controllers:
+  light-conductor:
+    annotations:
+      reloader.stakater.com/auto: "true"
+    # One replica, always: two conductors would fight over the same lights.
+    replicas: 1
+    strategy: Recreate
+    containers:
+      app:
+        image:
+          # Built by hand: the ML model is git-ignored, so only a checkout that has
+          # models/student.onnx can build it.
+          #   docker buildx build --platform linux/amd64 --push \
+          #     -t forge.atoca.house/guilherme/light-conductor:<version> .
+          repository: forge.atoca.house/guilherme/light-conductor
+          tag: 4.0.0-dev.1@sha256:da170fdd2a657c824c4dd98da8aaa1601d5bbf5b74df95960f3a488b1b188bab
+        env:
+          LC_RIG_FILE: /config/rig.yaml
+          LC_AUDIO_SOURCE: sendspin
+          # OBS on the streaming Mac, same server LedFx uses (SENDSPIN: obs).
+          LC_SENDSPIN_URL: ws://192.168.10.111:8927/sendspin
+          # Takes the lights on the first sound and gives them back after a minute
+          # of silence, so the house lighting is normal when there is no stream.
+          LC_STANDBY_AFTER_S: "60"
+          HOME: /tmp
+        envFrom:
+          - secretRef:
+              name: light-conductor-secret
+        probes:
+          # Only says the process is up. LedFx or OBS being off is normal here.
+          liveness: &probe
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /api/health
+                port: &port 5050
+              periodSeconds: 30
+              timeoutSeconds: 5
+              failureThreshold: 3
+          readiness: *probe
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities: { drop: ["ALL"] }
+        resources:
+          requests:
+            cpu: 250m
+            memory: 256Mi
+          limits:
+            memory: 1Gi
+
+defaultPodOptions:
+  automountServiceAccountToken: false
+  imagePullSecrets:
+    - name: forgejo-registry
+  securityContext:
+    seccompProfile: { type: RuntimeDefault }
+    runAsNonRoot: true
+    runAsUser: 1000
+    runAsGroup: 1000
+    fsGroup: 1000
+    fsGroupChangePolicy: OnRootMismatch
+
+service:
+  app:
+    controller: light-conductor
+    ports:
+      http:
+        port: *port
+
+route:
+  app:
+    enabled: true
+    kind: HTTPRoute
+    parentRefs:
+      - name: atoca-house-internal
+        namespace: kube-system
+    hostnames:
+      - light-conductor.atoca.house
+    rules:
+      - backendRefs:
+          - name: light-conductor
+            port: *port
+        matches:
+          - path:
+              type: PathPrefix
+              value: /
+
+configMaps:
+  rig:
+    data:
+      # Device ids and LED counts as in LedFx. When a count changes there, change it here.
+      rig.yaml: |
+        ledfx_url: http://ledfx.ledfx.svc.cluster.local:8888
+        # One look for the whole house at a time.
+        unison: true
+        bars:
+          - {id: balcony, device: door-vertical, pixels: 23}
+          - {id: tv-strip, device: tv-vertical, pixels: 23}
+          - {id: tv-bar, device: tv-bar, pixels: 28}
+          - {id: kitchen-top, device: kitchen-shelves, pixels: 54, start: 106}
+          - {id: kitchen-lower, device: kitchen-shelves, pixels: 106}
+        extra:
+          - {id: living-room-ring, device: living-room-lamp-ring, pixels: 10}
+          - {id: kitchen-ring, device: kitchen-lamp-ring, pixels: 10}
+
+persistence:
+  rig:
+    enabled: true
+    type: configMap
+    identifier: rig
+    globalMounts:
+      - path: /config
+        readOnly: true
+  tmp:
+    enabled: true
+    type: emptyDir
+    globalMounts:
+      - path: /tmp

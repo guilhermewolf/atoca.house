@@ -1,0 +1,8 @@
+---
+# Application configuration for Light Conductor
+app:
+  name: light-conductor
+  namespace: light-conductor
+  chart: app-template
+  chartRepo: ghcr.io/bjw-s-labs/helm
+  chartVersion: 5.4.0

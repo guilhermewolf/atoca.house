@@ -428,58 +428,6 @@ spec:
 apiVersion: external-secrets.io/v1
 kind: ExternalSecret
 metadata:
-  name: pguser-jellystat
-spec:
-  refreshPolicy: CreatedOnce
-  target:
-    name: pguser-jellystat
-    template:
-      type: kubernetes.io/basic-auth
-      metadata:
-        labels:
-          cnpg.io/reload: "true"
-      data:
-        username: jellystat
-        password: "{{ .password }}"
-  dataFrom:
-    - sourceRef:
-        generatorRef:
-          apiVersion: generators.external-secrets.io/v1alpha1
-          kind: Password
-          name: role-password
----
-apiVersion: postgresql.cnpg.io/v1
-kind: DatabaseRole
-metadata:
-  name: jellystat
-  annotations:
-    # Not declarable in CNPG; set by hand 2026-12-08 (Crunchy had it, import dropped it):
-    #   ALTER ROLE jellystat SET search_path = public, "$user";
-    # Lives in the DB and its physical backups. Re-run after any logical rebuild.
-    atoca.house/role-setting: 'search_path = public, "$user"'
-spec:
-  cluster:
-    name: postgres
-  name: jellystat
-  ensure: present
-  login: true
-  createdb: true # had CREATEDB on Crunchy; jellystat checks/creates its DB on start
-  passwordSecret:
-    name: pguser-jellystat
----
-apiVersion: postgresql.cnpg.io/v1
-kind: Database
-metadata:
-  name: jellystat
-spec:
-  cluster:
-    name: postgres
-  name: jellystat
-  owner: jellystat
----
-apiVersion: external-secrets.io/v1
-kind: ExternalSecret
-metadata:
   name: pguser-atuin
 spec:
   refreshPolicy: CreatedOnce

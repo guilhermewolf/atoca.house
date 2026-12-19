@@ -25,7 +25,7 @@ controllers:
           #   docker buildx build --platform linux/amd64 --push \
           #     -t forge.atoca.house/guilherme/kf-thumbs:<version> .
           repository: forge.atoca.house/guilherme/kf-thumbs
-          tag: 0.1.7@sha256:53cbc5e181b32c2c0d764e27874a04c81dd9972f2520f45f83889cfc3b993c28
+          tag: 0.2.1@sha256:89cf14d289493566bd823c8a6724e9be5d59dc69ef4cae12678486223a97172b
         env:
           KF_RECORDING_ROOT: /mnt/kf/Recording
           KF_DATA_ROOT: /mnt/kf/Thumbnails

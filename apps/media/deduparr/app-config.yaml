@@ -1,9 +1,0 @@
----
-# Application configuration for Deduparr
-app:
-  name: deduparr
-  namespace: deduparr
-  chart: app-template
-  chartRepo: ghcr.io/bjw-s-labs/helm
-  chartVersion: 5.4.0
-  volsyncPrivileged: true

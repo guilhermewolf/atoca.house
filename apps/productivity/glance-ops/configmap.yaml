@@ -284,8 +284,8 @@ data:
                   - title: Jellyfin
                     url: https://jellyfin.atoca.house
                     icon: sh:jellyfin-light
-                  - title: Jellystat
-                    url: https://jellystat.atoca.house
+                  - title: Streamystats
+                    url: https://streamystats.atoca.house
                     icon: mdi:chart-donut
                   - title: Seerr
                     url: https://seerr.atoca.house
@@ -334,8 +334,8 @@ data:
                       - title: Prowlarr
                         url: https://prowlarr.atoca.house
                         icon: sh:prowlarr-light
-                      - title: Jellystat
-                        url: https://jellystat.atoca.house
+                      - title: Streamystats
+                        url: https://streamystats.atoca.house
                         icon: mdi:chart-donut
 
               - $include: w-seerr-stats.yml
@@ -498,8 +498,8 @@ data:
         it-tools-url: https://it-tools.atoca.house
         jellyfin-app: sh:jellyfin-light
         jellyfin-app-url: https://jellyfin.atoca.house
-        jellystat: mdi:chart-donut
-        jellystat-url: https://jellystat.atoca.house
+        streamystats: mdi:chart-donut
+        streamystats-url: https://streamystats.atoca.house
         karakeep: sh:karakeep-light
         karakeep-url: https://karakeep.atoca.house
         kube-prometheus-stack-moni-alertmanager: mdi:bell-alert

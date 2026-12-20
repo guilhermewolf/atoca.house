@@ -1,34 +1,19 @@
 ---
-# Light Conductor: listens to the OBS sound over Sendspin, works out the beat, the
-# build-ups and the drops, and picks the LedFx look for the whole house.
-# Source: github.com/guilhermewolf/light-conductor
-#
-# LedFx (apps/home-automation/ledfx) hears the same Sendspin stream and draws the
-# effects. This app only chooses them, through the LedFx API.
-
 controllers:
   light-conductor:
     annotations:
       reloader.stakater.com/auto: "true"
-    # One replica, always: two conductors would fight over the same lights.
     replicas: 1
     strategy: Recreate
     containers:
       app:
         image:
-          # Built by hand: the ML model is git-ignored, so only a checkout that has
-          # models/student.onnx can build it.
-          #   docker buildx build --platform linux/amd64 --push \
-          #     -t forge.atoca.house/guilherme/light-conductor:<version> .
           repository: forge.atoca.house/guilherme/light-conductor
-          tag: 4.0.0-dev.1@sha256:da170fdd2a657c824c4dd98da8aaa1601d5bbf5b74df95960f3a488b1b188bab
+          tag: 4.0.0-dev.2@sha256:89012b586b367e9aa119125a0ec10e3036c6673f1610d9a3f868db1d0efa2cb4
         env:
           LC_RIG_FILE: /config/rig.yaml
+          LC_DATA_DIR: /data
           LC_AUDIO_SOURCE: sendspin
-          # OBS on the streaming Mac, same server LedFx uses (SENDSPIN: obs).
-          LC_SENDSPIN_URL: ws://192.168.10.111:8927/sendspin
-          # Takes the lights on the first sound and gives them back after a minute
-          # of silence, so the house lighting is normal when there is no stream.
           LC_STANDBY_AFTER_S: "60"
           HOME: /tmp
         envFrom:
@@ -121,6 +106,14 @@ persistence:
     globalMounts:
       - path: /config
         readOnly: true
+  data:
+    enabled: true
+    type: persistentVolumeClaim
+    storageClass: ceph-block
+    accessMode: ReadWriteOnce
+    size: 1Gi
+    globalMounts:
+      - path: /data
   tmp:
     enabled: true
     type: emptyDir

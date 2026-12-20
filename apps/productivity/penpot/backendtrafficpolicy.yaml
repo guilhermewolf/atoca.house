@@ -1,0 +1,17 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/gateway.envoyproxy.io/backendtrafficpolicy_v1alpha1.json
+# Collaboration WebSockets, MCP streams and large .penpot imports/exports outlive
+# the Envoy default route timeout — disable it for this route.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
+metadata:
+  name: penpot
+  namespace: penpot
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: penpot
+  timeout:
+    http:
+      requestTimeout: 0s

@@ -41,6 +41,16 @@
       minimumGroupSize: 5,
     },
     {
+      description: "Penpot Group",
+      groupName: "penpot",
+      matchDatasources: ["docker"],
+      matchPackageNames: ["/penpotapp/"],
+      group: {
+        commitMessageTopic: "{{{groupName}}} group",
+      },
+      minimumGroupSize: 4,
+    },
+    {
       description: "Rook-Ceph Group",
       groupName: "rook-ceph",
       matchDatasources: ["docker", "helm"],

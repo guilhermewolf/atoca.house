@@ -145,6 +145,9 @@ data:
                       - title: Notes & Docs
                         url: https://outline.atoca.house
                         icon: sh:outline-light
+                      - title: Design
+                        url: https://penpot.atoca.house
+                        icon: sh:penpot-light
                       - title: Handy tools
                         url: https://omni-tools.atoca.house
                         icon: mdi:tools
@@ -284,6 +287,9 @@ data:
                       - title: Notes & Docs
                         url: https://outline.atoca.house
                         icon: sh:outline-light
+                      - title: Design
+                        url: https://penpot.atoca.house
+                        icon: sh:penpot-light
                       - title: Handy tools
                         url: https://omni-tools.atoca.house
                         icon: mdi:tools
@@ -387,6 +393,8 @@ data:
         open-webui-url: https://chat.atoca.house
         outline: sh:outline-light
         outline-url: https://outline.atoca.house
+        penpot: sh:penpot-light
+        penpot-url: https://penpot.atoca.house
         searxng: sh:searxng-light
         searxng-url: https://search.atoca.house
         seerr: sh:seerr-light

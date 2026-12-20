@@ -1,0 +1,18 @@
+---
+# Standalone because app-template cannot set fallbackScrapeProtocol. Penpot sends
+# /metrics without a Content-Type, which Prometheus 3 rejects without a fallback.
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: penpot
+  namespace: penpot
+spec:
+  fallbackScrapeProtocol: PrometheusText0.0.4
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: penpot
+      app.kubernetes.io/instance: penpot
+  endpoints:
+    - port: metrics
+      path: /metrics
+      interval: 60s

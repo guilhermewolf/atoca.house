@@ -231,15 +231,6 @@ service:
       metrics:
         port: *backendPort
 
-serviceMonitor:
-  app:
-    service:
-      identifier: app
-    endpoints:
-      - port: metrics
-        path: /metrics
-        interval: 60s
-
 route:
   app:
     enabled: true

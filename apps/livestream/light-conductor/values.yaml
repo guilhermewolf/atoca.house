@@ -9,7 +9,7 @@ controllers:
       app:
         image:
           repository: forge.atoca.house/guilherme/light-conductor
-          tag: 4.0.0-dev.2@sha256:89012b586b367e9aa119125a0ec10e3036c6673f1610d9a3f868db1d0efa2cb4
+          tag: 4.0.0-dev.3@sha256:3b8c5d58e72c2d274852315a16dd5e13789d77233027b366834ae832bf794bf1
         env:
           LC_RIG_FILE: /config/rig.yaml
           LC_DATA_DIR: /data

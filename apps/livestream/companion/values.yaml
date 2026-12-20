@@ -8,7 +8,7 @@ controllers:
         image:
           # renovate: datasource=docker depName=ghcr.io/bitfocus/companion/companion
           repository: ghcr.io/bitfocus/companion/companion
-          tag: v5.1.4@sha256:ce3de678a3ad21b4d42d64fd02b38555400b3cdc779a6b568393a77baa297557
+          tag: v5.1.5@sha256:849a867322967ff061e97f08e22b56e883525f47e16caeb644e9d0031a91771f
         probes:
           liveness: &probes
             enabled: true

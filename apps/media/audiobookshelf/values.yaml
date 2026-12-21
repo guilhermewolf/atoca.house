@@ -5,7 +5,7 @@ controllers:
       reloader.stakater.com/auto: "true"
     containers:
       app:
-        image:
+        image: &image
           repository: ghcr.io/advplyr/audiobookshelf
           tag: 3.0.0@sha256:fa87af8f53744247b52ccefbfa7a99e825eb561acad2012e41fe562387db97ef
         env:
@@ -32,10 +32,17 @@ controllers:
             memory: 64Mi
           limits:
             memory: 1500Mi
-        securityContext:
+        securityContext: &securityContext
           allowPrivilegeEscalation: false
           capabilities: { drop: ["ALL"] }
           readOnlyRootFilesystem: true
+    initContainers:
+      # v3 rewrites its Next.js build at startup (base path), so .next must be writable.
+      # Copy it into an emptyDir to keep readOnlyRootFilesystem.
+      copy-client:
+        image: *image
+        command: ["sh", "-c", "cp -R /app/client-react/.next/. /next/"]
+        securityContext: *securityContext
 defaultPodOptions:
   securityContext:
     seccompProfile: { type: RuntimeDefault }
@@ -93,6 +100,14 @@ persistence:
     globalMounts:
       - path: /data
         readOnly: true
+  next:
+    type: emptyDir
+    advancedMounts:
+      audiobookshelf:
+        copy-client:
+          - path: /next
+        app:
+          - path: /app/client-react/.next
   tmpfs:
     type: emptyDir
     globalMounts:

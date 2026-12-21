@@ -59,6 +59,35 @@ spec:
   upstreamInject:
     providerName: kaneo
 ---
+# Penpot: per-user, same pattern as Kaneo. The caller's own Penpot MCP token
+# (from the `penpot` upstream in virtualmcpserver.yaml) is injected. Tools run
+# through the user's open Penpot tab, so a file must be open in the browser.
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/toolhive.stacklok.dev/mcpserverentry_v1beta1.json
+apiVersion: toolhive.stacklok.dev/v1beta1
+kind: MCPServerEntry
+metadata:
+  name: penpot-mcp
+spec:
+  groupRef:
+    name: mcp-tools
+  # Public hostname: Penpot's frontend nginx proxies /mcp/ to the MCP sidecar;
+  # resolves to the internal gateway via split DNS.
+  remoteUrl: https://penpot.atoca.house/mcp/stream
+  transport: streamable-http
+  allowPrivateEndpoint: true
+  externalAuthConfigRef:
+    name: penpot-user-token
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/toolhive.stacklok.dev/mcpexternalauthconfig_v1beta1.json
+apiVersion: toolhive.stacklok.dev/v1beta1
+kind: MCPExternalAuthConfig
+metadata:
+  name: penpot-user-token
+spec:
+  type: upstreamInject
+  upstreamInject:
+    providerName: penpot
+---
 # n8n: instance-level MCP has no per-user auth, so it uses one service token
 # (every caller acts as its owner). Admin-only via Cedar.
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/toolhive.stacklok.dev/mcpserverentry_v1beta1.json

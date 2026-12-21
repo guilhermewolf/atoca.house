@@ -128,6 +128,29 @@ spec:
             discoveryUrl: https://kaneo.atoca.house/.well-known/oauth-authorization-server/api
             clientName: atoca MCP gateway
           redirectUri: https://mcp.atoca.house/oauth/callback
+      # Fourth login step: the user approves this gateway in Penpot so Penpot
+      # calls run as them (see mcpserverentries.yaml). Public PKCE client, no
+      # refresh tokens (re-approve when the token expires). No DCR: ToolHive
+      # registers with grant_types [authorization_code, refresh_token] and
+      # Penpot rejects refresh_token (invalid_client_metadata). Penpot client
+      # IDs are stateless (the registration metadata is encoded in the ID), so
+      # this one was registered once by hand and never expires. Not a secret.
+      # Re-register only if the redirect URI changes:
+      #   curl -X POST https://penpot.atoca.house/api/mcp/oauth/register \
+      #     -H 'content-type: application/json' -d '{"redirect_uris":
+      #     ["https://mcp.atoca.house/oauth/callback"],"token_endpoint_auth_method":
+      #     "none","grant_types":["authorization_code"],"client_name":"atoca MCP gateway"}'
+      - name: penpot
+        type: oauth2
+        oauth2Config:
+          authorizationEndpoint: https://penpot.atoca.house/api/mcp/oauth/authorize
+          tokenEndpoint: https://penpot.atoca.house/api/mcp/oauth/token
+          issuer: https://penpot.atoca.house/api/mcp/oauth
+          allowPrivateIPs: true
+          clientId: penpot-mcp-v1.eyJyZWRpcmVjdF91cmlzIjpbImh0dHBzOi8vbWNwLmF0b2NhLmhvdXNlL29hdXRoL2NhbGxiYWNrIl0sInRva2VuX2VuZHBvaW50X2F1dGhfbWV0aG9kIjoibm9uZSIsImNsaWVudF9uYW1lIjoiYXRvY2EgTUNQIGdhdGV3YXkiLCJub25jZSI6Ikp3VS1zRE0yWGxjYzBTMmVvRmNJdGlJdms4ZzZmQTR2TkladnctTXFGRUkifQ
+          tokenEndpointAuthMethod: none
+          redirectUri: https://mcp.atoca.house/oauth/callback
+          scopes: ["mcp"]
     # Cedar keeps reading groups from Authelia, not Outline.
     primaryUpstreamProvider: authelia
   # Only people who can use a backend's tools walk its login step
@@ -140,6 +163,8 @@ spec:
       # Same audience as Authelia's household_friends policy on Kaneo itself.
       - groups: ["admins", "household", "friends"]
         upstreamProviders: ["kaneo"]
+      - groups: ["admins", "household"]
+        upstreamProviders: ["penpot"]
   incomingAuth:
     type: oidc
     oidcConfigRef:
@@ -159,6 +184,8 @@ spec:
           - 'permit(principal in THVGroup::"admins", action, resource);'
           - >-
             permit(principal in THVGroup::"household", action == Action::"call_tool", resource in Backend::"outline-mcp");
+          - >-
+            permit(principal in THVGroup::"household", action == Action::"call_tool", resource in Backend::"penpot-mcp");
           - >-
             permit(principal, action == Action::"call_tool", resource in Backend::"kaneo-mcp")
             when { principal in THVGroup::"household" || principal in THVGroup::"friends" };

@@ -110,14 +110,15 @@ spec:
             items:
               - key: ca.crt
                 path: postgres-ca.crt
-      topologySpreadConstraints:
-        - maxSkew: 1
-          topologyKey: kubernetes.io/hostname
-          whenUnsatisfiable: ScheduleAnyway
-          labelSelector:
-            matchLabels:
-              app.kubernetes.io/name: pocket-id
-              app.kubernetes.io/instance: pocket-id
+      # Hard rule: two replicas never share a node. A rollout needs a third free node.
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - topologyKey: kubernetes.io/hostname
+              labelSelector:
+                matchLabels:
+                  app.kubernetes.io/name: pocket-id
+                  app.kubernetes.io/instance: pocket-id
 ---
 apiVersion: monitoring.coreos.com/v1
 kind: ServiceMonitor

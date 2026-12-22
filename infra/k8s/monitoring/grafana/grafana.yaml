@@ -18,6 +18,9 @@ spec:
       check_for_plugin_updates: "false"
       feedback_links_enabled: "false"
       reporting_enabled: "false"
+    # SQLite WAL: readers no longer block on a writer (SQLITE_BUSY -> HTTP 500s)
+    database:
+      wal: "true"
     log:
       mode: "console"
     metrics:

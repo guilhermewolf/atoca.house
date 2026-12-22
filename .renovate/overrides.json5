@@ -20,6 +20,12 @@
       allowedVersions: "<21",
     },
     {
+      description: "Skip grafana-operator 5.26.0 — flips the plugin env var and restarts Grafana in a loop (grafana/grafana-operator#3058)",
+      matchDatasources: ["docker"],
+      matchPackageNames: ["ghcr.io/grafana/helm-charts/grafana-operator"],
+      allowedVersions: "!/^5\\.26\\.0$/",
+    },
+    {
       description: "Pin Jellyfin to 12.x — majors need plugin ABI checks; 12.0 migration disables legacy authorization (breaks Infuse unless re-enabled)",
       matchDatasources: ["docker"],
       matchPackageNames: ["ghcr.io/jellyfin/jellyfin"],

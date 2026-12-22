@@ -17,6 +17,12 @@ spec:
     storageClass: ceph-block
     size: 20Gi
 
+  # Hard rule: two instances never share a node, so one node down costs one instance.
+  affinity:
+    enablePodAntiAffinity: true
+    topologyKey: kubernetes.io/hostname
+    podAntiAffinityType: required
+
   # Same as Crunchy's Patroni synchronous_mode: every commit waits for 1 replica.
   postgresql:
     synchronous:

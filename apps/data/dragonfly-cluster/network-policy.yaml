@@ -15,7 +15,7 @@ spec:
     - Ingress
   ingress:
     # Data port (6379) reachable cluster-wide for cross-namespace clients
-    # (vikunja, authelia, litellm, outline, twenty, etc.). The operator-managed
+    # (authelia, litellm, outline, twenty, etc.). The operator-managed
     # `dragonfly` NetworkPolicy only permits same-namespace pods on 6379.
     # Ports-only rule (no `from`) keeps it loose — see Cilium SYN-ACK quirk.
     - ports:

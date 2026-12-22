@@ -190,8 +190,8 @@ data:
                     color: 300 60 60
                     links:
                       - title: Tasks
-                        url: https://vikunja.atoca.house
-                        icon: sh:vikunja-light
+                        url: https://kaneo.atoca.house
+                        icon: sh:kaneo-light
                       - title: Saved Links
                         url: https://karakeep.atoca.house
                         icon: sh:karakeep-light
@@ -562,8 +562,8 @@ data:
         unifi-toolkit-url: https://ui-toolkit.atoca.house
         victoria-logs-server: sh:victoriametrics-light
         victoria-logs-server-url: https://victoria-logs.atoca.house
-        vikunja: sh:vikunja-light
-        vikunja-url: https://vikunja.atoca.house
+        kaneo: sh:kaneo-light
+        kaneo-url: https://kaneo.atoca.house
         actual: sh:actual-budget-light
         actual-url: https://actual.atoca.house
         ai-memory: mdi:brain

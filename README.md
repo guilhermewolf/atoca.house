@@ -96,7 +96,7 @@ This Git repository contains the following directories.
   └─📁 mcp                # MCP servers + MCP gateway
   └─📁 media              # Jellyfin, Sonarr, Radarr, Prowlarr, qBittorrent, etc.
   └─📁 monitoring         # Seerr, Web-Check, UniFi Toolkit
-  └─📁 productivity       # n8n, Outline, Nextcloud, Forgejo, Vikunja, Mealie, etc.
+  └─📁 productivity       # n8n, Outline, Nextcloud, Forgejo, Kaneo, Mealie, etc.
 📁 argocd                 # ArgoCD root app and projects
 📁 bootstrap              # Initial cluster bootstrap with Helmfile + Just
 📁 docker

@@ -83,8 +83,7 @@ controllers:
             {"type":"mcp","url":"http://mcp-kubesearch-mcp-proxy.mcp.svc.cluster.local:8080/mcp","auth_type":"none","key":"","config":{"enable":true},"info":{"id":"kubesearch","name":"Kubesearch","description":"Community homelab HelmReleases"}},
             {"type":"mcp","url":"http://mcp-context7-mcp-proxy.mcp.svc.cluster.local:8080/mcp","auth_type":"none","key":"","config":{"enable":true,"access_grants":[{"principal_type":"user","principal_id":"*","permission":"read"}]},"info":{"id":"context7","name":"Context7","description":"Library documentation"}},
             {"type":"mcp","url":"http://mcp-ha-mcp-proxy.mcp.svc.cluster.local:8080/mcp","auth_type":"none","key":"","config":{"enable":true},"info":{"id":"ha","name":"Home Assistant","description":"Home Assistant control"}},
-            {"type":"mcp","url":"http://mcp-arr-mcp-proxy.mcp.svc.cluster.local:8080/mcp","auth_type":"none","key":"","config":{"enable":true},"info":{"id":"arr","name":"Arr","description":"Sonarr, Radarr, Prowlarr"}},
-            {"type":"mcp","url":"http://mcp-vikunja-mcp-proxy.mcp.svc.cluster.local:8080/mcp","auth_type":"none","key":"","config":{"enable":true,"access_grants":[{"principal_type":"user","principal_id":"*","permission":"read"}]},"info":{"id":"vikunja","name":"Vikunja","description":"Tasks"}}
+            {"type":"mcp","url":"http://mcp-arr-mcp-proxy.mcp.svc.cluster.local:8080/mcp","auth_type":"none","key":"","config":{"enable":true},"info":{"id":"arr","name":"Arr","description":"Sonarr, Radarr, Prowlarr"}}
             ]
           ENABLE_SEARCH_QUERY_GENERATION: True
           ENABLE_WEB_SEARCH: True

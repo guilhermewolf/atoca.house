@@ -155,8 +155,8 @@ data:
                         url: https://trek.atoca.house
                         icon: sh:trek-light
                       - title: Tasks
-                        url: https://vikunja.atoca.house
-                        icon: sh:vikunja-light
+                        url: https://kaneo.atoca.house
+                        icon: sh:kaneo-light
                       - title: Chores
                         url: https://donetick.atoca.house
                         icon: sh:donetick-light
@@ -409,8 +409,8 @@ data:
         trek-url: https://trek.atoca.house
         vidya: mdi:school
         vidya-url: https://vidya.atoca.house
-        vikunja: sh:vikunja-light
-        vikunja-url: https://vikunja.atoca.house
+        kaneo: sh:kaneo-light
+        kaneo-url: https://kaneo.atoca.house
       template: |
         {{/* Required config options */}}
         {{ $baseURL := .Options.StringOr "base-url" "" }}

@@ -1,0 +1,6 @@
+---
+# Operator only. The instance lives in instance.yaml, where Renovate can see its image.
+metrics:
+  enabled: true
+  serviceMonitor:
+    enabled: true

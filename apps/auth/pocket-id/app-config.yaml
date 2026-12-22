@@ -1,0 +1,9 @@
+---
+# Application configuration for Pocket ID.
+# The chart is the operator; instance.yaml is the Pocket ID it runs.
+app:
+  name: pocket-id
+  namespace: pocket-id
+  chart: pocket-id-operator
+  chartRepo: ghcr.io/aclerici38/charts
+  chartVersion: 1.2.0

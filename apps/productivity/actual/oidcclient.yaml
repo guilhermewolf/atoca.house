@@ -6,11 +6,7 @@ metadata:
 spec:
   name: Actual Budget
   clientID: actual
-  clientSecretRef:
-    name: actual-secret
-    key: ACTUAL_OPENID_CLIENT_SECRET
-  secret:
-    enabled: false
+  # The operator generates the client secret into actual-oidc-credentials.
   callbackUrls:
     - https://actual.atoca.house/openid/callback
   launchUrl: https://actual.atoca.house

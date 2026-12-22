@@ -46,6 +46,11 @@ controllers:
           POSTIZ_OAUTH_CLIENT_ID: postiz
           POSTIZ_OAUTH_TOKEN_URL: "https://id.atoca.house/api/oidc/token"
           POSTIZ_OAUTH_USERINFO_URL: "https://id.atoca.house/api/oidc/userinfo"
+          POSTIZ_OAUTH_CLIENT_SECRET:
+            valueFrom:
+              secretKeyRef:
+                name: postiz-oidc-credentials
+                key: client_secret
         envFrom:
           - secretRef:
               name: postiz-secret

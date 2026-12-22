@@ -6,11 +6,7 @@ metadata:
 spec:
   name: LiteLLM
   clientID: litellm
-  clientSecretRef:
-    name: litellm-secret
-    key: GENERIC_CLIENT_SECRET
-  secret:
-    enabled: false
+  # The operator generates the client secret into litellm-oidc-credentials.
   callbackUrls:
     - https://litellm.atoca.house/sso/callback
   launchUrl: https://litellm.atoca.house

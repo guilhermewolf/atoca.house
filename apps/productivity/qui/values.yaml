@@ -24,6 +24,11 @@ controllers:
           # qui has no auto-redirect option.
           QUI__OIDC_DISABLE_BUILT_IN_LOGIN: true
           QUI__METRICS_PORT: &metricsPort 8080
+          QUI__OIDC_CLIENT_SECRET:
+            valueFrom:
+              secretKeyRef:
+                name: qui-oidc-credentials
+                key: client_secret
         envFrom:
           - secretRef:
               name: "qui-secret"

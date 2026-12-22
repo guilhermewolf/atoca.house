@@ -32,6 +32,11 @@ controllers:
           # SSO-only: disables password login and password registration.
           # Break-glass: set to "false" and restart to get the local admin back.
           OIDC_ONLY: "true"
+          OIDC_CLIENT_SECRET:
+            valueFrom:
+              secretKeyRef:
+                name: trek-oidc-credentials
+                key: client_secret
         envFrom:
           - secretRef:
               name: trek-secret

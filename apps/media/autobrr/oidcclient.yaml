@@ -6,11 +6,7 @@ metadata:
 spec:
   name: autobrr
   clientID: autobrr
-  clientSecretRef:
-    name: autobrr-secret
-    key: AUTOBRR__OIDC_CLIENT_SECRET
-  secret:
-    enabled: false
+  # The operator generates the client secret into autobrr-oidc-credentials.
   callbackUrls:
     - https://autobrr.atoca.house/api/auth/oidc/callback
   launchUrl: https://autobrr.atoca.house

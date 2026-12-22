@@ -156,7 +156,7 @@ dashboard:
       baseRedirectUrl: https://wazuh.atoca.house
       issuer: https://id.atoca.house
       scope: "openid profile email groups"
-      existingSecret: wazuh-oidc
+      existingSecret: wazuh-oidc-credentials
       config:
         subjectKey: preferred_username
         rolesKey: groups

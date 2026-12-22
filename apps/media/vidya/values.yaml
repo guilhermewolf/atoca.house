@@ -21,8 +21,8 @@ controllers:
           OIDC_CLIENT_SECRET:
             valueFrom:
               secretKeyRef:
-                name: vidya-oidc
-                key: OIDC_CLIENT_SECRET
+                name: vidya-app-oidc-credentials
+                key: client_secret
           OIDC_REDIRECT_URI: https://vidya.atoca.house/api/auth/oidc/callback
           OIDC_SCOPES: openid profile email groups
           OIDC_ADMIN_GROUP: admins

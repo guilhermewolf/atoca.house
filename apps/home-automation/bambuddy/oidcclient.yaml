@@ -6,11 +6,7 @@ metadata:
 spec:
   name: Bambuddy
   clientID: bambuddy
-  clientSecretRef:
-    name: bambuddy-secret
-    key: BAMBUDDY_OIDC_CLIENT_SECRET
-  secret:
-    enabled: false
+  # The operator generates the client secret into bambuddy-oidc-credentials.
   pkceEnabled: true
   callbackUrls:
     - https://bambuddy.atoca.house/api/v1/auth/oidc/callback

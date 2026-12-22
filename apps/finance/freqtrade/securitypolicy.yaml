@@ -17,7 +17,7 @@ spec:
       issuer: https://id.atoca.house
     clientID: freqtrade
     clientSecret:
-      name: freqtrade-oidc
+      name: freqtrade-oidc-credentials
     redirectURL: https://freqtrade.atoca.house/oauth2/callback
     logoutPath: /oauth2/logout
     scopes: ["openid", "profile", "email", "offline_access"]

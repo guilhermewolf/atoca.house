@@ -6,11 +6,7 @@ metadata:
 spec:
   name: Shelfmark
   clientID: shelfmark
-  clientSecretRef:
-    name: shelfmark-secret
-    key: OIDC_CLIENT_SECRET
-  secret:
-    enabled: false
+  # The operator generates the client secret into shelfmark-oidc-credentials.
   callbackUrls:
     - https://shelfmark.atoca.house/api/auth/oidc/callback
   launchUrl: https://shelfmark.atoca.house

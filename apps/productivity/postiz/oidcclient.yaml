@@ -6,11 +6,7 @@ metadata:
 spec:
   name: Postiz
   clientID: postiz
-  clientSecretRef:
-    name: postiz-secret
-    key: POSTIZ_OAUTH_CLIENT_SECRET
-  secret:
-    enabled: false
+  # The operator generates the client secret into postiz-oidc-credentials.
   callbackUrls:
     - https://postiz.atoca.house/settings
   launchUrl: https://postiz.atoca.house

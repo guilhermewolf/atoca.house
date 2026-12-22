@@ -6,11 +6,7 @@ metadata:
 spec:
   name: qui
   clientID: qui
-  clientSecretRef:
-    name: qui-secret
-    key: QUI__OIDC_CLIENT_SECRET
-  secret:
-    enabled: false
+  # The operator generates the client secret into qui-oidc-credentials.
   callbackUrls:
     - https://qui.atoca.house/api/auth/oidc/callback
   launchUrl: https://qui.atoca.house

@@ -6,11 +6,7 @@ metadata:
 spec:
   name: pgAdmin
   clientID: pgadmin
-  clientSecretRef:
-    name: pgadmin-secret-auth
-    key: OAUTH2_CLIENT_SECRET
-  secret:
-    enabled: false
+  # The operator generates the client secret into pgadmin-oidc-credentials.
   pkceEnabled: true
   callbackUrls:
     - https://pgadmin.atoca.house/oauth2/authorize

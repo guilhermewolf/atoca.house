@@ -4,11 +4,11 @@ config:
   oidc:
     secret:
       create: false
-    # Only OIDC_CLIENT_SECRET comes from the secret (secrets.yaml); the chart
+    # Only OIDC_CLIENT_SECRET comes from the secret (oidcclient.yaml); the chart
     # adds the matching -oidc-* args for each OIDC_* var found in env below.
     externalSecret:
       enabled: true
-      name: headlamp-oidc
+      name: headlamp-oidc-credentials
       hasScopes: true
   # Reload the UI when the plugin sidecar finishes installing.
   watchPlugins: true

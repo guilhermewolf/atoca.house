@@ -6,11 +6,11 @@ metadata:
 spec:
   name: Wazuh
   clientID: wazuh
-  clientSecretRef:
-    name: wazuh-oidc
-    key: OPENSEARCH_OIDC_CLIENT_SECRET
+  # The operator generates the client secret into wazuh-oidc-credentials.
   secret:
-    enabled: false
+    keys: # names the chart expects
+      clientID: OPENSEARCH_OIDC_CLIENT_ID
+      clientSecret: OPENSEARCH_OIDC_CLIENT_SECRET
   callbackUrls:
     - https://wazuh.atoca.house/auth/openid/login
   logoutCallbackUrls:

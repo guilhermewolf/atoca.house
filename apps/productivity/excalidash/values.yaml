@@ -48,6 +48,11 @@ controllers:
           OIDC_ADMIN_GROUPS: admins
           # Admin comes from the group above, not from who logs in first.
           OIDC_FIRST_USER_ADMIN: "false"
+          OIDC_CLIENT_SECRET:
+            valueFrom:
+              secretKeyRef:
+                name: excalidash-oidc-credentials
+                key: client_secret
         envFrom:
           - secretRef:
               name: excalidash-secret

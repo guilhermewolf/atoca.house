@@ -7,11 +7,7 @@ spec:
   name: Sonarr
   clientID: sonarr
   # Our own secret, so the operator doesn't need to generate and store one.
-  clientSecretRef:
-    name: sonarr-secret
-    key: SONARR__AUTH__OIDCCLIENTSECRET
-  secret:
-    enabled: false
+  # The operator generates the client secret into sonarr-oidc-credentials.
   pkceEnabled: true
   callbackUrls:
     - https://sonarr.atoca.house/signin-oidc

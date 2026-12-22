@@ -42,6 +42,11 @@ controllers:
               secretKeyRef:
                 name: mealie-litellm-key
                 key: OPENAI_API_KEY
+          OIDC_CLIENT_SECRET:
+            valueFrom:
+              secretKeyRef:
+                name: mealie-oidc-credentials
+                key: client_secret
         envFrom:
           - secretRef:
               name: mealie-db-secret

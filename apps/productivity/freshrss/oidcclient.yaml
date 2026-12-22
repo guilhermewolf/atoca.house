@@ -6,11 +6,7 @@ metadata:
 spec:
   name: FreshRSS
   clientID: freshrss
-  clientSecretRef:
-    name: freshrss-secret
-    key: OIDC_CLIENT_SECRET
-  secret:
-    enabled: false
+  # The operator generates the client secret into freshrss-oidc-credentials.
   callbackUrls:
     - https://freshrss.atoca.house/i/oidc/
     - https://freshrss.atoca.house:443/i/oidc/

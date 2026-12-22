@@ -6,11 +6,7 @@ metadata:
 spec:
   name: TREK
   clientID: trek
-  clientSecretRef:
-    name: trek-secret
-    key: OIDC_CLIENT_SECRET
-  secret:
-    enabled: false
+  # The operator generates the client secret into trek-oidc-credentials.
   callbackUrls:
     - https://trek.atoca.house/api/auth/oidc/callback
   launchUrl: https://trek.atoca.house

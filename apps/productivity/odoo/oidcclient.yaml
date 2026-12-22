@@ -6,11 +6,9 @@ metadata:
 spec:
   name: Odoo
   clientID: odoo
-  clientSecretRef:
-    name: odoo-oidc
-    key: client-secret
-  secret:
-    enabled: false
+  # The operator generates the client secret into odoo-oidc-credentials.
+  # The app keeps its own copy in its database: update it there too whenever
+  # this secret is regenerated.
   pkceEnabled: true
   callbackUrls:
     - https://odoo.atoca.house/auth_oauth/signin

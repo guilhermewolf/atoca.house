@@ -6,11 +6,10 @@ metadata:
 spec:
   name: Headlamp
   clientID: headlamp
-  clientSecretRef:
-    name: headlamp-oidc
-    key: OIDC_CLIENT_SECRET
+  # The operator generates the client secret into headlamp-oidc-credentials.
   secret:
-    enabled: false
+    keys:
+      clientSecret: OIDC_CLIENT_SECRET # name the chart expects
   pkceEnabled: true
   callbackUrls:
     - https://headlamp.atoca.house/oidc-callback

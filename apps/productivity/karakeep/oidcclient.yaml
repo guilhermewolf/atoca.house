@@ -6,11 +6,7 @@ metadata:
 spec:
   name: Karakeep
   clientID: karakeep
-  clientSecretRef:
-    name: karakeep
-    key: OAUTH_CLIENT_SECRET
-  secret:
-    enabled: false
+  # The operator generates the client secret into karakeep-oidc-credentials.
   callbackUrls:
     - https://karakeep.atoca.house/api/auth/callback/custom
   launchUrl: https://karakeep.atoca.house

@@ -6,11 +6,7 @@ metadata:
 spec:
   name: Radarr
   clientID: radarr
-  clientSecretRef:
-    name: radarr-secret
-    key: RADARR__AUTH__OIDCCLIENTSECRET
-  secret:
-    enabled: false
+  # The operator generates the client secret into radarr-oidc-credentials.
   pkceEnabled: true
   callbackUrls:
     - https://radarr.atoca.house/signin-oidc

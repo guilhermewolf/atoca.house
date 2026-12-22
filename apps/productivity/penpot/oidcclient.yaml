@@ -6,11 +6,7 @@ metadata:
 spec:
   name: Penpot
   clientID: penpot
-  clientSecretRef:
-    name: penpot-secret
-    key: PENPOT_OIDC_CLIENT_SECRET
-  secret:
-    enabled: false
+  # The operator generates the client secret into penpot-oidc-credentials.
   callbackUrls:
     - https://penpot.atoca.house/api/auth/oidc/callback
   launchUrl: https://penpot.atoca.house

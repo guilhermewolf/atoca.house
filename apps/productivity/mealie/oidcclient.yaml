@@ -6,11 +6,7 @@ metadata:
 spec:
   name: Mealie
   clientID: mealie
-  clientSecretRef:
-    name: mealie-secret
-    key: OIDC_CLIENT_SECRET
-  secret:
-    enabled: false
+  # The operator generates the client secret into mealie-oidc-credentials.
   pkceEnabled: true
   callbackUrls:
     - https://mealie.atoca.house/login

@@ -6,11 +6,7 @@ metadata:
 spec:
   name: Grafana
   clientID: grafana
-  clientSecretRef:
-    name: grafana-secrets
-    key: GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET
-  secret:
-    enabled: false
+  # The operator generates the client secret into grafana-oidc-credentials.
   pkceEnabled: true
   callbackUrls:
     - https://grafana.atoca.house/login/generic_oauth

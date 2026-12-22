@@ -6,11 +6,9 @@ metadata:
 spec:
   name: Forgejo
   clientID: forgejo
-  clientSecretRef:
-    name: forgejo-oidc
-    key: client-secret
-  secret:
-    enabled: false
+  # The operator generates the client secret into forgejo-oidc-credentials.
+  # The app keeps its own copy in its database: update it there too whenever
+  # this secret is regenerated.
   callbackUrls:
     - https://forge.atoca.house/user/oauth2/pocket-id/callback
   launchUrl: https://forge.atoca.house

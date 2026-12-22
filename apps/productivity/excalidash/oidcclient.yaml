@@ -6,11 +6,7 @@ metadata:
 spec:
   name: ExcaliDash
   clientID: excalidash
-  clientSecretRef:
-    name: excalidash-secret
-    key: OIDC_CLIENT_SECRET
-  secret:
-    enabled: false
+  # The operator generates the client secret into excalidash-oidc-credentials.
   pkceEnabled: true
   callbackUrls:
     - https://excalidash.atoca.house/api/auth/oidc/callback

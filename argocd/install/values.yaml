@@ -71,12 +71,12 @@ configs:
 
     kustomize.buildOptions: --enable-helm --load-restrictor LoadRestrictionsNone
 
-    # Pocket ID OIDC; client in oidcclient.yaml (admins only). Secret from the argocd-oidc ExternalSecret.
+    # Pocket ID OIDC; client in oidcclient.yaml (admins only). The operator generates the secret.
     oidc.config: |
       name: Pocket ID
       issuer: https://id.atoca.house
       clientID: argocd
-      clientSecret: $argocd-oidc:clientSecret
+      clientSecret: $argocd-oidc-credentials:client_secret
       requestedScopes: ["openid", "profile", "email", "groups", "offline_access"]
 
   rbac:

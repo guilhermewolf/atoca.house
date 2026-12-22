@@ -30,6 +30,11 @@ controllers:
           # login disabled). LAPI watcher login above is unrelated.
           CONFIG_AUTH_PASSWORD_LOGIN_ENABLED: "false"
           CONFIG_AUTH_OIDC_AUTO_LOGIN: "true"
+          CONFIG_AUTH_OIDC_CLIENT_SECRET:
+            valueFrom:
+              secretKeyRef:
+                name: crowdsec-web-ui-oidc-credentials
+                key: client_secret
         envFrom:
           - secretRef:
               name: crowdsec-web-ui

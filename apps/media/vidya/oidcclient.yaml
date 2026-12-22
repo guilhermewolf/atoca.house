@@ -6,11 +6,10 @@ metadata:
 spec:
   name: Vidya
   clientID: vidya
-  clientSecretRef:
-    name: vidya-oidc
-    key: client-secret
+  # The operator generates the client secret into vidya-oidc-credentials.
   secret:
-    enabled: false
+    keys:
+      clientSecret: client-secret # name Envoy Gateway expects
   callbackUrls:
     - https://vidya.atoca.house/oauth2/callback
   launchUrl: https://vidya.atoca.house
@@ -25,11 +24,7 @@ metadata:
 spec:
   name: Vidya (app)
   clientID: vidya-app
-  clientSecretRef:
-    name: vidya-oidc
-    key: OIDC_CLIENT_SECRET
-  secret:
-    enabled: false
+  # The operator generates the client secret into vidya-app-oidc-credentials.
   pkceEnabled: true
   callbackUrls:
     - https://vidya.atoca.house/api/auth/oidc/callback

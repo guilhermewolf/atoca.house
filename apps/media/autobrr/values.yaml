@@ -25,6 +25,11 @@ controllers:
           AUTOBRR__METRICS_PORT: &metricsPort 9094
           AUTOBRR__CHECK_FOR_UPDATES: false
           AUTOBRR__LOG_LEVEL: INFO
+          AUTOBRR__OIDC_CLIENT_SECRET:
+            valueFrom:
+              secretKeyRef:
+                name: autobrr-oidc-credentials
+                key: client_secret
         envFrom:
           - secretRef:
               name: "autobrr-secret"

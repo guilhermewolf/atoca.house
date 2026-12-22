@@ -6,11 +6,7 @@ metadata:
 spec:
   name: SnapOtter
   clientID: snapotter
-  clientSecretRef:
-    name: snapotter-secret
-    key: OIDC_CLIENT_SECRET
-  secret:
-    enabled: false
+  # The operator generates the client secret into snapotter-oidc-credentials.
   pkceEnabled: true
   callbackUrls:
     - https://tools.atoca.house/api/auth/oidc/callback

@@ -110,6 +110,11 @@ controllers:
           # Snapshots go to Postgres, so watch its volume if this is raised.
           PENPOT_AUTO_FILE_SNAPSHOT_EVERY: "20"
           PENPOT_AUTO_FILE_SNAPSHOT_TIMEOUT: 1h
+          PENPOT_OIDC_CLIENT_SECRET:
+            valueFrom:
+              secretKeyRef:
+                name: penpot-oidc-credentials
+                key: client_secret
         envFrom:
           - secretRef:
               name: penpot-secret

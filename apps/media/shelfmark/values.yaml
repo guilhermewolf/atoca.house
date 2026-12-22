@@ -36,9 +36,11 @@ controllers:
           OIDC_AUTO_PROVISION: "true"
           # UID 99 has no passwd entry -> HOME=/ (read-only); Chromium needs a writable home
           HOME: /home/shelfmark
-        envFrom:
-          - secretRef:
-              name: shelfmark-secret
+          OIDC_CLIENT_SECRET:
+            valueFrom:
+              secretKeyRef:
+                name: shelfmark-oidc-credentials
+                key: client_secret
         probes:
           liveness: &probe
             enabled: true

@@ -6,11 +6,7 @@ metadata:
 spec:
   name: A Toca Chat
   clientID: open-webui
-  clientSecretRef:
-    name: open-webui-secret
-    key: OAUTH_CLIENT_SECRET
-  secret:
-    enabled: false
+  # The operator generates the client secret into open-webui-oidc-credentials.
   pkceEnabled: true
   callbackUrls:
     - https://chat.atoca.house/oauth/oidc/callback

@@ -51,16 +51,39 @@ controllers:
           # SSO-only via Pocket ID (see oidcclient.yaml): no internal
           # login form, and the login page redirects straight to Pocket ID
           # (/login?no_auto_login shows it). Admin role comes from the `groups`
-          # claim (OAUTH2_ROLE_CLAIM in pgadmin-secret-auth). Break-glass: add
+          # claim (OAUTH2_ROLE_CLAIM below). Break-glass: add
           # 'internal' back to log in as PGADMIN_DEFAULT_EMAIL.
           PGADMIN_CONFIG_AUTHENTICATION_SOURCES: "['oauth2']"
           PGADMIN_CONFIG_OAUTH2_AUTO_LOGIN: "True"
           PGADMIN_CONFIG_OAUTH2_AUTO_CREATE_USER: "True"
-          PGADMIN_CONFIG_OAUTH2_CONFIG:
+          PGADMIN_OIDC_CLIENT_SECRET:
             valueFrom:
               secretKeyRef:
-                name: pgadmin-secret-auth
-                key: OAUTH2_CONFIG
+                name: pgadmin-oidc-credentials
+                key: client_secret
+          # Python literal. Kubernetes fills in $(PGADMIN_OIDC_CLIENT_SECRET),
+          # which must come earlier in the env list, hence dependsOn. Members of
+          # `admins` get the Administrator role on every login.
+          PGADMIN_CONFIG_OAUTH2_CONFIG:
+            dependsOn: PGADMIN_OIDC_CLIENT_SECRET
+            value: >-
+                [{'OAUTH2_NAME': 'pocket-id',
+                'OAUTH2_DISPLAY_NAME': 'Pocket ID',
+                'OAUTH2_CLIENT_ID': 'pgadmin',
+                'OAUTH2_CLIENT_SECRET': '$(PGADMIN_OIDC_CLIENT_SECRET)',
+                'OAUTH2_SERVER_METADATA_URL': 'https://id.atoca.house/.well-known/openid-configuration',
+                'OAUTH2_API_BASE_URL': 'https://id.atoca.house/',
+                'OAUTH2_TOKEN_URL': 'https://id.atoca.house/api/oidc/token',
+                'OAUTH2_AUTHORIZATION_URL': 'https://id.atoca.house/authorize',
+                'OAUTH2_USERINFO_ENDPOINT': 'https://id.atoca.house/api/oidc/userinfo',
+                'OAUTH2_SCOPE': 'openid email profile groups',
+                'OAUTH2_USERNAME_CLAIM': 'email',
+                'OAUTH2_ROLE_CLAIM': 'groups',
+                'OAUTH2_ROLE_CLAIM_MAPPING': {'admins': 'Administrator'},
+                'OAUTH2_CHALLENGE_METHOD': 'S256',
+                'OAUTH2_RESPONSE_TYPE': 'code',
+                'OAUTH2_ICON': 'fa-key',
+                'OAUTH2_BUTTON_COLOR': '#1976d2'}]
           PGADMIN_DEFAULT_PASSWORD:
             valueFrom:
               secretKeyRef:

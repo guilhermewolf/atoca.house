@@ -20,7 +20,7 @@ spec:
       issuer: https://id.atoca.house
     clientID: vidya
     clientSecret:
-      name: vidya-oidc
+      name: vidya-oidc-credentials
     redirectURL: https://vidya.atoca.house/oauth2/callback
     # Keep the app's own /logout untouched
     logoutPath: /oauth2/logout

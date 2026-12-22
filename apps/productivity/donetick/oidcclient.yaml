@@ -6,11 +6,7 @@ metadata:
 spec:
   name: Donetick
   clientID: donetick
-  clientSecretRef:
-    name: donetick-secret
-    key: DT_OAUTH2_CLIENT_SECRET
-  secret:
-    enabled: false
+  # The operator generates the client secret into donetick-oidc-credentials.
   callbackUrls:
     - https://donetick.atoca.house/auth/oauth2
     - donetick://auth/oauth2

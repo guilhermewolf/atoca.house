@@ -11,6 +11,11 @@ controllers:
           pullPolicy: IfNotPresent
         env:
           FILEBROWSER_CONFIG: /config/config.yaml
+          FILEBROWSER_OIDC_CLIENT_SECRET:
+            valueFrom:
+              secretKeyRef:
+                name: filebrowser-oidc-credentials
+                key: client_secret
         resources:
           requests:
             cpu: 10m
@@ -94,10 +99,76 @@ route:
               type: PathPrefix
               value: /
 
+configMaps:
+  config:
+    data:
+      config.yaml: |
+        http:
+          port: 8080
+          baseURL: /
+          externalUrl: https://filebrowser.atoca.house
+          trustProxyHeaders: true
+        server:
+          cacheDir: /home/filebrowser/tmp
+          database:
+            path: /home/filebrowser/database/filebrowser.sqlite
+          sources:
+            - name: Media
+              path: /mnt/media
+              config:
+                denyByDefault: false
+                private: false
+                disabled: false
+                defaultEnabled: true
+                defaultUserScope: /
+                createUserDir: false
+                defaultPermissions:
+                  view: true
+                  download: false
+                  modify: false
+                  create: false
+                  delete: false
+            - name: Data
+              path: /mnt/data
+              config:
+                denyByDefault: false
+                private: false
+                disabled: false
+                defaultEnabled: true
+                defaultUserScope: /
+                createUserDir: false
+                defaultPermissions:
+                  view: true
+                  download: false
+                  modify: false
+                  create: false
+                  delete: false
+
+        auth:
+          methods:
+            noauth: false
+            password:
+              enabled: false
+            oidc:
+              enabled: true
+              clientId: 'filebrowser'
+              issuerUrl: 'https://id.atoca.house'
+              scopes: 'email openid profile groups'
+              userIdentifier: 'preferred_username'
+              disableVerifyTLS: false
+              logoutRedirectUrl: ''
+              createUser: true  # Auto-create users who pass Pocket ID authentication + access control
+              adminGroup: 'household'
+              groupsClaim: 'groups'
+        userDefaults:
+          account:
+            permissions:
+              share: false    # Disable public sharing by default (admins can override)
+
 persistence:
   config:
-    type: secret
-    name: filebrowser-secret
+    type: configMap
+    identifier: config
     globalMounts:
       - path: /config
         readOnly: true

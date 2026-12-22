@@ -19,6 +19,11 @@ controllers:
           RADARR__SERVER__PORT: &port 80
           # Trust X-Forwarded-Proto from the gateway (pod CIDR) so the OIDC redirect_uri is https.
           RADARR__SERVER__TRUSTEDNETWORKS: 10.244.0.0/16
+          RADARR__AUTH__OIDCCLIENTSECRET:
+            valueFrom:
+              secretKeyRef:
+                name: radarr-oidc-credentials
+                key: client_secret
         envFrom:
           - secretRef:
               name: "radarr-secret"

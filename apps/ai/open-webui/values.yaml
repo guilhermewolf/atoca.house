@@ -132,6 +132,11 @@ controllers:
           # Document extraction
           CONTENT_EXTRACTION_ENGINE: tika
           TIKA_SERVER_URL: http://localhost:9998
+          OAUTH_CLIENT_SECRET:
+            valueFrom:
+              secretKeyRef:
+                name: open-webui-oidc-credentials
+                key: client_secret
         envFrom:
           - secretRef:
               name: open-webui-secret

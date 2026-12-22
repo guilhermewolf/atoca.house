@@ -35,6 +35,11 @@ controllers:
           OIDC_PROVIDER_NAME: Pocket ID
           MAX_UPLOAD_SIZE_MB: 2048
           FILE_MAX_AGE_HOURS: 72
+          OIDC_CLIENT_SECRET:
+            valueFrom:
+              secretKeyRef:
+                name: snapotter-oidc-credentials
+                key: client_secret
         envFrom:
           - secretRef:
               name: snapotter-secret

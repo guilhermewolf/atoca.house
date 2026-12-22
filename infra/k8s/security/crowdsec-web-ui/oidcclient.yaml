@@ -6,11 +6,7 @@ metadata:
 spec:
   name: CrowdSec
   clientID: crowdsec-web-ui
-  clientSecretRef:
-    name: crowdsec-web-ui
-    key: CONFIG_AUTH_OIDC_CLIENT_SECRET
-  secret:
-    enabled: false
+  # The operator generates the client secret into crowdsec-web-ui-oidc-credentials.
   callbackUrls:
     - https://crowdsec.atoca.house/api/auth/oidc/callback
   launchUrl: https://crowdsec.atoca.house

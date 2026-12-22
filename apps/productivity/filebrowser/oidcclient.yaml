@@ -6,11 +6,7 @@ metadata:
 spec:
   name: FileBrowser
   clientID: filebrowser
-  clientSecretRef:
-    name: filebrowser-secret
-    key: OIDC_CLIENT_SECRET
-  secret:
-    enabled: false
+  # The operator generates the client secret into filebrowser-oidc-credentials.
   callbackUrls:
     - https://filebrowser.atoca.house/api/auth/oidc/callback
   launchUrl: https://filebrowser.atoca.house

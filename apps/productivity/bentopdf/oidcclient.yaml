@@ -6,11 +6,10 @@ metadata:
 spec:
   name: BentoPDF
   clientID: bentopdf
-  clientSecretRef:
-    name: bentopdf-oidc
-    key: client-secret
+  # The operator generates the client secret into bentopdf-oidc-credentials.
   secret:
-    enabled: false
+    keys:
+      clientSecret: client-secret # name Envoy Gateway expects
   callbackUrls:
     - https://pdf.atoca.house/oauth2/callback
   launchUrl: https://pdf.atoca.house

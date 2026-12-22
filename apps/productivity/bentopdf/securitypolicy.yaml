@@ -19,7 +19,7 @@ spec:
       issuer: https://id.atoca.house
     clientID: bentopdf
     clientSecret:
-      name: bentopdf-oidc
+      name: bentopdf-oidc-credentials
     redirectURL: https://pdf.atoca.house/oauth2/callback
     logoutPath: /oauth2/logout
     scopes: ["openid", "profile", "email", "offline_access"]

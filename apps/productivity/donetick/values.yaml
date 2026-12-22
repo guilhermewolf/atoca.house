@@ -47,6 +47,11 @@ controllers:
           # Circle roles are managed in the Donetick UI instead.
           # Put every OIDC user in one shared household circle
           DT_SINGLE_CIRCLE_INSTANCE: true
+          DT_OAUTH2_CLIENT_SECRET:
+            valueFrom:
+              secretKeyRef:
+                name: donetick-oidc-credentials
+                key: client_secret
         envFrom:
           - secretRef:
               name: donetick-db-secret

@@ -106,8 +106,8 @@ spec:
                 - name: GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET
                   valueFrom:
                     secretKeyRef:
-                      key: GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET
-                      name: grafana-secrets
+                      key: client_secret
+                      name: grafana-oidc-credentials
   service:
     metadata:
       labels:

@@ -6,11 +6,12 @@ metadata:
 spec:
   name: Argo CD
   clientID: argocd
-  clientSecretRef:
-    name: argocd-oidc
-    key: clientSecret
+  # The operator generates the client secret into argocd-oidc-credentials.
   secret:
-    enabled: false
+    additionalLabels:
+      # argocd-server only resolves $secret:key refs in Secrets with this label.
+      # (No angle brackets in this dir: they trigger the AVP CMP auto-discovery.)
+      app.kubernetes.io/part-of: argocd
   callbackUrls:
     - https://argocd.atoca.house/auth/callback
   launchUrl: https://argocd.atoca.house

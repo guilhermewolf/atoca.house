@@ -1183,3 +1183,49 @@ spec:
     name: postgres
   name: penpot
   owner: penpot
+---
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: pguser-pocketid
+spec:
+  refreshPolicy: CreatedOnce
+  target:
+    name: pguser-pocketid
+    template:
+      type: kubernetes.io/basic-auth
+      metadata:
+        labels:
+          cnpg.io/reload: "true"
+      data:
+        username: pocketid
+        password: "{{ .password }}"
+  dataFrom:
+    - sourceRef:
+        generatorRef:
+          apiVersion: generators.external-secrets.io/v1alpha1
+          kind: Password
+          name: role-password
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: DatabaseRole
+metadata:
+  name: pocketid
+spec:
+  cluster:
+    name: postgres
+  name: pocketid
+  ensure: present
+  login: true
+  passwordSecret:
+    name: pguser-pocketid
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: pocketid
+spec:
+  cluster:
+    name: postgres
+  name: pocketid
+  owner: pocketid

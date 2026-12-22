@@ -1,0 +1,132 @@
+---
+apiVersion: pocketid.internal/v1alpha1
+kind: PocketIDInstance
+metadata:
+  name: pocket-id
+spec:
+  # Renovate's kubernetes manager picks up this image line. The operator supports
+  # >=3.0.0 <4.0.0 and crash loops outside that range (Pocket ID keeps running).
+  image: ghcr.io/pocket-id/pocket-id:v3.3.0@sha256:61e663242502fd0db1207219b3837ac08e6cfa3b82c5391b22852a5fd758aa75
+  # Passkeys are bound to this hostname: changing it invalidates them all.
+  appUrl: https://id.atoca.house
+  annotations:
+    reloader.stakater.com/auto: "true"
+  # Above 1 replica the operator turns on HA (UDP 1414 between the pods).
+  replicas: 2
+  podDisruptionBudget:
+    enabled: true
+  encryptionKey:
+    valueFrom:
+      secretKeyRef:
+        name: pocket-id-secret
+        key: ENCRYPTION_KEY
+  databaseUrl:
+    valueFrom:
+      secretKeyRef:
+        name: pocket-id-db-secret
+        key: DB_CONNECTION_STRING
+  fileBackend: database
+  # This spec is the only source of settings, the admin UI shows them read-only.
+  uiConfigDisabled: true
+  analyticsDisabled: true
+  enabledFeatures: ["ldap", "claimMappings", "apiKeys"]
+  ui:
+    appName: A Toca
+    homePageUrl: /settings/apps
+    sessionDuration: 10080 # minutes = 7 days
+  userManagement:
+    allowUserSignups: disabled
+  trustedProxies:
+    enabled: true
+    cidrs: ["10.244.0.0/16"]
+  # LLDAP stays the source of truth for people and groups.
+  ldap:
+    url: ldap://lldap.lldap.svc.cluster.local:389
+    base: dc=atoca,dc=house
+    bindDN: uid=pocketid,ou=people,dc=atoca,dc=house
+    bindPassword:
+      valueFrom:
+        secretKeyRef:
+          name: pocket-id-secret
+          key: LDAP_BIND_PASSWORD
+    # Service accounts (authelia, jellyfin, kiosk, tv...) can't use passkeys.
+    userSearchFilter: (&(objectClass=person)(!(memberOf=cn=svc,ou=groups,dc=atoca,dc=house)))
+    userGroupSearchFilter: (objectClass=groupOfNames)
+    adminGroupName: admins
+    attributeMapping:
+      userUniqueIdentifier: uuid
+      userUsername: uid
+      userEmail: mail
+      userFirstName: givenName
+      userLastName: sn
+      userProfilePicture: picture-url
+      groupUniqueIdentifier: uuid
+      groupName: uid
+  # Not spec.smtp: that takes host, sender and user as plain text only.
+  env:
+    - name: SMTP_ENABLED
+      value: "true"
+    - name: SMTP_TLS
+      value: tls
+    - name: SMTP_HOST
+      valueFrom: { secretKeyRef: { name: pocket-id-secret, key: SMTP_HOST } }
+    - name: SMTP_PORT
+      valueFrom: { secretKeyRef: { name: pocket-id-secret, key: SMTP_PORT } }
+    - name: SMTP_FROM
+      valueFrom: { secretKeyRef: { name: pocket-id-secret, key: SMTP_FROM } }
+    - name: SMTP_USER
+      valueFrom: { secretKeyRef: { name: pocket-id-secret, key: SMTP_USER } }
+    - name: SMTP_PASSWORD
+      valueFrom: { secretKeyRef: { name: pocket-id-secret, key: SMTP_PASSWORD } }
+  resources:
+    requests:
+      cpu: 10m
+      memory: 96Mi
+    limits:
+      memory: 256Mi
+  metrics:
+    enabled: true
+  route:
+    enabled: true
+    annotations:
+      gatus.home-operations.com/endpoint: |-
+        path: /healthz
+        conditions: ["[STATUS] == 204"]
+    parentRefs:
+      - name: atoca-house-external
+        namespace: kube-system
+  persistence:
+    enabled: false
+    extraVolumeMounts:
+      - name: postgres-ca
+        mountPath: /certificates
+        readOnly: true
+  podTemplate:
+    spec:
+      volumes:
+        - name: postgres-ca
+          configMap:
+            name: postgres-ca
+            items:
+              - key: ca.crt
+                path: postgres-ca.crt
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: pocket-id
+              app.kubernetes.io/instance: pocket-id
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: pocket-id
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: pocket-id
+      app.kubernetes.io/instance: pocket-id
+  endpoints:
+    - port: metrics

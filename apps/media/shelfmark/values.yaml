@@ -20,14 +20,14 @@ controllers:
           - 0.0.0.0:8084
           - shelfmark.main:app
         env:
-          # Authelia OIDC (authorization_policy: household); admins group maps
+          # Pocket ID OIDC (see oidcclient.yaml); admins group maps
           # to Shelfmark admin. SSO-only: username/password login disabled and
-          # the login page redirects straight to Authelia. Break-glass if
-          # Authelia is down: set DISABLE_LOCAL_AUTH=false.
+          # the login page redirects straight to Pocket ID. Break-glass if
+          # Pocket ID is down: set DISABLE_LOCAL_AUTH=false.
           AUTH_METHOD: oidc
           DISABLE_LOCAL_AUTH: "true"
           OIDC_AUTO_REDIRECT: "true"
-          OIDC_DISCOVERY_URL: https://auth.atoca.house/.well-known/openid-configuration
+          OIDC_DISCOVERY_URL: https://id.atoca.house/.well-known/openid-configuration
           OIDC_CLIENT_ID: shelfmark
           OIDC_SCOPES: openid email profile groups
           OIDC_GROUP_CLAIM: groups

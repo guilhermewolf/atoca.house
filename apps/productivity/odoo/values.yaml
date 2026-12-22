@@ -7,7 +7,7 @@ controllers:
     replicas: 1
     strategy: Recreate
     initContainers:
-      # OCA auth_oidc (OIDC code flow + PKCE against Authelia) is not in the
+      # OCA auth_oidc (OIDC code flow + PKCE against Pocket ID) is not in the
       # image: fetch the module and its python-jose dependency onto the PVC.
       # Re-downloads only when the pinned ref/version changes.
       oca-addons:

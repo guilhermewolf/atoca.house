@@ -1,0 +1,20 @@
+---
+apiVersion: pocketid.internal/v1alpha1
+kind: PocketIDOIDCClient
+metadata:
+  name: donetick
+spec:
+  name: Donetick
+  clientID: donetick
+  clientSecretRef:
+    name: donetick-secret
+    key: DT_OAUTH2_CLIENT_SECRET
+  secret:
+    enabled: false
+  callbackUrls:
+    - https://donetick.atoca.house/auth/oauth2
+    - donetick://auth/oauth2
+  launchUrl: https://donetick.atoca.house
+  # Synced from LLDAP. Without a group everyone gets access.
+  allowedUserGroups:
+    - groupName: household

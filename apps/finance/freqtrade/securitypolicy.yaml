@@ -1,6 +1,6 @@
 ---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/gateway.envoyproxy.io/securitypolicy_v1alpha1.json
-# FreqUI can place/close orders: gate the whole route with Authelia OIDC (policy: admins)
+# FreqUI can place/close orders: gate the whole route with Pocket ID OIDC (admins, see oidcclient.yaml)
 # in front of FreqUI's own login. StrategicMerge keeps the gateway-level crowdsec extAuth.
 apiVersion: gateway.envoyproxy.io/v1alpha1
 kind: SecurityPolicy
@@ -14,7 +14,7 @@ spec:
       name: freqtrade
   oidc:
     provider:
-      issuer: https://auth.atoca.house
+      issuer: https://id.atoca.house
     clientID: freqtrade
     clientSecret:
       name: freqtrade-oidc

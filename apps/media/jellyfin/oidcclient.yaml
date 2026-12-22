@@ -1,0 +1,23 @@
+---
+apiVersion: pocketid.internal/v1alpha1
+kind: PocketIDOIDCClient
+metadata:
+  name: jellyfin
+spec:
+  name: Jellyfin
+  clientID: jellyfin
+  # The operator generates the client secret into the Secret
+  # "jellyfin-oidc-credentials". It is pasted by hand into the Jellyfin Security
+  # plugin, which keeps its settings in /config. If this client is ever
+  # recreated, paste the new secret there again.
+  secret:
+    enabled: true
+  pkceEnabled: true
+  # The last segment is the provider's slug in the plugin ("Pocket ID").
+  callbackUrls:
+    - https://jellyfin.atoca.house/TwoFactorAuth/Oidc/Callback/pocket-id
+  launchUrl: https://jellyfin.atoca.house
+  # Synced from LLDAP. Without a group everyone gets access.
+  allowedUserGroups:
+    - groupName: family
+    - groupName: friends

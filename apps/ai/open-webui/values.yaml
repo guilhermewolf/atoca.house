@@ -88,9 +88,9 @@ controllers:
             ]
           ENABLE_SEARCH_QUERY_GENERATION: True
           ENABLE_WEB_SEARCH: True
-          # SSO-only via Authelia: no login form, password /signin and /ldap
+          # SSO-only via Pocket ID: no login form, password /signin and /ldap
           # rejected (403), no local sign-up (OAuth sign-up is separate:
-          # ENABLE_OAUTH_SIGNUP), and the login page redirects to Authelia.
+          # ENABLE_OAUTH_SIGNUP), and the login page redirects to Pocket ID.
           # API keys are unaffected.
           ENABLE_LOGIN_FORM: False
           ENABLE_PASSWORD_AUTH: False
@@ -114,8 +114,8 @@ controllers:
           # Auth
           ENABLE_OAUTH_SIGNUP: "true"
           OAUTH_MERGE_ACCOUNTS_BY_EMAIL: "true"
-          OAUTH_PROVIDER_NAME: "Authelia"
-          OPENID_PROVIDER_URL: "https://auth.atoca.house/.well-known/openid-configuration"
+          OAUTH_PROVIDER_NAME: "Pocket ID"
+          OPENID_PROVIDER_URL: "https://id.atoca.house/.well-known/openid-configuration"
           OAUTH_CLIENT_ID: "open-webui"
           OAUTH_SCOPES: "openid email profile groups"
           ENABLE_OAUTH_ROLE_MANAGEMENT: "true"

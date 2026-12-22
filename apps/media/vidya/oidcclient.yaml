@@ -1,0 +1,38 @@
+---
+apiVersion: pocketid.internal/v1alpha1
+kind: PocketIDOIDCClient
+metadata:
+  name: vidya
+spec:
+  name: Vidya
+  clientID: vidya
+  clientSecretRef:
+    name: vidya-oidc
+    key: client-secret
+  secret:
+    enabled: false
+  callbackUrls:
+    - https://vidya.atoca.house/oauth2/callback
+  launchUrl: https://vidya.atoca.house
+  # Synced from LLDAP. Without a group everyone gets access.
+  allowedUserGroups:
+    - groupName: household
+---
+apiVersion: pocketid.internal/v1alpha1
+kind: PocketIDOIDCClient
+metadata:
+  name: vidya-app
+spec:
+  name: Vidya (app)
+  clientID: vidya-app
+  clientSecretRef:
+    name: vidya-oidc
+    key: OIDC_CLIENT_SECRET
+  secret:
+    enabled: false
+  pkceEnabled: true
+  callbackUrls:
+    - https://vidya.atoca.house/api/auth/oidc/callback
+  # Synced from LLDAP. Without a group everyone gets access.
+  allowedUserGroups:
+    - groupName: household

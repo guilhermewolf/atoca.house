@@ -128,24 +128,19 @@ route:
         namespace: kube-system
     hostnames: *hostname
     rules:
-      - backendRefs: &authBackend
+      # ASP.NET routing is case-insensitive, so exact matches would let
+      # /users/authenticatebyname skip the rate limit. The {id}/Authenticate
+      # form is obsolete and undocumented, but Jellyfin still serves it.
+      - backendRefs:
           - name: jellyfin
             port: *port
         matches:
           - path:
-              type: Exact
-              value: /Users/AuthenticateByName
-      - backendRefs: *authBackend
-        matches:
+              type: RegularExpression
+              value: "(?i)/Users/(AuthenticateByName|[^/]+/Authenticate)/?"
           - path:
-              type: Exact
-              value: /QuickConnect/Initiate
-          - path:
-              type: Exact
-              value: /QuickConnect/Connect
-          - path:
-              type: Exact
-              value: /QuickConnect/Authorize
+              type: RegularExpression
+              value: "(?i)/QuickConnect/(Initiate|Authorize)/?"
 
 persistence:
   config:

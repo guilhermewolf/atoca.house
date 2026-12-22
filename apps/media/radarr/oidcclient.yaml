@@ -1,0 +1,20 @@
+---
+apiVersion: pocketid.internal/v1alpha1
+kind: PocketIDOIDCClient
+metadata:
+  name: radarr
+spec:
+  name: Radarr
+  clientID: radarr
+  clientSecretRef:
+    name: radarr-secret
+    key: RADARR__AUTH__OIDCCLIENTSECRET
+  secret:
+    enabled: false
+  pkceEnabled: true
+  callbackUrls:
+    - https://radarr.atoca.house/signin-oidc
+  launchUrl: https://radarr.atoca.house
+  # Synced from LLDAP. Without a group everyone gets access.
+  allowedUserGroups:
+    - groupName: admins

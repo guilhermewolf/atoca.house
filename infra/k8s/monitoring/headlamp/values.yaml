@@ -16,14 +16,14 @@ env:
   - name: OIDC_CLIENT_ID
     value: headlamp
   - name: OIDC_ISSUER_URL
-    value: https://auth.atoca.house
+    value: https://id.atoca.house
   - name: OIDC_SCOPES
     value: openid,profile,email,groups,offline_access
   - name: OIDC_CALLBACK_URL
     value: https://headlamp.atoca.house/oidc-callback
   - name: OIDC_USE_PKCE
     value: "true"
-  # Skip the cluster chooser/login page and redirect straight to Authelia
+  # Skip the cluster chooser/login page and redirect straight to Pocket ID
   # (chart adds -oidc-auto-login). Headlamp has no local accounts; the
   # "use a token" option (kube bearer token) can't be turned off.
   - name: OIDC_AUTO_LOGIN
@@ -98,8 +98,8 @@ pluginsManager:
     installOptions:
       parallel: true
       maxConcurrent: 4
-# Users act with their own Authelia id_token; the kube-apiserver trusts
-# Authelia via Talos KubeAuthenticationConfig and RBAC is in rbac.yaml.
+# Users act with their own Pocket ID id_token; the kube-apiserver trusts
+# Pocket ID via Talos KubeAuthenticationConfig and RBAC is in rbac.yaml.
 # The pod's ServiceAccount needs no permissions.
 clusterRoleBinding:
   create: false

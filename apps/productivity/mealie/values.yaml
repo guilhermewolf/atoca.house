@@ -23,13 +23,13 @@ controllers:
           MAX_WORKERS: 1
           WEB_CONCURRENCY: 1
           DB_ENGINE: postgres
-          # OIDC (Authelia)
+          # OIDC (Pocket ID)
           OIDC_AUTH_ENABLED: true
           OIDC_SIGNUP_ENABLED: true
-          OIDC_CONFIGURATION_URL: https://auth.atoca.house/.well-known/openid-configuration
+          OIDC_CONFIGURATION_URL: https://id.atoca.house/.well-known/openid-configuration
           OIDC_CLIENT_ID: mealie
-          OIDC_PROVIDER_NAME: Authelia
-          # Skip the login page and go straight to Authelia (/login?direct=1
+          OIDC_PROVIDER_NAME: Pocket ID
+          # Skip the login page and go straight to Pocket ID (/login?direct=1
           # shows it). API tokens (glance, social-to-mealie) are unaffected.
           OIDC_AUTO_REDIRECT: true
           OIDC_ADMIN_GROUP: admins

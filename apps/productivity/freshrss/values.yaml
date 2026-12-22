@@ -19,11 +19,11 @@ controllers:
           DOMAIN: &hostName freshrss.atoca.house
           LISTEN: &port 8080
           TRUSTED_PROXY: 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16
-          # OIDC (Authelia) guards /i/; /api/ (mobile clients) keeps API passwords.
+          # OIDC (Pocket ID) guards /i/; /api/ (mobile clients) keeps API passwords.
           # FreshRSS auth method must be "HTTP" so REMOTE_USER (preferred_username)
           # maps to the FreshRSS user.
           OIDC_ENABLED: 1
-          OIDC_PROVIDER_METADATA_URL: https://auth.atoca.house/.well-known/openid-configuration
+          OIDC_PROVIDER_METADATA_URL: https://id.atoca.house/.well-known/openid-configuration
           OIDC_CLIENT_ID: freshrss
           OIDC_REMOTE_USER_CLAIM: preferred_username
           OIDC_SCOPES: openid groups email profile

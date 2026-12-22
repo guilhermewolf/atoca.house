@@ -1,0 +1,19 @@
+---
+apiVersion: pocketid.internal/v1alpha1
+kind: PocketIDOIDCClient
+metadata:
+  name: autobrr
+spec:
+  name: autobrr
+  clientID: autobrr
+  clientSecretRef:
+    name: autobrr-secret
+    key: AUTOBRR__OIDC_CLIENT_SECRET
+  secret:
+    enabled: false
+  callbackUrls:
+    - https://autobrr.atoca.house/api/auth/oidc/callback
+  launchUrl: https://autobrr.atoca.house
+  # Synced from LLDAP. Without a group everyone gets access.
+  allowedUserGroups:
+    - groupName: admins

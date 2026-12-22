@@ -5,6 +5,7 @@ namespace: argocd
 resources:
   - namespace.yaml
   - secrets.yaml
+  - oidcclient.yaml
 
 helmCharts:
   - name: argo-cd

@@ -1,0 +1,19 @@
+---
+apiVersion: pocketid.internal/v1alpha1
+kind: PocketIDOIDCClient
+metadata:
+  name: shelfmark
+spec:
+  name: Shelfmark
+  clientID: shelfmark
+  clientSecretRef:
+    name: shelfmark-secret
+    key: OIDC_CLIENT_SECRET
+  secret:
+    enabled: false
+  callbackUrls:
+    - https://shelfmark.atoca.house/api/auth/oidc/callback
+  launchUrl: https://shelfmark.atoca.house
+  # Synced from LLDAP. Without a group everyone gets access.
+  allowedUserGroups:
+    - groupName: household

@@ -19,14 +19,14 @@ controllers:
           CONFIG_INSTANCE_LAPI_URL: http://crowdsec-service.crowdsec.svc.cluster.local:8080
           CONFIG_INSTANCE_LAPI_AUTH_USERNAME: crowdsec-web-ui
           CONFIG_INSTANCE_METRICS_URL: http://crowdsec-service.crowdsec.svc.cluster.local:6060/metrics
-          # OIDC (Authelia); only the `admins` group gets in.
-          CONFIG_AUTH_OIDC_ISSUER_URL: https://auth.atoca.house
+          # OIDC (Pocket ID, see oidcclient.yaml); only the `admins` group gets in.
+          CONFIG_AUTH_OIDC_ISSUER_URL: https://id.atoca.house
           CONFIG_AUTH_OIDC_CLIENT_ID: crowdsec-web-ui
           CONFIG_AUTH_OIDC_SCOPE: openid profile email groups
           CONFIG_AUTH_OIDC_ADMIN_GROUPS: "[admins]"
           CONFIG_AUTH_OIDC_UNMATCHED_ROLE: deny
           # SSO-only: password login off (also locks the Settings toggle) and the
-          # login page redirects straight to Authelia (autoLogin needs password
+          # login page redirects straight to Pocket ID (autoLogin needs password
           # login disabled). LAPI watcher login above is unrelated.
           CONFIG_AUTH_PASSWORD_LOGIN_ENABLED: "false"
           CONFIG_AUTH_OIDC_AUTO_LOGIN: "true"

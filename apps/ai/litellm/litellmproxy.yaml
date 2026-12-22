@@ -32,12 +32,12 @@ spec:
       key: LITELLM_MASTER_KEY
   generalSettings:
     health_check_endpoint: /v1/health
-    # UI login is SSO only (Authelia); no shared UI_USERNAME/master-key login.
+    # UI login is SSO only (Pocket ID); no shared UI_USERNAME/master-key login.
     # The master key still works for the API.
     disable_env_credential_login: true
     # Also reject DB-user username/password logins on /login, /v2/login,
     # /v3/login while SSO is configured, and send the UI login page straight
-    # to Authelia. API keys / master key are unaffected.
+    # to Pocket ID. API keys / master key are unaffected.
     disable_password_login_when_sso_enabled: true
     auto_redirect_ui_login_to_sso: true
     # Spend logs live in Postgres; keep a month (budgets/alerts use counters).
@@ -108,7 +108,7 @@ spec:
     # ChatGPT subscription: auth.json seeded once via device login (see pvc.yaml)
     - name: CHATGPT_TOKEN_DIR
       value: /data/chatgpt
-    # Admin UI SSO (Authelia client 'litellm', authorization_policy: admins).
+    # Admin UI SSO (Pocket ID, see oidcclient.yaml).
     # Free tier allows SSO for up to 5 users. User id = preferred_username, so
     # PROXY_ADMIN_ID makes that LLDAP user proxy admin. Master key still works.
     - name: PROXY_BASE_URL
@@ -118,11 +118,11 @@ spec:
     - name: GENERIC_CLIENT_ID
       value: litellm
     - name: GENERIC_AUTHORIZATION_ENDPOINT
-      value: https://auth.atoca.house/api/oidc/authorization
+      value: https://id.atoca.house/authorize
     - name: GENERIC_TOKEN_ENDPOINT
-      value: https://auth.atoca.house/api/oidc/token
+      value: https://id.atoca.house/api/oidc/token
     - name: GENERIC_USERINFO_ENDPOINT
-      value: https://auth.atoca.house/api/oidc/userinfo
+      value: https://id.atoca.house/api/oidc/userinfo
     - name: GENERIC_SCOPE
       value: openid email profile
   # Provider keys (GROQ_API_KEY, ...) are read from env by litellm; DATABASE_URL

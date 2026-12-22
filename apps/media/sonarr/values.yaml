@@ -10,9 +10,9 @@ controllers:
         env:
           SONARR__APP__INSTANCENAME: Sonarr
           SONARR__APP__THEME: dark
-          # OIDC (Authelia, authorization_policy: admins). Secret + allowed user in sonarr-secret.
+          # OIDC (Pocket ID, see oidcclient.yaml). Secret + allowed user in sonarr-secret.
           SONARR__AUTH__METHOD: Oidc
-          SONARR__AUTH__OIDCAUTHORITY: https://auth.atoca.house
+          SONARR__AUTH__OIDCAUTHORITY: https://id.atoca.house
           SONARR__AUTH__OIDCCLIENTID: sonarr
           SONARR__LOG__DBENABLED: "False"
           SONARR__LOG__LEVEL: info

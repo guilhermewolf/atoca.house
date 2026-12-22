@@ -1,0 +1,22 @@
+---
+apiVersion: pocketid.internal/v1alpha1
+kind: PocketIDOIDCClient
+metadata:
+  name: wazuh
+spec:
+  name: Wazuh
+  clientID: wazuh
+  clientSecretRef:
+    name: wazuh-oidc
+    key: OPENSEARCH_OIDC_CLIENT_SECRET
+  secret:
+    enabled: false
+  callbackUrls:
+    - https://wazuh.atoca.house/auth/openid/login
+  logoutCallbackUrls:
+    - https://wazuh.atoca.house
+    - https://wazuh.atoca.house/
+  launchUrl: https://wazuh.atoca.house
+  # Synced from LLDAP. Without a group everyone gets access.
+  allowedUserGroups:
+    - groupName: admins

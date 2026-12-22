@@ -22,10 +22,10 @@ controllers:
           # AI parsing talks to Ollama on a cluster-internal (RFC-1918) address.
           ALLOW_INTERNAL_NETWORK: "true"
           DEFAULT_LANGUAGE: en
-          # OIDC (Authelia)
-          OIDC_ISSUER: https://auth.atoca.house
+          # OIDC (Pocket ID)
+          OIDC_ISSUER: https://id.atoca.house
           OIDC_CLIENT_ID: trek
-          OIDC_DISPLAY_NAME: Authelia
+          OIDC_DISPLAY_NAME: Pocket ID
           OIDC_SCOPE: openid email profile groups
           OIDC_ADMIN_CLAIM: groups
           OIDC_ADMIN_VALUE: admins

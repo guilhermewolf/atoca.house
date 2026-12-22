@@ -1,0 +1,20 @@
+---
+apiVersion: pocketid.internal/v1alpha1
+kind: PocketIDOIDCClient
+metadata:
+  name: freshrss
+spec:
+  name: FreshRSS
+  clientID: freshrss
+  clientSecretRef:
+    name: freshrss-secret
+    key: OIDC_CLIENT_SECRET
+  secret:
+    enabled: false
+  callbackUrls:
+    - https://freshrss.atoca.house/i/oidc/
+    - https://freshrss.atoca.house:443/i/oidc/
+  launchUrl: https://freshrss.atoca.house
+  # Synced from LLDAP. Without a group everyone gets access.
+  allowedUserGroups:
+    - groupName: household

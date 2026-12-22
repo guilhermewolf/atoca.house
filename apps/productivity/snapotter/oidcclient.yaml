@@ -1,0 +1,20 @@
+---
+apiVersion: pocketid.internal/v1alpha1
+kind: PocketIDOIDCClient
+metadata:
+  name: snapotter
+spec:
+  name: SnapOtter
+  clientID: snapotter
+  clientSecretRef:
+    name: snapotter-secret
+    key: OIDC_CLIENT_SECRET
+  secret:
+    enabled: false
+  pkceEnabled: true
+  callbackUrls:
+    - https://tools.atoca.house/api/auth/oidc/callback
+  launchUrl: https://tools.atoca.house
+  # Synced from LLDAP. Without a group everyone gets access.
+  allowedUserGroups:
+    - groupName: household

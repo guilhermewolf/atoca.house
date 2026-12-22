@@ -1,0 +1,19 @@
+---
+apiVersion: pocketid.internal/v1alpha1
+kind: PocketIDOIDCClient
+metadata:
+  name: bentopdf
+spec:
+  name: BentoPDF
+  clientID: bentopdf
+  clientSecretRef:
+    name: bentopdf-oidc
+    key: client-secret
+  secret:
+    enabled: false
+  callbackUrls:
+    - https://pdf.atoca.house/oauth2/callback
+  launchUrl: https://pdf.atoca.house
+  # Synced from LLDAP. Without a group everyone gets access.
+  allowedUserGroups:
+    - groupName: household

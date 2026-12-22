@@ -37,14 +37,15 @@ controllers:
           # Flip to "true" once your first user is registered
           DISABLE_REGISTRATION: "true"
           API_LIMIT: "30"
-          # OIDC login via Authelia (disables GitHub/Google login providers)
+          # OIDC login via Pocket ID (disables GitHub/Google login providers)
           POSTIZ_GENERIC_OAUTH: "true"
-          NEXT_PUBLIC_POSTIZ_OAUTH_DISPLAY_NAME: "Authelia"
-          NEXT_PUBLIC_POSTIZ_OAUTH_LOGO_URL: "https://raw.githubusercontent.com/walkxcode/dashboard-icons/master/png/authelia.png"
-          POSTIZ_OAUTH_URL: "https://auth.atoca.house"
-          POSTIZ_OAUTH_AUTH_URL: "https://auth.atoca.house/api/oidc/authorization"
-          POSTIZ_OAUTH_TOKEN_URL: "https://auth.atoca.house/api/oidc/token"
-          POSTIZ_OAUTH_USERINFO_URL: "https://auth.atoca.house/api/oidc/userinfo"
+          NEXT_PUBLIC_POSTIZ_OAUTH_DISPLAY_NAME: "Pocket ID"
+          NEXT_PUBLIC_POSTIZ_OAUTH_LOGO_URL: "https://raw.githubusercontent.com/walkxcode/dashboard-icons/master/png/pocket-id.png"
+          POSTIZ_OAUTH_URL: "https://id.atoca.house"
+          POSTIZ_OAUTH_AUTH_URL: "https://id.atoca.house/authorize"
+          POSTIZ_OAUTH_CLIENT_ID: postiz
+          POSTIZ_OAUTH_TOKEN_URL: "https://id.atoca.house/api/oidc/token"
+          POSTIZ_OAUTH_USERINFO_URL: "https://id.atoca.house/api/oidc/userinfo"
         envFrom:
           - secretRef:
               name: postiz-secret
@@ -125,7 +126,7 @@ route:
             responseHeaderModifier:
               set:
                 - name: Content-Security-Policy
-                  value: "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://cdn.postiz.atoca.house; connect-src 'self' https://cdn.postiz.atoca.house https://*.r2.cloudflarestorage.com; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; frame-src 'self' https://js.stripe.com; object-src 'none'; base-uri 'self'; form-action 'self' https://auth.atoca.house; frame-ancestors 'self'"
+                  value: "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://cdn.postiz.atoca.house; connect-src 'self' https://cdn.postiz.atoca.house https://*.r2.cloudflarestorage.com; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; frame-src 'self' https://js.stripe.com; object-src 'none'; base-uri 'self'; form-action 'self' https://id.atoca.house; frame-ancestors 'self'"
         matches:
           - path:
               type: PathPrefix

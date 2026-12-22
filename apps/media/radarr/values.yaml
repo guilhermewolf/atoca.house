@@ -10,9 +10,9 @@ controllers:
         env:
           RADARR__APP__INSTANCENAME: Radarr
           RADARR__APP__THEME: dark
-          # OIDC (Authelia, authorization_policy: admins). Secret + allowed user in radarr-secret.
+          # OIDC (Pocket ID, see oidcclient.yaml). Secret + allowed user in radarr-secret.
           RADARR__AUTH__METHOD: Oidc
-          RADARR__AUTH__OIDCAUTHORITY: https://auth.atoca.house
+          RADARR__AUTH__OIDCAUTHORITY: https://id.atoca.house
           RADARR__AUTH__OIDCCLIENTID: radarr
           RADARR__LOG__DBENABLED: "False"
           RADARR__LOG__LEVEL: info

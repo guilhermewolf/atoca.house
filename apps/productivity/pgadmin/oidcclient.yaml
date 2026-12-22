@@ -1,0 +1,20 @@
+---
+apiVersion: pocketid.internal/v1alpha1
+kind: PocketIDOIDCClient
+metadata:
+  name: pgadmin
+spec:
+  name: pgAdmin
+  clientID: pgadmin
+  clientSecretRef:
+    name: pgadmin-secret-auth
+    key: OAUTH2_CLIENT_SECRET
+  secret:
+    enabled: false
+  pkceEnabled: true
+  callbackUrls:
+    - https://pgadmin.atoca.house/oauth2/authorize
+  launchUrl: https://pgadmin.atoca.house
+  # Synced from LLDAP. Without a group everyone gets access.
+  allowedUserGroups:
+    - groupName: admins

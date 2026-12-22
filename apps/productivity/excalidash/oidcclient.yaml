@@ -1,0 +1,20 @@
+---
+apiVersion: pocketid.internal/v1alpha1
+kind: PocketIDOIDCClient
+metadata:
+  name: excalidash
+spec:
+  name: ExcaliDash
+  clientID: excalidash
+  clientSecretRef:
+    name: excalidash-secret
+    key: OIDC_CLIENT_SECRET
+  secret:
+    enabled: false
+  pkceEnabled: true
+  callbackUrls:
+    - https://excalidash.atoca.house/api/auth/oidc/callback
+  launchUrl: https://excalidash.atoca.house
+  # Synced from LLDAP. Without a group everyone gets access.
+  allowedUserGroups:
+    - groupName: admins

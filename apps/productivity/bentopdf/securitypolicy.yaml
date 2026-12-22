@@ -1,6 +1,6 @@
 ---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/gateway.envoyproxy.io/securitypolicy_v1alpha1.json
-# BentoPDF is a static site with no login. Gate the whole route with Authelia
+# BentoPDF is a static site with no login. Gate the whole route with Pocket ID
 # OIDC at the gateway (authorization_policy: household).
 # StrategicMerge keeps the gateway-level crowdsec-bouncer extAuth on this route;
 # without it this route-level policy would replace it.
@@ -16,7 +16,7 @@ spec:
       name: bentopdf
   oidc:
     provider:
-      issuer: https://auth.atoca.house
+      issuer: https://id.atoca.house
     clientID: bentopdf
     clientSecret:
       name: bentopdf-oidc

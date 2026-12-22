@@ -31,11 +31,11 @@ spec:
       angular_support_enabled: "true"
     plugins:
       plugin_admin_enabled: "false"
-    # SSO-only via Authelia (client `grafana`): no login form, straight to
-    # Authelia. The grafana-operator authenticates with its own Kubernetes
+    # SSO-only via Pocket ID (see oidcclient.yaml): no login form, straight to
+    # Pocket ID. The grafana-operator authenticates with its own Kubernetes
     # ServiceAccount JWT (client.useKubeAuth + auth.jwt), not the admin
     # password; grafana-mcp uses a service-account token.
-    # Break-glass if Authelia is down: set disable_login_form to "false", then
+    # Break-glass if Pocket ID is down: set disable_login_form to "false", then
     # log in as the local admin at /login?disableAutoLogin.
     auth:
       disable_login_form: "true"
@@ -55,16 +55,15 @@ spec:
       tls_client_ca: /var/run/secrets/kubernetes.io/serviceaccount/ca.crt
     auth.generic_oauth:
       enabled: "true"
-      name: Authelia
+      name: Pocket ID
       icon: signin
       client_id: grafana
       # client_secret: GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET env (grafana-secrets)
       scopes: openid profile email groups
       empty_scopes: "false"
-      auth_url: https://auth.atoca.house/api/oidc/authorization
-      token_url: https://auth.atoca.house/api/oidc/token
-      api_url: https://auth.atoca.house/api/oidc/userinfo
-      # Authelia client uses token_endpoint_auth_method: client_secret_post
+      auth_url: https://id.atoca.house/authorize
+      token_url: https://id.atoca.house/api/oidc/token
+      api_url: https://id.atoca.house/api/oidc/userinfo
       auth_style: InParams
       use_pkce: "true"
       login_attribute_path: preferred_username

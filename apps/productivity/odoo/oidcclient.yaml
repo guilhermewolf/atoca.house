@@ -1,0 +1,20 @@
+---
+apiVersion: pocketid.internal/v1alpha1
+kind: PocketIDOIDCClient
+metadata:
+  name: odoo
+spec:
+  name: Odoo
+  clientID: odoo
+  clientSecretRef:
+    name: odoo-oidc
+    key: client-secret
+  secret:
+    enabled: false
+  pkceEnabled: true
+  callbackUrls:
+    - https://odoo.atoca.house/auth_oauth/signin
+  launchUrl: https://odoo.atoca.house
+  # Synced from LLDAP. Without a group everyone gets access.
+  allowedUserGroups:
+    - groupName: household

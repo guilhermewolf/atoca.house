@@ -24,7 +24,7 @@ configs:
     # SSO-only: disable the built-in `admin` user. Nothing in the repo uses it
     # (argocd-mcp uses the `mcp` token; argocd-diff-preview is its own instance).
     # With no account holding the `login` capability the UI hides the
-    # username/password form and shows only "Log in via Authelia".
+    # username/password form and shows only "Log in via Pocket ID".
     # Break-glass: `argocd --core` / kubectl, or flip this back to "true".
     admin.enabled: "false"
 
@@ -71,11 +71,10 @@ configs:
 
     kustomize.buildOptions: --enable-helm --load-restrictor LoadRestrictionsNone
 
-    # Authelia OIDC; client registered in apps/auth/authelia/config.yaml
-    # (authorization_policy: admins). Secret from the argocd-oidc ExternalSecret.
+    # Pocket ID OIDC; client in oidcclient.yaml (admins only). Secret from the argocd-oidc ExternalSecret.
     oidc.config: |
-      name: Authelia
-      issuer: https://auth.atoca.house
+      name: Pocket ID
+      issuer: https://id.atoca.house
       clientID: argocd
       clientSecret: $argocd-oidc:clientSecret
       requestedScopes: ["openid", "profile", "email", "groups", "offline_access"]

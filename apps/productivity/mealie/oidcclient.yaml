@@ -1,0 +1,20 @@
+---
+apiVersion: pocketid.internal/v1alpha1
+kind: PocketIDOIDCClient
+metadata:
+  name: mealie
+spec:
+  name: Mealie
+  clientID: mealie
+  clientSecretRef:
+    name: mealie-secret
+    key: OIDC_CLIENT_SECRET
+  secret:
+    enabled: false
+  pkceEnabled: true
+  callbackUrls:
+    - https://mealie.atoca.house/login
+  launchUrl: https://mealie.atoca.house
+  # Synced from LLDAP. Without a group everyone gets access.
+  allowedUserGroups:
+    - groupName: household

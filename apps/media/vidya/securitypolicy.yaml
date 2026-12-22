@@ -1,8 +1,8 @@
 ---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/gateway.envoyproxy.io/securitypolicy_v1alpha1.json
 # Vidya 1.0.1 signs its JWTs with a hardcoded upstream secret, so anyone who can
-# reach it can forge a session. Gate the whole route with Authelia OIDC at the
-# gateway (authorization_policy: household) before requests reach the app.
+# reach it can forge a session. Gate the whole route with Pocket ID OIDC at the
+# gateway (household, see oidcclient.yaml) before requests reach the app.
 # StrategicMerge keeps the gateway-level crowdsec-bouncer extAuth on this route;
 # without it this route-level policy would replace it.
 apiVersion: gateway.envoyproxy.io/v1alpha1
@@ -17,7 +17,7 @@ spec:
       name: vidya
   oidc:
     provider:
-      issuer: https://auth.atoca.house
+      issuer: https://id.atoca.house
     clientID: vidya
     clientSecret:
       name: vidya-oidc

@@ -1,0 +1,20 @@
+---
+apiVersion: pocketid.internal/v1alpha1
+kind: PocketIDOIDCClient
+metadata:
+  name: open-webui
+spec:
+  name: A Toca Chat
+  clientID: open-webui
+  clientSecretRef:
+    name: open-webui-secret
+    key: OAUTH_CLIENT_SECRET
+  secret:
+    enabled: false
+  pkceEnabled: true
+  callbackUrls:
+    - https://chat.atoca.house/oauth/oidc/callback
+  launchUrl: https://chat.atoca.house
+  # Synced from LLDAP. Without a group everyone gets access.
+  allowedUserGroups:
+    - groupName: household

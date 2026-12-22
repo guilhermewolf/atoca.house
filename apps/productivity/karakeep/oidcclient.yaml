@@ -1,0 +1,19 @@
+---
+apiVersion: pocketid.internal/v1alpha1
+kind: PocketIDOIDCClient
+metadata:
+  name: karakeep
+spec:
+  name: Karakeep
+  clientID: karakeep
+  clientSecretRef:
+    name: karakeep
+    key: OAUTH_CLIENT_SECRET
+  secret:
+    enabled: false
+  callbackUrls:
+    - https://karakeep.atoca.house/api/auth/callback/custom
+  launchUrl: https://karakeep.atoca.house
+  # Synced from LLDAP. Without a group everyone gets access.
+  allowedUserGroups:
+    - groupName: household

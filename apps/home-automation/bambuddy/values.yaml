@@ -13,15 +13,15 @@ controllers:
           PORT: &port 8000
           # Base for the OIDC redirect_uri (<APP_URL>/api/v1/auth/oidc/callback).
           APP_URL: https://bambuddy.atoca.house
-          # OIDC (Authelia), provider is written to the DB on every boot.
-          # Recovery if Authelia is down and local login is off: BAMBUDDY_LOCAL_LOGIN=true.
-          BAMBUDDY_OIDC_NAME: Authelia
-          BAMBUDDY_OIDC_ISSUER_URL: https://auth.atoca.house
+          # OIDC (Pocket ID), provider is written to the DB on every boot.
+          # Recovery if Pocket ID is down and local login is off: BAMBUDDY_LOCAL_LOGIN=true.
+          BAMBUDDY_OIDC_NAME: Pocket ID
+          BAMBUDDY_OIDC_ISSUER_URL: https://id.atoca.house
           BAMBUDDY_OIDC_CLIENT_ID: bambuddy
           BAMBUDDY_OIDC_SCOPES: openid email profile groups
           BAMBUDDY_OIDC_AUTO_CREATE_USERS: "true"
           BAMBUDDY_OIDC_GROUP_MAPPING: '{"admins":"Administrators","household":"Operators"}'
-          # Login page redirects straight to Authelia (/login?fallback=local skips it).
+          # Login page redirects straight to Pocket ID (/login?fallback=local skips it).
           # Turning local login off has no env var: it's the DB setting
           # local_login_enabled (Settings > Authentication, admin only).
           BAMBUDDY_OIDC_AUTOLOGIN: "true"

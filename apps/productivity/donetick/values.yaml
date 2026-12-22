@@ -16,7 +16,7 @@ controllers:
           DT_SERVER_PUBLIC_HOST: https://donetick.atoca.house
           DT_SERVER_CORS_ALLOW_ORIGINS: https://donetick.atoca.house,capacitor://localhost,https://localhost,http://localhost
           # SSO-only: 403 on password signup/login/reset. OIDC users are still
-          # auto-created on first login, gated by Authelia's donetick_policy.
+          # auto-created on first login, gated by oidcclient.yaml's groups.
           DT_DISABLE_PASSWORD_AUTH: true
           DT_IS_USER_CREATION_DISABLED: true
           DT_SERVER_SERVE_SWAGGER: false
@@ -33,13 +33,13 @@ controllers:
           DT_STORAGE_BUCKET_NAME: donetick
           DT_STORAGE_BASE_PATH: assets
           DT_STORAGE_PATH_STYLE: true
-          # Authelia OIDC (client secret via donetick-secret)
-          DT_OAUTH2_NAME: Authelia
+          # Pocket ID OIDC (client secret via donetick-secret)
+          DT_OAUTH2_NAME: Pocket ID
           DT_OAUTH2_CLIENT_ID: donetick
           DT_OAUTH2_REDIRECT_URL: https://donetick.atoca.house/auth/oauth2
-          DT_OAUTH2_AUTH_URL: https://auth.atoca.house/api/oidc/authorization
-          DT_OAUTH2_TOKEN_URL: https://auth.atoca.house/api/oidc/token
-          DT_OAUTH2_USER_INFO_URL: https://auth.atoca.house/api/oidc/userinfo
+          DT_OAUTH2_AUTH_URL: https://id.atoca.house/authorize
+          DT_OAUTH2_TOKEN_URL: https://id.atoca.house/api/oidc/token
+          DT_OAUTH2_USER_INFO_URL: https://id.atoca.house/api/oidc/userinfo
           DT_OAUTH2_SCOPES: openid,profile,groups,email
           # No DT_OAUTH2_ADMIN_GROUPS: the v0.1.79 web frontend hardcodes
           # scope 'openid profile email', so the groups claim never arrives and

@@ -1,0 +1,21 @@
+---
+apiVersion: pocketid.internal/v1alpha1
+kind: PocketIDOIDCClient
+metadata:
+  name: sonarr
+spec:
+  name: Sonarr
+  clientID: sonarr
+  # Our own secret, so the operator doesn't need to generate and store one.
+  clientSecretRef:
+    name: sonarr-secret
+    key: SONARR__AUTH__OIDCCLIENTSECRET
+  secret:
+    enabled: false
+  pkceEnabled: true
+  callbackUrls:
+    - https://sonarr.atoca.house/signin-oidc
+  launchUrl: https://sonarr.atoca.house
+  # Synced from LLDAP. Without a group everyone gets access.
+  allowedUserGroups:
+    - groupName: admins

@@ -61,15 +61,15 @@ controllers:
           FORGEJO__repository__DEFAULT_PUSH_CREATE_PRIVATE: true
           FORGEJO__repository__ENABLE_PUSH_CREATE_USER: true
           FORGEJO__security__INSTALL_LOCK: true
-          # Authelia OIDC (authorization_policy: admins). The auth source lives in
+          # Pocket ID OIDC (see oidcclient.yaml). The auth source lives in
           # the DB, registered once with `forgejo admin auth add-oauth` (see the
           # OIDC doc in Outline). Registration stays closed: an SSO login must
           # link to an existing local account.
           # SSO-only: hide the username/password form and OpenID 2.0 sign-in so
-          # Authelia (and its 2FA) is the only interactive login. HTTP basic auth
+          # Pocket ID is the only interactive login. HTTP basic auth
           # stays on, so git-over-HTTPS / registry pulls with PATs keep working,
           # and the account-linking page still accepts the local password once.
-          # Forgejo has no auto-redirect: click "Sign in with Authelia".
+          # Forgejo has no auto-redirect: click "Sign in with pocket-id".
           FORGEJO__service__ENABLE_INTERNAL_SIGNIN: false
           FORGEJO__openid__ENABLE_OPENID_SIGNIN: false
           FORGEJO__openid__ENABLE_OPENID_SIGNUP: false

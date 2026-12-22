@@ -16,7 +16,7 @@ controllers:
       # user's storage dir, so copy them there. libpq also ignores a pgpass with
       # group access (kubelet forces 0640 on secret volumes with fsGroup).
       # Entrypoint only imports servers.json for PGADMIN_DEFAULT_EMAIL, so load
-      # it for the Authelia user too (exists after first OIDC login).
+      # it for the SSO user too (exists after first OIDC login).
       pgpass:
         image: &image
           repository: dpage/pgadmin4
@@ -48,8 +48,8 @@ controllers:
           PGADMIN_DISABLE_POSTFIX: "true"
           PGADMIN_LISTEN_PORT: &port 80
           PGADMIN_DEFAULT_EMAIL: "admin@atoca.house"
-          # SSO-only via Authelia (authorization_policy: admins): no internal
-          # login form, and the login page redirects straight to Authelia
+          # SSO-only via Pocket ID (see oidcclient.yaml): no internal
+          # login form, and the login page redirects straight to Pocket ID
           # (/login?no_auto_login shows it). Admin role comes from the `groups`
           # claim (OAUTH2_ROLE_CLAIM in pgadmin-secret-auth). Break-glass: add
           # 'internal' back to log in as PGADMIN_DEFAULT_EMAIL.

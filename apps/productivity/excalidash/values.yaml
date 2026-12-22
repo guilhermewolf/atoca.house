@@ -38,8 +38,8 @@ controllers:
           ENFORCE_HTTPS_REDIRECT: "false"
           UPDATE_CHECK_OUTBOUND: "false"
           AUTH_MODE: oidc_enforced
-          OIDC_PROVIDER_NAME: Authelia
-          OIDC_ISSUER_URL: https://auth.atoca.house
+          OIDC_PROVIDER_NAME: Pocket ID
+          OIDC_ISSUER_URL: https://id.atoca.house
           OIDC_CLIENT_ID: excalidash
           OIDC_REDIRECT_URI: https://excalidash.atoca.house/api/auth/oidc/callback
           OIDC_SCOPES: openid profile email groups

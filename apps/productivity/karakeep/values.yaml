@@ -22,7 +22,7 @@ controllers:
           DATA_DIR: /data
           # OIDC-only: allow OAuth users to auto-provision, but disable the
           # password signup/login form so OAuth is the only entry point, and
-          # skip the login page straight to Authelia. API keys (browser
+          # skip the login page straight to Pocket ID. API keys (browser
           # extension / mobile apps / integrations) keep working.
           DISABLE_SIGNUPS: false
           DISABLE_PASSWORD_AUTH: true
@@ -37,10 +37,10 @@ controllers:
           OLLAMA_BASE_URL: "http://ollama.ollama.svc.cluster.local:80"
           OLLAMA_KEEP_ALIVE: 5m
           CRAWLER_PARSER_MEM_LIMIT_MB: 1500
-          # OIDC (Authelia)
-          OAUTH_WELLKNOWN_URL: https://auth.atoca.house/.well-known/openid-configuration
+          # OIDC (Pocket ID)
+          OAUTH_WELLKNOWN_URL: https://id.atoca.house/.well-known/openid-configuration
           OAUTH_CLIENT_ID: karakeep
-          OAUTH_PROVIDER_NAME: "Authelia"
+          OAUTH_PROVIDER_NAME: "Pocket ID"
           OAUTH_SCOPE: "openid email profile"
           OAUTH_ALLOW_DANGEROUS_EMAIL_ACCOUNT_LINKING: true
         envFrom:

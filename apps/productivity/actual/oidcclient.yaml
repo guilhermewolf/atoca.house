@@ -1,0 +1,19 @@
+---
+apiVersion: pocketid.internal/v1alpha1
+kind: PocketIDOIDCClient
+metadata:
+  name: actual
+spec:
+  name: Actual Budget
+  clientID: actual
+  clientSecretRef:
+    name: actual-secret
+    key: ACTUAL_OPENID_CLIENT_SECRET
+  secret:
+    enabled: false
+  callbackUrls:
+    - https://actual.atoca.house/openid/callback
+  launchUrl: https://actual.atoca.house
+  # Synced from LLDAP. Without a group everyone gets access.
+  allowedUserGroups:
+    - groupName: household

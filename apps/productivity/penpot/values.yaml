@@ -33,7 +33,7 @@ controllers:
         image: *frontendImage
         env:
           PENPOT_PUBLIC_URI: &publicUri https://penpot.atoca.house
-          # SSO-only via Authelia: accounts are created on first OIDC login.
+          # SSO-only via Pocket ID: accounts are created on first OIDC login.
           # The admin console only serves paid organization features and would
           # need the master key and DB credentials, so it stays off.
           PENPOT_FLAGS: &flags >-
@@ -47,7 +47,7 @@ controllers:
             enable-access-tokens
             enable-webhooks
             enable-auto-file-snapshot
-          PENPOT_OIDC_NAME: Authelia
+          PENPOT_OIDC_NAME: Pocket ID
           PENPOT_BACKEND_URI: http://127.0.0.1:6060
           PENPOT_EXPORTER_URI: http://127.0.0.1:6061
           PENPOT_MCP_URI: http://127.0.0.1:4401
@@ -96,14 +96,14 @@ controllers:
           PENPOT_OBJECTS_STORAGE_S3_ENDPOINT: http://garage.garage.svc.cluster.local:3900
           PENPOT_OBJECTS_STORAGE_S3_REGION: eu-east-1
           PENPOT_OBJECTS_STORAGE_S3_BUCKET: penpot
-          PENPOT_OIDC_BASE_URI: https://auth.atoca.house
+          PENPOT_OIDC_BASE_URI: https://id.atoca.house
           PENPOT_OIDC_CLIENT_ID: penpot
           PENPOT_OIDC_SCOPES: openid profile email
-          # Authelia's id_token has no email/name without a claims policy.
+          # Read email/name from the userinfo endpoint.
           PENPOT_OIDC_USER_INFO_SOURCE: userinfo
-          # Authelia resolves to a LAN address, which the SSRF guard blocks.
+          # Pocket ID resolves to a LAN address, which the SSRF guard blocks.
           # Webhooks to in-cluster/LAN hosts stay blocked unless added here.
-          PENPOT_SSRF_ALLOWED_HOSTS: auth.atoca.house
+          PENPOT_SSRF_ALLOWED_HOSTS: id.atoca.house
           PENPOT_SMTP_SSL: "true"
           PENPOT_SMTP_TLS: "false"
           # Automatic version history: every 20 saves, or hourly while editing.

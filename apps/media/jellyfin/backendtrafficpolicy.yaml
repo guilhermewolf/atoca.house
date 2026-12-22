@@ -22,3 +22,34 @@ spec:
           limit:
             requests: 15
             unit: Minute
+---
+# Replaces (does not merge with) the Gateway-wide policy, which rewrites
+# 403/404/5xx into a redirect to error-pages. The Jellyfin Security plugin
+# answers with JSON errors that its pages act on, e.g. a 403 with
+# "stepUpRequired" opens the code prompt. So: same settings, no responseOverride.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
+metadata:
+  name: jellyfin-app
+  namespace: jellyfin
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: jellyfin-app
+  compressor:
+    - type: Zstd
+      zstd: {}
+    - type: Brotli
+      brotli: {}
+    - type: Gzip
+      gzip: {}
+  retry:
+    numRetries: 2
+    retryOn:
+      triggers:
+        - reset
+  tcpKeepalive: {}
+  timeout:
+    http:
+      requestTimeout: 0s

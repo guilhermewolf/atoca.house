@@ -97,7 +97,7 @@ indexer:
             podSelector:
               matchLabels:
                 k8s-app: kube-dns
-      # Return traffic from Authelia calls (see extraEgresses below).
+      # Return traffic from Pocket ID calls (see extraEgresses below).
       - from:
           - namespaceSelector:
               matchLabels:
@@ -107,7 +107,7 @@ indexer:
                 gateway.envoyproxy.io/owning-gateway-name: atoca-house-external
     extraEgresses: &oidcEgress
       # OIDC (indexer verifies tokens, dashboard exchanges codes):
-      # auth.atoca.house resolves to the external Gateway LB IP, which Cilium
+      # id.atoca.house resolves to the external Gateway LB IP, which Cilium
       # DNATs to the Envoy pods before policy, so allow those pods on any
       # port; a `port: 443` rule never matches (Envoy listens on 10443).
       - to:
@@ -139,9 +139,9 @@ dashboard:
   cred:
     existingSecret: dashboard-cred
   basicAuth:
-    # Dashboard login is Authelia-only: removes "basicauth" from
+    # Dashboard login is Pocket ID-only: removes "basicauth" from
     # opensearch_security.auth.type, so with openid alone the login page
-    # redirects straight to Authelia. Only affects the dashboard: the indexer's
+    # redirects straight to Pocket ID. Only affects the dashboard: the indexer's
     # basic_internal_auth_domain stays on, so filebeat/admin, kibanaserver and
     # reporter (report CronJob, Grafana datasource) keep HTTP basic auth.
     # Break-glass: set back to true, or curl the indexer API as admin.
@@ -151,10 +151,10 @@ dashboard:
     oidc:
       enabled: true
       primary: true
-      url: https://auth.atoca.house/.well-known/openid-configuration
-      logoutUrl: https://auth.atoca.house/logout
+      url: https://id.atoca.house/.well-known/openid-configuration
+      logoutUrl: https://id.atoca.house/api/oidc/end-session
       baseRedirectUrl: https://wazuh.atoca.house
-      issuer: https://auth.atoca.house
+      issuer: https://id.atoca.house
       scope: "openid profile email groups"
       existingSecret: wazuh-oidc
       config:
@@ -167,7 +167,7 @@ dashboard:
           backendRoles: ["admins"]
       customizeLoginButton:
         enabled: true
-        text: "Log in with Authelia"
+        text: "Log in with Pocket ID"
   networkPolicy:
     enabled: true
     extraIngresses: *looseIngress

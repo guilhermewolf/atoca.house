@@ -1,0 +1,20 @@
+---
+apiVersion: pocketid.internal/v1alpha1
+kind: PocketIDOIDCClient
+metadata:
+  name: bazarr
+spec:
+  name: Bazarr
+  clientID: bazarr
+  # The operator generates the client secret, values.yaml reads it.
+  secret:
+    name: bazarr-oidc-credentials
+    keys:
+      clientSecret: client_secret
+  pkceEnabled: true
+  callbackUrls:
+    - https://bazarr.atoca.house/auth/oidc/callback
+  launchUrl: https://bazarr.atoca.house
+  # Synced from LLDAP. Without a group everyone gets access.
+  allowedUserGroups:
+    - groupName: admins

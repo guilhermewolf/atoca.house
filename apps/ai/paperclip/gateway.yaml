@@ -1,0 +1,280 @@
+---
+# Dedicated gateway for the Paperclip pod. It is semi-trusted, and on the shared
+# gateways it could reach every app, including ones that fetch URLs server-side
+# (FlareSolverr, changedetection, web-check) and so relay into the cluster.
+# Only the routes in this file exist here. The pod gets here through hostAliases
+# (values.yaml); everyone else keeps using the normal gateways and DNS.
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/gateway.networking.k8s.io/gateway_v1.json
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: paperclip-agents
+  namespace: paperclip
+spec:
+  gatewayClassName: envoy
+  infrastructure:
+    annotations:
+      # Keep in sync with hostAliases in values.yaml.
+      lbipam.cilium.io/ips: 192.168.60.12
+  listeners:
+    - name: https
+      protocol: HTTPS
+      port: 443
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchExpressions:
+              - key: kubernetes.io/metadata.name
+                operator: In
+                values: [authelia, kaneo, litellm, n8n, outline, paperclip, postiz]
+      tls:
+        certificateRefs:
+          - kind: Secret
+            group: ""
+            name: paperclip-agents-tls
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cert-manager.io/certificate_v1.json
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: paperclip-agents-tls
+  namespace: paperclip
+spec:
+  dnsNames:
+    - auth.atoca.house
+    - kaneo.atoca.house
+    - litellm.atoca.house
+    - n8n.atoca.house
+    - outline.atoca.house
+    - paperclip.atoca.house
+    - postiz.atoca.house
+  issuerRef:
+    kind: ClusterIssuer
+    name: cloudflare-prod
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+    rotationPolicy: Always
+  secretName: paperclip-agents-tls
+---
+# No request timeout: LLM answers and MCP streams run for minutes.
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/gateway.envoyproxy.io/backendtrafficpolicy_v1alpha1.json
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: BackendTrafficPolicy
+metadata:
+  name: paperclip-agents
+  namespace: paperclip
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: paperclip-agents
+  tcpKeepalive: {}
+  timeout:
+    http:
+      requestTimeout: 0s
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: paperclip-agents
+  namespace: authelia
+  annotations: # no second DNS record, no second uptime check
+    external-dns.alpha.kubernetes.io/controller: none
+    gatus.home-operations.com/enabled: "false"
+spec:
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: paperclip-agents
+      namespace: paperclip
+  hostnames:
+    - auth.atoca.house
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - group: ""
+          kind: Service
+          name: authelia
+          port: 80
+          weight: 1
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: paperclip-agents
+  namespace: kaneo
+  annotations: # no second DNS record, no second uptime check
+    external-dns.alpha.kubernetes.io/controller: none
+    gatus.home-operations.com/enabled: "false"
+spec:
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: paperclip-agents
+      namespace: paperclip
+  hostnames:
+    - kaneo.atoca.house
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - group: ""
+          kind: Service
+          name: kaneo
+          port: 5173
+          weight: 1
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: paperclip-agents
+  namespace: litellm
+  annotations: # no second DNS record, no second uptime check
+    external-dns.alpha.kubernetes.io/controller: none
+    gatus.home-operations.com/enabled: "false"
+spec:
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: paperclip-agents
+      namespace: paperclip
+  hostnames:
+    - litellm.atoca.house
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - group: ""
+          kind: Service
+          name: litellm
+          port: 4000
+          weight: 1
+---
+# MCP only. n8n's /webhook and /form paths start live workflows without a login,
+# which can message real guests, so agents must not reach them.
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: paperclip-agents
+  namespace: n8n
+  annotations: # no second DNS record, no second uptime check
+    external-dns.alpha.kubernetes.io/controller: none
+    gatus.home-operations.com/enabled: "false"
+spec:
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: paperclip-agents
+      namespace: paperclip
+  hostnames:
+    - n8n.atoca.house
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /mcp-server
+        - path:
+            type: PathPrefix
+            value: /mcp-oauth
+        - path:
+            type: PathPrefix
+            value: /.well-known
+      backendRefs:
+        - group: ""
+          kind: Service
+          name: n8n
+          port: 80
+          weight: 1
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: paperclip-agents
+  namespace: outline
+  annotations: # no second DNS record, no second uptime check
+    external-dns.alpha.kubernetes.io/controller: none
+    gatus.home-operations.com/enabled: "false"
+spec:
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: paperclip-agents
+      namespace: paperclip
+  hostnames:
+    - outline.atoca.house
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - group: ""
+          kind: Service
+          name: outline
+          port: 8080
+          weight: 1
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: paperclip-agents
+  namespace: paperclip
+  annotations: # no second DNS record, no second uptime check
+    external-dns.alpha.kubernetes.io/controller: none
+    gatus.home-operations.com/enabled: "false"
+spec:
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: paperclip-agents
+      namespace: paperclip
+  hostnames:
+    - paperclip.atoca.house
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - group: ""
+          kind: Service
+          name: paperclip
+          port: 3100
+          weight: 1
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: paperclip-agents
+  namespace: postiz
+  annotations: # no second DNS record, no second uptime check
+    external-dns.alpha.kubernetes.io/controller: none
+    gatus.home-operations.com/enabled: "false"
+spec:
+  parentRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: paperclip-agents
+      namespace: paperclip
+  hostnames:
+    - postiz.atoca.house
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - group: ""
+          kind: Service
+          name: postiz
+          port: 5000
+          weight: 1

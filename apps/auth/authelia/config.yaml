@@ -114,6 +114,9 @@ data:
         # per app. Supersets are kept explicitly in LLDAP (household ⊂ family).
         # App-side role mapping (admin flags) uses the same audience groups.
         authorization_policies:
+          # Used by Kaneo and Outline only. kf-agents = the Kitchen Frequencies
+          # bot user, which must not reach any other client: before reusing this
+          # policy elsewhere, give the bot its own.
           household_friends:
             default_policy: 'deny'
             rules:
@@ -121,6 +124,7 @@ data:
                 subject:
                   - ["group:household"]
                   - ["group:friends"]
+                  - ["group:kf-agents"]
           # Every person (household is a subset of family); excludes svc accounts.
           family_friends:
             default_policy: 'deny'

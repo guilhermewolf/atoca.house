@@ -94,7 +94,69 @@ controllers:
             drop:
               - "ALL"
 
+      # Headless browser for the agents (Playwright MCP over CDP,
+      # http://127.0.0.1:9222). Same image and flags as karakeep.
+      chrome:
+        image:
+          repository: ghcr.io/karakeep-app/karakeep-chrome
+          tag: 159.0.8154.112-r1@sha256:262d67285177e3cb00dd3746a5eb863330847f4826fb1888624396eeea6a78fc
+        # Not the image entrypoint: its socat publishes DevTools on 0.0.0.0.
+        # sh stays PID 1 to reap exited renderers. karakeep's fix for that,
+        # shareProcessNamespace, would let Chrome (same UID) read the app's
+        # environment through /proc, secrets included.
+        command:
+          - /bin/sh
+          - -c
+          - |
+            karakeep-chrome "$@" &
+            pid=$!
+            trap 'kill $pid' TERM INT
+            wait $pid
+          - chrome
+        args:
+          - --no-sandbox
+          - --headless=new
+          - --no-first-run
+          - --no-default-browser-check
+          - --user-data-dir=/tmp/chrome-profile
+          - --use-angle=swiftshader
+          - --enable-unsafe-swiftshader
+          - --remote-debugging-address=127.0.0.1
+          - --remote-debugging-port=9222
+          - --disable-gpu
+          - --disable-dev-shm-usage
+          - --hide-scrollbars
+          - --disable-blink-features=AutomationControlled
+          - --window-size=1440,900
+        securityContext:
+          runAsUser: 1000
+          runAsGroup: 1000
+          runAsNonRoot: true
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities:
+            drop:
+              - "ALL"
+        resources:
+          requests:
+            cpu: 10m
+            memory: 256Mi
+          limits:
+            memory: 2Gi
+
 defaultPodOptions:
+  # Send the pod to its own gateway (gateway.yaml) instead of the shared ones,
+  # which networkpolicy.yaml blocks. A host missing here is unreachable.
+  hostAliases:
+    - ip: 192.168.60.12
+      hostnames:
+        - auth.atoca.house
+        - kaneo.atoca.house
+        - litellm.atoca.house
+        - n8n.atoca.house
+        - outline.atoca.house
+        - paperclip.atoca.house
+        - postiz.atoca.house
   securityContext:
     seccompProfile: { type: RuntimeDefault }
     fsGroup: 1000
@@ -130,13 +192,24 @@ persistence:
     type: persistentVolumeClaim
     storageClass: ceph-block
     accessMode: ReadWriteOnce
-    size: 5Gi
-    globalMounts:
-      - path: /paperclip
+    size: 20Gi
+    advancedMounts:
+      paperclip:
+        app:
+          - path: /paperclip
   postgres-ca:
     type: configMap
     name: postgres-ca
-    globalMounts:
-      - path: /etc/ssl/postgres/ca.crt
-        subPath: ca.crt
-        readOnly: true
+    advancedMounts:
+      paperclip:
+        app:
+          - path: /etc/ssl/postgres/ca.crt
+            subPath: ca.crt
+            readOnly: true
+  chrome-tmp:
+    type: emptyDir
+    sizeLimit: 2Gi
+    advancedMounts:
+      paperclip:
+        chrome:
+          - path: /tmp

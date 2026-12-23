@@ -1,0 +1,95 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumnetworkpolicy_v2.json
+# Paperclip agents run Claude Code with a shell inside this pod, so it is
+# semi-trusted: allow-list both directions, everything else is dropped
+# (Dragonfly, MCP proxies, Kubernetes API, NAS, LAN).
+# Volsync mover pods don't carry these labels and stay unrestricted.
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: paperclip
+  namespace: paperclip
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: paperclip
+      app.kubernetes.io/controller: paperclip
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: ANY
+    # All instances, not just the primary: a failover must not need a relabel.
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: cnpg-cluster
+            cnpg.io/cluster: postgres
+            cnpg.io/podRole: instance
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: litellm
+            app.kubernetes.io/name: litellm
+      toPorts:
+        - ports:
+            - port: "4000"
+              protocol: TCP
+    # *.atoca.house, only the apps routed in gateway.yaml. Policy sees the Envoy
+    # pods after load balancing, so the port is the listener's 10443, not 443.
+    # Never add the shared gateways: any app on them becomes reachable, because
+    # an SNI filter is bypassed by sending another Host header.
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: paperclip
+            gateway.envoyproxy.io/owning-gateway-name: paperclip-agents
+      toPorts:
+        - ports:
+            - port: "10443"
+              protocol: TCP
+    # Public internet only.
+    - toCIDRSet:
+        - cidr: 0.0.0.0/0
+          except:
+            - 10.0.0.0/8
+            - 100.64.0.0/10
+            - 169.254.0.0/16
+            - 172.16.0.0/12
+            - 192.168.0.0/16
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+  ingress:
+    # User traffic. Kubelet probes come from the host, which Cilium allows.
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            gateway.envoyproxy.io/owning-gateway-name: atoca-house-internal
+      toPorts:
+        - ports:
+            - port: "3100"
+              protocol: TCP
+    # Replies from the egress targets above. With loadBalancer.mode=dsr they
+    # can miss conntrack and get dropped, so these must stay port-less
+    # (see apps/media/vidya/networkpolicy.yaml).
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            k8s-app: kube-dns
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: cnpg-cluster
+            cnpg.io/cluster: postgres
+            cnpg.io/podRole: instance
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: litellm
+            app.kubernetes.io/name: litellm
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: paperclip
+            gateway.envoyproxy.io/owning-gateway-name: paperclip-agents

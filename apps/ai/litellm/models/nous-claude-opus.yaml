@@ -8,12 +8,24 @@ metadata:
 spec:
   modelName: nous-claude-opus
   params:
-    model: openai/~anthropic/claude-opus-latest
-    apiBase: https://inference-api.nousresearch.com/v1
+    # anthropic/ = Nous' native Messages route (LiteLLM appends /v1/messages).
+    # Through openai/, Claude Code gets no prompt caching and its spend is
+    # logged as $0, so key budgets never trigger.
+    model: anthropic/~anthropic/claude-opus-latest
+    apiBase: https://inference-api.nousresearch.com
     apiKeyRef:
       name: litellm-secret
       key: NOUS_API_KEY
     dropParams: true
+    # USD per token from Nous /v1/models (2026-12-23); LiteLLM can't price a
+    # ~latest alias. Update when the alias moves to a model with other prices.
+    additional:
+      input_cost_per_token: 0.000004
+      output_cost_per_token: 0.00002
+      cache_creation_input_token_cost: 0.000005
+      cache_creation_input_token_cost_above_1hr: 0.000008
+      cache_read_input_token_cost: 0.0000002
   info:
     supportsFunctionCalling: true
     supportsVision: true
+    supportsPromptCaching: true

@@ -28,7 +28,7 @@ controllers:
       ledfx:
         image:
           repository: ghcr.io/ledfx/ledfx
-          tag: edge@sha256:8d37378dd0f70a690181652d151e6664aec2b52096034eb86a1a40bc0e0c2826
+          tag: edge@sha256:34208a73d701355730dc1f8b92d84c0e7587421d9bd7f572a9066434b036905b
         args:
           - --offline
           - --clear-effects

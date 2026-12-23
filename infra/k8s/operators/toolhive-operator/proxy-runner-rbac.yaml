@@ -1,0 +1,29 @@
+---
+# ToolHive's proxy runner looks up Service "<name>", but the Role the operator
+# generates only allows "mcp-<name>". The resulting 403s (~120k/day) page as
+# Wazuh rule 100106. The operator overwrites its own Roles, so grant it here.
+# Remove once fixed upstream (GetWorkloadInfo in pkg/container/kubernetes/client.go).
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: toolhive-proxy-runner-services
+  namespace: mcp
+rules:
+  - apiGroups: [""]
+    resources: ["services"]
+    verbs: ["get"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: toolhive-proxy-runner-services
+  namespace: mcp
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: toolhive-proxy-runner-services
+subjects:
+  # Every ServiceAccount in mcp, so new MCP servers are covered automatically.
+  - apiGroup: rbac.authorization.k8s.io
+    kind: Group
+    name: system:serviceaccounts:mcp

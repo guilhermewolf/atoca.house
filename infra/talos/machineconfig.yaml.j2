@@ -58,6 +58,9 @@ machine:
     disableManifestsDirectory: true
     extraConfig:
       serializeImagePulls: false
+      # Images unpack onto the same system disk as etcd. Unlimited parallel pulls
+      # during a mass ArgoCD sync pushed etcd commits from 5ms to 365ms.
+      maxParallelImagePulls: 2
       imageGCHighThresholdPercent: 60
       imageGCLowThresholdPercent: 45
       imageMinimumGCAge: 5m

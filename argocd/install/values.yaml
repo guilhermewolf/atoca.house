@@ -274,8 +274,10 @@ controller:
 
   # Headroom for a large app count (100+ Applications).
   # Defaults are operation=10, status=20, kubectl-parallelism=20.
+  # Operations stay low on purpose: 25 parallel syncs flooded etcd with writes
+  # and image pulls (API apply p99 went from 25ms to 3.3s).
   args:
-    - --operation-processors=25
+    - --operation-processors=8
     - --status-processors=50
     - --kubectl-parallelism-limit=20
 

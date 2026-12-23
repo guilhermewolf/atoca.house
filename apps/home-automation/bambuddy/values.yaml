@@ -113,7 +113,7 @@ controllers:
         image:
           # renovate: datasource=docker depName=ghcr.io/thespaghettidetective/obico-ml-api-cpu
           repository: ghcr.io/thespaghettidetective/obico-ml-api-cpu
-          tag: 2026.12.5@sha256:4932349fa2dfd11dfe58ade46b868eaf851242095980c1d5e2d450029bf7815e
+          tag: 2026.12.22@sha256:604bdcffb664bdf2c4e6babce9933de431f3c5af900ad3bb3a2761a8401d452c
         # Loopback only: the pod IP is also on the IoT VLAN (net1).
         command: ["gunicorn", "--bind", "127.0.0.1:3333", "--workers", "1", "--timeout", "120", "wsgi"]
         probes:

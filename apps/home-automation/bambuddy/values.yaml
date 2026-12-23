@@ -65,7 +65,7 @@ controllers:
         resources:
           requests:
             cpu: 50m
-            memory: 256Mi
+            memory: 512Mi
           limits:
             memory: 2Gi
       # Server-side slicing. Bambu Studio over OrcaSlicer: Orca 2.3.x/2.4-dev CLI
@@ -104,7 +104,7 @@ controllers:
         resources:
           requests:
             cpu: 100m
-            memory: 256Mi
+            memory: 128Mi
           limits:
             memory: 4Gi
       # AI failure detection (spaghetti etc). Settings -> Failure Detection:

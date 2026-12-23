@@ -20,7 +20,7 @@ controllers:
         resources:
           requests:
             cpu: 25m
-            memory: 256Mi
+            memory: 128Mi
           limits:
             memory: 500Mi
 defaultPodOptions:

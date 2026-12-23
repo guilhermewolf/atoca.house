@@ -95,6 +95,12 @@ spec:
                 claimName: grafana-pvc
           containers:
             - name: grafana
+              resources:
+                requests:
+                  cpu: 100m
+                  memory: 512Mi
+                limits:
+                  memory: 1536Mi
               env:
                 - name: GF_SECURITY_ADMIN_USER
                   valueFrom:

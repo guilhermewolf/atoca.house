@@ -70,11 +70,13 @@ prometheus:
               storage: 100Gi
     # TSDB lives on ceph-block, so every compaction pass reads blocks back over
     # the network from all 4 OSDs and converges on whichever node runs this pod.
-    # 14d/727k series was ~34GB on disk and drove ~113MB/s of cluster-wide reads,
-    # which starved etcd raft on the shared bond0. 7d halves block size and read
-    # volume. retentionSize is a safety net below the PVC, not the binding limit.
-    retention: 7d
-    retentionSize: "20GB"
+    # 14d once drove ~113MB/s of cluster-wide reads and starved etcd raft on the
+    # shared bond0, but that was with a 3000Mi memory limit (no page cache). At
+    # 6Gi reads are ~0.35MB/s, so 30d is affordable (~2.4GB/day, ~75GB total) and
+    # gives krr a month of history. If Ceph reads or etcd latency climb as blocks
+    # grow, lower this again. retentionSize is a safety net below the 100Gi PVC.
+    retention: 30d
+    retentionSize: "85GB"
     walCompression: true
   ingress:
     enabled: false

@@ -45,8 +45,8 @@ controllers:
           LIBVA_DRIVER_NAME: radeonsi
         resources:
           requests:
-            cpu: 500m
-            memory: 256Mi
+            cpu: 50m
+            memory: 128Mi
             amd.com/gpu: 1
           limits:
             memory: 2Gi

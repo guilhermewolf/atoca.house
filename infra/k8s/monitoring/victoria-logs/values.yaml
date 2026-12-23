@@ -16,7 +16,7 @@ server:
   # 7d p90 ~1.2Gi, max ~1.7Gi
   resources:
     requests:
-      memory: 1280Mi
+      memory: 1Gi
     limits:
       memory: 2560Mi
   persistentVolume:

@@ -54,8 +54,8 @@ controllers:
           capabilities: { drop: ["ALL"] }
         resources:
           requests:
-            cpu: 200m
-            memory: 384Mi
+            cpu: 320m
+            memory: 256Mi
           limits:
             # A 4K render holds a few 3840x2160 RGBA layers (~33 MB each) plus the
             # native frame; ffmpeg seeks into 20-30 GB sets. 2Gi is a guard.

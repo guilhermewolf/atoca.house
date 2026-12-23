@@ -29,7 +29,7 @@ controllers:
         resources:
           requests:
             cpu: 10m
-            memory: 64Mi
+            memory: 256Mi
           limits:
             memory: 1500Mi
         securityContext: &securityContext

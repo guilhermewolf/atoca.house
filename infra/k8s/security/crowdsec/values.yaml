@@ -281,7 +281,7 @@ agent:
   resources:
     requests:
       cpu: 25m
-      memory: 192Mi
+      memory: 64Mi
     limits:
       memory: 512Mi
   podAnnotations:

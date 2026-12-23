@@ -52,7 +52,7 @@ controllers:
             cpu: 10m
             memory: 96Mi
           limits:
-            memory: 128Mi
+            memory: 256Mi
     pod:
       topologySpreadConstraints:
         - maxSkew: 1

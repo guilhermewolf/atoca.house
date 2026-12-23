@@ -49,16 +49,20 @@ deschedulerPolicy:
                     - name: ceph-block
         - name: LowNodeUtilization
           args:
-            # Relative to cluster mean: under = all < mean-10, over = any > mean+10.
+            # Relative to cluster mean: under = memory < mean-5, over = memory > mean+5.
+            # Memory only: "under" needs *every* listed resource below its line, so
+            # with cpu and pods listed, node-01 (66% memory but 85 pods) never
+            # qualified and nothing was ever evicted (2026-12-23).
             useDeviationThresholds: true
             thresholds:
-              cpu: 10
-              memory: 10
-              pods: 10
+              memory: 5
             targetThresholds:
-              cpu: 10
-              memory: 10
-              pods: 10
+              memory: 5
+            # BestEffort pods are evicted first, which would kill running CI jobs.
+            evictableNamespaces:
+              exclude:
+                - arc-runners
+                - arc-diff-runners
             # One pod per node per hourly cycle. A four-node reboot sweep still
             # unwinds overnight. evictionLimits takes only `node` - the
             # cluster-wide ceiling is maxNoOfPodsToEvictTotal on the policy root.

@@ -47,8 +47,8 @@ controllers:
           readiness: *probes
         resources:
           requests:
-            cpu: 125m
-            memory: 384Mi
+            cpu: 320m
+            memory: 640Mi
           limits:
             memory: 2Gi
         securityContext:

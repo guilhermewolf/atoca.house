@@ -15,7 +15,7 @@ controllers:
         resources:
           requests:
             cpu: 10m
-            memory: 256Mi
+            memory: 64Mi
           limits:
             # ffmpeg screenshots/audio analysis spike memory
             memory: 4Gi

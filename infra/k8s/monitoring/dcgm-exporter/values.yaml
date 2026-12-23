@@ -44,10 +44,10 @@ controllers:
         resources:
           requests:
             cpu: 100m
-            memory: 128Mi
+            memory: 512Mi
           limits:
             cpu: 200m
-            memory: 512Mi
+            memory: 768Mi
         securityContext:
           allowPrivilegeEscalation: false
           capabilities: { drop: ["ALL"] }

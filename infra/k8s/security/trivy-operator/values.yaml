@@ -37,6 +37,11 @@ trivy:
     limits:
       cpu: 500m
       memory: 1Gi
+  server:
+    resources:
+      requests:
+        cpu: 25m
+        memory: 128Mi
 
 trivyOperator:
   skipResourceByLabels: "app.kubernetes.io/created-by=volsync"

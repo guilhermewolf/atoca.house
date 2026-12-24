@@ -5,7 +5,7 @@
 services:
   wazuh-agent:
     # renovate: datasource=docker depName=wazuh/wazuh-agent
-    image: docker.io/wazuh/wazuh-agent:4.14.11@sha256:24b5a0e2352e993ef2ef928c43964625dae12a3a39521feaefbffee419955554
+    image: docker.io/wazuh/wazuh-agent:4.14.12@sha256:08c4312b431bed7e4d1cb8f8d8e6e6fc92b6a6c66989d0e694984183f761db30
     container_name: wazuh-agent
     hostname: unraid
     network_mode: host

@@ -15,7 +15,7 @@ spec:
   launchUrl: https://vidya.atoca.house
   # Synced from LLDAP. Without a group everyone gets access.
   allowedUserGroups:
-    - groupName: household
+    - groupName: work
 ---
 apiVersion: pocketid.internal/v1alpha1
 kind: PocketIDOIDCClient
@@ -30,4 +30,4 @@ spec:
     - https://vidya.atoca.house/api/auth/oidc/callback
   # Synced from LLDAP. Without a group everyone gets access.
   allowedUserGroups:
-    - groupName: household
+    - groupName: work

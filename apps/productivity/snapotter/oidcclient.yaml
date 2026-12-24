@@ -13,4 +13,4 @@ spec:
   launchUrl: https://tools.atoca.house
   # Synced from LLDAP. Without a group everyone gets access.
   allowedUserGroups:
-    - groupName: household
+    - groupName: work

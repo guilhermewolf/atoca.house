@@ -17,6 +17,8 @@ spec:
     - https://wazuh.atoca.house
     - https://wazuh.atoca.house/
   launchUrl: https://wazuh.atoca.house
+  # Asks for the passkey on every sign-in, even with a live Pocket ID session.
+  requiresReauthentication: true
   # Managed in Pocket ID. Without a group everyone gets access.
   allowedUserGroups:
     - groupName: admins

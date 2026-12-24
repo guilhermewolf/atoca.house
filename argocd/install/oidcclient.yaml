@@ -15,6 +15,8 @@ spec:
   callbackUrls:
     - https://argocd.atoca.house/auth/callback
   launchUrl: https://argocd.atoca.house
+  # Asks for the passkey on every sign-in, even with a live Pocket ID session.
+  requiresReauthentication: true
   # Managed in Pocket ID. Without a group everyone gets access.
   allowedUserGroups:
     - groupName: admins

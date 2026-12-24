@@ -11,6 +11,8 @@ spec:
   callbackUrls:
     - https://pgadmin.atoca.house/oauth2/authorize
   launchUrl: https://pgadmin.atoca.house
+  # Asks for the passkey on every sign-in, even with a live Pocket ID session.
+  requiresReauthentication: true
   # Managed in Pocket ID. Without a group everyone gets access.
   allowedUserGroups:
     - groupName: admins

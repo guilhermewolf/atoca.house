@@ -1,0 +1,37 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: pocket-id
+spec:
+  groups:
+    - name: pocket-id.rules
+      rules:
+        - alert: PocketIDDown
+          expr: |-
+            (sum(up{job="pocket-id"}) or vector(0)) == 0
+          for: 5m
+          annotations:
+            summary: >-
+              Pocket ID is down, nobody can sign in to any app
+          labels:
+            severity: critical
+        - alert: PocketIDServerErrors
+          expr: |-
+            sum(increase(http_server_request_duration_seconds_count{job="pocket-id",http_response_status_code=~"5.."}[10m])) > 5
+          for: 5m
+          annotations:
+            summary: >-
+              Pocket ID answered {{ $value | humanize }} requests with a server error in 10 minutes
+          labels:
+            severity: critical
+        # The audit log leaves out failed sign-ins, the request metrics have them.
+        - alert: PocketIDSignInFailures
+          expr: |-
+            sum(increase(http_server_request_duration_seconds_count{job="pocket-id",http_route=~"/api/webauthn/login/.*|/api/one-time-access-token",http_response_status_code=~"4.."}[15m])) > 15
+          annotations:
+            summary: >-
+              {{ $value | humanize }} failed Pocket ID sign-ins in 15 minutes
+          labels:
+            severity: warning

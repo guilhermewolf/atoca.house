@@ -35,7 +35,14 @@ spec:
     homePageUrl: /settings/apps
     sessionDuration: 10080 # minutes = 7 days
   userManagement:
-    allowUserSignups: disabled
+    # Invite only: an account needs a signup link made by an admin.
+    allowUserSignups: withToken
+  emailNotifications:
+    loginCodes: enabled
+    # Admins stay passkey only, else their inbox is enough to take over Pocket ID.
+    loginCodesForAdmins: false
+    # Some apps match accounts by email, so a new account has to prove it owns it.
+    verificationMode: required
   trustedProxies:
     enabled: true
     cidrs: ["10.244.0.0/16"]
@@ -65,6 +72,12 @@ spec:
       memory: 256Mi
   metrics:
     enabled: true
+  auditLogRetentionDays: 365
+  # Sign-ins and admin changes for the Grafana dashboard. VictoriaLogs keeps
+  # them for days only, the full history stays in Pocket ID.
+  auditLogStream:
+    url:
+      value: http://victoria-logs-server.victoria-logs.svc.cluster.local:9428/insert/jsonline?_stream_fields=source&_msg_field=eventType&_time_field=time
   route:
     enabled: true
     annotations:

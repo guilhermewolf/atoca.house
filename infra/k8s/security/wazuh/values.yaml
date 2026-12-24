@@ -43,14 +43,14 @@ indexer:
     repository: wazuh/wazuh-indexer
     tag: 4.14.11@sha256:d7ebaad728e966403060912bc015a2618e152ac0459b66e8cc91db9ef06eeaea
   env:
-    OPENSEARCH_JAVA_OPTS: "-Xms1g -Xmx1g -Dlog4j2.formatMsgNoLookups=true"
+    OPENSEARCH_JAVA_OPTS: "-Xms512m -Xmx512m -Dlog4j2.formatMsgNoLookups=true"
     CLUSTER_NAME: "wazuh"
     NETWORK_HOST: "0.0.0.0"
     DISABLE_INSTALL_DEMO_CONFIG: "true"
   resources:
     requests:
       cpu: 250m
-      memory: 2560Mi  # 7d p90 ~2.4Gi (JVM, steady)
+      memory: 2Gi  # 512m heap + ~1.3Gi JVM/plugin overhead; old gen peaks <200Mi
     limits:
       cpu: null # drop chart default (1 core); repo runs without CPU limits
       memory: 3Gi
@@ -227,12 +227,17 @@ wazuh:
     # pod stayed Running/Ready for a day (dashboard API calls all 500). Fail
     # when any daemon is down, except maild/agentlessd/csyslogd (disabled by
     # config). Daemons are up ~10s after start; 4x30s tolerates a slow boot.
+    # Ownership check: the chart hardcodes fsGroup 101, the image's wazuh group
+    # is 999. A kubelet restart re-applies 101 under the running daemons, which
+    # then can't open queue/db (2026-12-23: dashboard API 400/429 for a day).
+    # A container restart fixes it: the image's init chowns 101 back to 999.
     livenessProbe: &managerLiveness
       exec:
         command:
           - sh
           - -c
           - >-
+            test "$(stat -c %G /var/ossec/queue)" = wazuh &&
             ! /var/ossec/bin/wazuh-control status | grep "not running"
             | grep -vE "^wazuh-(maild|agentlessd|csyslogd) "
       initialDelaySeconds: 120
@@ -247,6 +252,7 @@ wazuh:
           - sh
           - -c
           - >-
+            test "$(stat -c %G /var/ossec/queue)" = wazuh &&
             ! /var/ossec/bin/wazuh-control status | grep "not running"
             | grep -vE "^wazuh-(maild|agentlessd|csyslogd) "
       initialDelaySeconds: 15

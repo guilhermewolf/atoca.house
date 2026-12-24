@@ -111,8 +111,9 @@ route:
           - type: ResponseHeaderModifier
             responseHeaderModifier:
               set:
+                # wasm-unsafe-eval: Moonfin web (/Moonfin/Web/) is Flutter WebAssembly
                 - name: Content-Security-Policy
-                  value: "default-src 'self'; script-src 'self' 'unsafe-inline' blob: https://www.gstatic.com https://www.youtube.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: data:; worker-src 'self' blob:; connect-src 'self' wss://jellyfin.atoca.house https://www.gstatic.com; font-src 'self' data:; frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
+                  value: "default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob: https://www.gstatic.com https://www.youtube.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: data:; worker-src 'self' blob:; connect-src 'self' wss://jellyfin.atoca.house https://www.gstatic.com; font-src 'self' data:; frame-src 'self' https://www.youtube.com https://www.youtube-nocookie.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'"
         matches:
           - path:
               type: PathPrefix

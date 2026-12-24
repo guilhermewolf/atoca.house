@@ -161,6 +161,8 @@ persistence:
         subPath: metadata
       - path: /config/data/introskipper
         subPath: introskipper
+      - path: /config/data/trickplay
+        subPath: trickplay
 
   cache:
     enabled: true
@@ -179,12 +181,6 @@ persistence:
     server: nas.internal
     path: /mnt/user/data
     globalMounts:
-      - path: /media/tv
-        subPath: media/tv
-        readOnly: true
-      - path: /media/movies
-        subPath: media/movies
-        readOnly: true
-      - path: /media/anime
-        subPath: media/anime
+      - path: /media
+        subPath: media
         readOnly: true

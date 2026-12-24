@@ -94,12 +94,13 @@ resource "cloudflare_ruleset" "waf_custom" {
       logging = { enabled = true }
     },
     # Free plan caps custom rules at 5, so extra block conditions go here.
-    # Browsers never brotli-encode request bodies; the last clause closes the
-    # inbound path to the Node.js Brotli decoder RCE (CVE-2026-111497).
+    # Browsers never brotli-encode request bodies; the content-encoding clause
+    # closes the inbound path to the Node.js Brotli decoder RCE (CVE-2026-111497).
+    # Jellyfin is only reachable from the Netherlands and Brazil.
     {
       ref         = "5bae6253cede4e9c9119f8637113ad54"
       description = "Block Common Attacks"
-      expression  = "(http.request.uri.path contains \"wp-admin\") or (http.request.uri.path contains \"phpMyAdmin\") or (http.request.uri.path contains \".env\") or (http.request.uri.path contains \".git\") or (http.request.uri.path contains \"wp-content\") or any(lower(http.request.headers[\"content-encoding\"][*])[*] contains \"br\")"
+      expression  = "(http.request.uri.path contains \"wp-admin\") or (http.request.uri.path contains \"phpMyAdmin\") or (http.request.uri.path contains \".env\") or (http.request.uri.path contains \".git\") or (http.request.uri.path contains \"wp-content\") or any(lower(http.request.headers[\"content-encoding\"][*])[*] contains \"br\") or (http.host eq \"jellyfin.atoca.house\" and not ip.src.country in {\"NL\" \"BR\"})"
       action      = "block"
     },
     {

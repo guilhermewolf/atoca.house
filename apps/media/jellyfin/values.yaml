@@ -162,18 +162,16 @@ persistence:
       - path: /config/data/introskipper
         subPath: introskipper
 
-  transcode:
-    enabled: true
-    type: emptyDir
-    globalMounts:
-      - path: /transcode
   cache:
     enabled: true
     type: emptyDir
+    # Transcodes live in /cache/transcodes; going over the limit evicts the pod
+    sizeLimit: 20Gi
     globalMounts:
       - path: /cache
   tmp:
     type: emptyDir
+    sizeLimit: 2Gi
     globalMounts:
       - path: /tmp
   media:
@@ -181,6 +179,12 @@ persistence:
     server: nas.internal
     path: /mnt/user/data
     globalMounts:
-      - path: /media
-        subPath: media
-        readOnly: false
+      - path: /media/tv
+        subPath: media/tv
+        readOnly: true
+      - path: /media/movies
+        subPath: media/movies
+        readOnly: true
+      - path: /media/anime
+        subPath: media/anime
+        readOnly: true

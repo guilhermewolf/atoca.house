@@ -1,8 +1,9 @@
 ---
 # morgoved/wazuh-helm values (Wazuh SIEM/XDR) for atoca.house.
 #
-# Topology: 3 indexers (OpenSearch), 1 master + 2 workers (manager), 1
-# dashboard. Indexers/managers on ceph-block. Agents and syslog senders
+# Topology: 1 indexer (OpenSearch), 1 master + 1 worker (manager), 1
+# dashboard: enough for ~5 agents + k8s audit + UniFi. Keep the worker: the
+# chart opens syslog (514) on workers only. Indexers/managers on ceph-block. Agents and syslog senders
 # outside the cluster reach the managers through one Cilium LB-IPAM IP
 # (192.168.60.136, BGP-advertised, DNS wazuh-manager.atoca.house).
 #
@@ -37,7 +38,9 @@ certificates:
     locality: Homelab
 
 indexer:
-  replicas: 3
+  # Do not just lower this: drain shards and vote nodes out first, or the
+  # remaining node loses quorum and data. Ceph keeps 3 copies of the disk.
+  replicas: 1
   images:
     # renovate: datasource=docker depName=wazuh/wazuh-indexer
     repository: wazuh/wazuh-indexer
@@ -356,7 +359,7 @@ wazuh:
       </ruleset>
 
   worker:
-    replicas: 2
+    replicas: 1
     annotations:
       reloader.stakater.com/auto: "true"
     resources:

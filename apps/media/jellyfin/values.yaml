@@ -61,7 +61,7 @@ defaultPodOptions:
     runAsUser: 99
     runAsGroup: 100
     fsGroup: 100
-    fsGroupChangePolicy: Always
+    fsGroupChangePolicy: OnRootMismatch
     seccompProfile:
       type: RuntimeDefault
     supplementalGroups:

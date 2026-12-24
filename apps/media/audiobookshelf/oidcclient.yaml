@@ -15,7 +15,7 @@ spec:
     - https://audiobookshelf.atoca.house/auth/openid/callback
     - https://audiobookshelf.atoca.house/auth/openid/mobile-redirect
   launchUrl: https://audiobookshelf.atoca.house
-  # Synced from LLDAP. Without a group everyone gets access.
+  # Managed in Pocket ID. Without a group everyone gets access.
   allowedUserGroups:
     - groupName: family
     - groupName: friends

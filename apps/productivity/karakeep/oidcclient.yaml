@@ -10,6 +10,6 @@ spec:
   callbackUrls:
     - https://karakeep.atoca.house/api/auth/callback/custom
   launchUrl: https://karakeep.atoca.house
-  # Synced from LLDAP. Without a group everyone gets access.
+  # Managed in Pocket ID. Without a group everyone gets access.
   allowedUserGroups:
     - groupName: household

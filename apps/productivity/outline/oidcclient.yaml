@@ -12,7 +12,7 @@ spec:
   callbackUrls:
     - https://outline.atoca.house/auth/oidc.callback
   launchUrl: https://outline.atoca.house
-  # Synced from LLDAP. Without a group everyone gets access.
+  # Managed in Pocket ID. Without a group everyone gets access.
   allowedUserGroups:
     - groupName: household
     - groupName: friends

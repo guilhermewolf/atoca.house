@@ -15,6 +15,6 @@ spec:
   callbackUrls:
     - https://argocd.atoca.house/auth/callback
   launchUrl: https://argocd.atoca.house
-  # Synced from LLDAP. Without a group everyone gets access.
+  # Managed in Pocket ID. Without a group everyone gets access.
   allowedUserGroups:
     - groupName: admins

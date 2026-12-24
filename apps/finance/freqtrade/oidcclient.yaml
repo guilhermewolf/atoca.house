@@ -13,6 +13,6 @@ spec:
   callbackUrls:
     - https://freqtrade.atoca.house/oauth2/callback
   launchUrl: https://freqtrade.atoca.house
-  # Synced from LLDAP. Without a group everyone gets access.
+  # Managed in Pocket ID. Without a group everyone gets access.
   allowedUserGroups:
     - groupName: admins

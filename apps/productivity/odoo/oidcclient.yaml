@@ -13,6 +13,6 @@ spec:
   callbackUrls:
     - https://odoo.atoca.house/auth_oauth/signin
   launchUrl: https://odoo.atoca.house
-  # Synced from LLDAP. Without a group everyone gets access.
+  # Managed in Pocket ID. Without a group everyone gets access.
   allowedUserGroups:
     - groupName: work

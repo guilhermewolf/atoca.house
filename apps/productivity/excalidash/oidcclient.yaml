@@ -11,6 +11,6 @@ spec:
   callbackUrls:
     - https://excalidash.atoca.house/api/auth/oidc/callback
   launchUrl: https://excalidash.atoca.house
-  # Synced from LLDAP. Without a group everyone gets access.
+  # Managed in Pocket ID. Without a group everyone gets access.
   allowedUserGroups:
     - groupName: admins

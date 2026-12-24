@@ -13,7 +13,7 @@ spec:
   callbackUrls:
     - https://events.kitchenfrequencies.tv/admin/callback
   launchUrl: https://events.kitchenfrequencies.tv/admin
-  # Synced from LLDAP. Without a group everyone gets access.
+  # Managed in Pocket ID. Without a group everyone gets access.
   allowedUserGroups:
     - groupName: kf-admins
     - groupName: kf-door

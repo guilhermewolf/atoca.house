@@ -15,6 +15,6 @@ spec:
   callbackUrls:
     - https://bazarr.atoca.house/auth/oidc/callback
   launchUrl: https://bazarr.atoca.house
-  # Synced from LLDAP. Without a group everyone gets access.
+  # Managed in Pocket ID. Without a group everyone gets access.
   allowedUserGroups:
     - groupName: admins

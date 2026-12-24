@@ -17,7 +17,7 @@ spec:
   callbackUrls:
     - https://jellyfin.atoca.house/TwoFactorAuth/Oidc/Callback/pocket-id
   launchUrl: https://jellyfin.atoca.house
-  # Synced from LLDAP. Without a group everyone gets access.
+  # Managed in Pocket ID. Without a group everyone gets access.
   allowedUserGroups:
     - groupName: family
     - groupName: friends

@@ -10,6 +10,6 @@ spec:
   callbackUrls:
     - https://actual.atoca.house/openid/callback
   launchUrl: https://actual.atoca.house
-  # Synced from LLDAP. Without a group everyone gets access.
+  # Managed in Pocket ID. Without a group everyone gets access.
   allowedUserGroups:
     - groupName: household

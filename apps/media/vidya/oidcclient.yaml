@@ -13,7 +13,7 @@ spec:
   callbackUrls:
     - https://vidya.atoca.house/oauth2/callback
   launchUrl: https://vidya.atoca.house
-  # Synced from LLDAP. Without a group everyone gets access.
+  # Managed in Pocket ID. Without a group everyone gets access.
   allowedUserGroups:
     - groupName: work
 ---
@@ -28,6 +28,6 @@ spec:
   pkceEnabled: true
   callbackUrls:
     - https://vidya.atoca.house/api/auth/oidc/callback
-  # Synced from LLDAP. Without a group everyone gets access.
+  # Managed in Pocket ID. Without a group everyone gets access.
   allowedUserGroups:
     - groupName: work

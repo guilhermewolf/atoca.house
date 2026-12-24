@@ -26,7 +26,7 @@ spec:
     name: mcp-gateway
   callbackUrls:
     - https://mcp.atoca.house/oauth/callback
-  # Synced from LLDAP. Without a group everyone gets access.
+  # Managed in Pocket ID. Without a group everyone gets access.
   allowedUserGroups:
     - groupName: family
     - groupName: friends

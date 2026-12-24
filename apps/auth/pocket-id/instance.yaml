@@ -29,7 +29,7 @@ spec:
   # This spec is the only source of settings, the admin UI shows them read-only.
   uiConfigDisabled: true
   analyticsDisabled: true
-  enabledFeatures: ["ldap", "claimMappings", "apiKeys"]
+  enabledFeatures: ["claimMappings", "apiKeys"]
   ui:
     appName: A Toca
     homePageUrl: /settings/apps
@@ -39,29 +39,8 @@ spec:
   trustedProxies:
     enabled: true
     cidrs: ["10.244.0.0/16"]
-  # LLDAP stays the source of truth for people and groups.
-  ldap:
-    url: ldap://lldap.lldap.svc.cluster.local:389
-    base: dc=atoca,dc=house
-    bindDN: uid=pocketid,ou=people,dc=atoca,dc=house
-    bindPassword:
-      valueFrom:
-        secretKeyRef:
-          name: pocket-id-secret
-          key: LDAP_BIND_PASSWORD
-    # Service accounts (authelia, jellyfin, kiosk, tv...) can't use passkeys.
-    userSearchFilter: (&(objectClass=person)(!(memberOf=cn=svc,ou=groups,dc=atoca,dc=house)))
-    userGroupSearchFilter: (objectClass=groupOfNames)
-    adminGroupName: admins
-    attributeMapping:
-      userUniqueIdentifier: uuid
-      userUsername: uid
-      userEmail: mail
-      userFirstName: givenName
-      userLastName: sn
-      userProfilePicture: picture-url
-      groupUniqueIdentifier: uuid
-      groupName: uid
+  # People and groups are managed in Pocket ID itself. Don't add spec.ldap back:
+  # a sync disables users and deletes groups the directory doesn't have.
   # Not spec.smtp: that takes host, sender and user as plain text only.
   env:
     - name: SMTP_ENABLED

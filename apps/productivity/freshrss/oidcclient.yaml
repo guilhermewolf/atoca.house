@@ -11,6 +11,6 @@ spec:
     - https://freshrss.atoca.house/i/oidc/
     - https://freshrss.atoca.house:443/i/oidc/
   launchUrl: https://freshrss.atoca.house
-  # Synced from LLDAP. Without a group everyone gets access.
+  # Managed in Pocket ID. Without a group everyone gets access.
   allowedUserGroups:
     - groupName: household

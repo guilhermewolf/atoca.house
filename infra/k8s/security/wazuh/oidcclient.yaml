@@ -17,6 +17,6 @@ spec:
     - https://wazuh.atoca.house
     - https://wazuh.atoca.house/
   launchUrl: https://wazuh.atoca.house
-  # Synced from LLDAP. Without a group everyone gets access.
+  # Managed in Pocket ID. Without a group everyone gets access.
   allowedUserGroups:
     - groupName: admins

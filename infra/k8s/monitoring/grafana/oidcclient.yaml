@@ -11,6 +11,6 @@ spec:
   callbackUrls:
     - https://grafana.atoca.house/login/generic_oauth
   launchUrl: https://grafana.atoca.house
-  # Synced from LLDAP. Without a group everyone gets access.
+  # Managed in Pocket ID. Without a group everyone gets access.
   allowedUserGroups:
     - groupName: admins

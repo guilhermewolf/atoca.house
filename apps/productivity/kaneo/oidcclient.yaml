@@ -11,7 +11,7 @@ spec:
   callbackUrls:
     - https://kaneo.atoca.house/api/auth/oauth2/callback/custom
   launchUrl: https://kaneo.atoca.house
-  # Synced from LLDAP. Without a group everyone gets access.
+  # Managed in Pocket ID. Without a group everyone gets access.
   allowedUserGroups:
     - groupName: household
     - groupName: friends

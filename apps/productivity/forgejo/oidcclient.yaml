@@ -12,6 +12,6 @@ spec:
   callbackUrls:
     - https://forge.atoca.house/user/oauth2/pocket-id/callback
   launchUrl: https://forge.atoca.house
-  # Synced from LLDAP. Without a group everyone gets access.
+  # Managed in Pocket ID. Without a group everyone gets access.
   allowedUserGroups:
     - groupName: admins

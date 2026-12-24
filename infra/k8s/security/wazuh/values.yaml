@@ -42,7 +42,6 @@ indexer:
   # remaining node loses quorum and data. Ceph keeps 3 copies of the disk.
   replicas: 1
   images:
-    # renovate: datasource=docker depName=wazuh/wazuh-indexer
     repository: wazuh/wazuh-indexer
     tag: 4.14.11@sha256:d7ebaad728e966403060912bc015a2618e152ac0459b66e8cc91db9ef06eeaea
   env:
@@ -124,7 +123,6 @@ indexer:
 dashboard:
   replicas: 1
   images:
-    # renovate: datasource=docker depName=wazuh/wazuh-dashboard
     repository: wazuh/wazuh-dashboard
     tag: 4.14.11@sha256:af5d20412a212fe26cabce3e25325ed374d878c5a394524870709697d437d3b4
   annotations:
@@ -178,7 +176,6 @@ dashboard:
 
 wazuh:
   images:
-    # renovate: datasource=docker depName=wazuh/wazuh-manager
     repository: wazuh/wazuh-manager
     tag: 4.14.11@sha256:5294323d7623bc9e20a80f89332a9c8553e21e99fb31a69a91377fa2dec013d2
   clusterKey:

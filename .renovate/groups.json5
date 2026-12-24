@@ -70,5 +70,15 @@
       },
       minimumGroupSize: 2,
     },
+    {
+      description: "Wazuh Group: agents must never be newer than the managers",
+      groupName: "wazuh",
+      matchDatasources: ["docker"],
+      matchPackageNames: ["/(^|/)wazuh/wazuh-/"],
+      group: {
+        commitMessageTopic: "{{{groupName}}} group",
+      },
+      minimumGroupSize: 4,
+    },
   ],
 }

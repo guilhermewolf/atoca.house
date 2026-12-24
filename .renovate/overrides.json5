@@ -62,6 +62,12 @@
       groupName: "bambuddy",
     },
     {
+      description: "Hold Wazuh on 4.x: v5 is a manual migration (new agent protocol/port; the v5 agent crash-looped against 4.14 managers)",
+      matchDatasources: ["docker"],
+      matchPackageNames: ["/(^|/)wazuh/wazuh-/"],
+      allowedVersions: "<5",
+    },
+    {
       description: "Override Talos Installer Package Name",
       matchDatasources: ["docker"],
       matchPackageNames: ["/factory\\.talos\\.dev/"],

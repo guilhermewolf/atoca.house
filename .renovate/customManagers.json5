@@ -42,6 +42,15 @@
     },
     {
       customType: "regex",
+      description: "Wazuh server images (the chart nests them under `images:`, which helm-values ignores)",
+      managerFilePatterns: ["/(^|/)infra/k8s/security/wazuh/values\\.yaml$/"],
+      matchStrings: [
+        "repository:\\s+(?<depName>wazuh/\\S+)\\s+tag:\\s+(?<currentValue>[^@\\s]+)@(?<currentDigest>sha256:[a-f0-9]{64})",
+      ],
+      datasourceTemplate: "docker",
+    },
+    {
+      customType: "regex",
       description: "Process OCI dependencies",
       managerFilePatterns: ["/\\.yaml(?:\\.j2)?$/"],
       matchStrings: ["oci://(?<depName>[^:]+):(?<currentValue>\\S+)"],

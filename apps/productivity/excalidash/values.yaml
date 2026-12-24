@@ -91,7 +91,7 @@ controllers:
         image:
           # renovate: datasource=docker depName=docker.io/zimengxiong/excalidash-frontend
           repository: docker.io/zimengxiong/excalidash-frontend
-          tag: 0.7.1@sha256:d9e3892c1608dede49a75096098752414d8a9ec0327e37a6075ca3c81ebbbf5e
+          tag: 0.8.0@sha256:73309deaf8006bca9c0e6e8783233b6c19a64dbc5d5fe74b9867f9eca0ad049a
         env:
           BACKEND_URL: localhost:8000
         probes:

@@ -1,0 +1,19 @@
+---
+# The app runs on Cloudflare Workers, not in this cluster, so its client lives here.
+apiVersion: pocketid.internal/v1alpha1
+kind: PocketIDOIDCClient
+metadata:
+  name: kf-events
+spec:
+  name: Kitchen Frequencies sessions admin
+  clientID: kf-events
+  # The operator generates the client secret into kf-events-oidc-credentials.
+  # Set it as a Worker secret by hand, again whenever it is regenerated.
+  pkceEnabled: true
+  callbackUrls:
+    - https://events.kitchenfrequencies.tv/admin/callback
+  launchUrl: https://events.kitchenfrequencies.tv/admin
+  # Synced from LLDAP. Without a group everyone gets access.
+  allowedUserGroups:
+    - groupName: kf-admins
+    - groupName: kf-door

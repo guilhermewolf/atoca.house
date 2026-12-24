@@ -24,23 +24,23 @@ controllers:
           # Postgres (CNPG) TLS verified against the cert-manager postgres-ca
           # (DATABASE_URL in kaneo-db-secret uses sslmode=require).
           NODE_EXTRA_CA_CERTS: /etc/ssl/postgres/ca.crt
-          # SSO-only via Authelia: no local sign-up, no email/password/OTP login
+          # SSO-only via Pocket ID: no local sign-up, no email/password/OTP login
           # form, no guests, no GitHub sign-in (its OAuth client is left unset in
           # secrets.yaml). Registration is closed: new people join via a
-          # workspace invite, matched to their Authelia email on first login.
+          # workspace invite, matched to their Pocket ID email on first login.
           DISABLE_REGISTRATION: true
           DISABLE_PASSWORD_REGISTRATION: true
           DISABLE_LOGIN_FORM: true
           DISABLE_GUEST_ACCESS: true
-          CUSTOM_OAUTH_NAME: Authelia
+          CUSTOM_OAUTH_NAME: Pocket ID
           CUSTOM_OAUTH_CLIENT_ID: kaneo
-          CUSTOM_OAUTH_DISCOVERY_URL: https://auth.atoca.house/.well-known/openid-configuration
+          CUSTOM_OAUTH_DISCOVERY_URL: https://id.atoca.house/.well-known/openid-configuration
           CUSTOM_OAUTH_SCOPES: openid,profile,email
           # Refresh avatar from the OIDC `picture` claim (Gravatar) on every login.
           CUSTOM_OAUTH_MANAGED_PROFILE_FIELDS: image
           CUSTOM_AUTH_PKCE: true
           CUSTOM_OAUTH_AUTO_LOGIN: true
-          CUSTOM_OAUTH_LOGOUT_URL: https://auth.atoca.house/logout
+          CUSTOM_OAUTH_LOGOUT_URL: https://id.atoca.house/logout
           # Attachments/images in Garage S3 (keys via kaneo-secret)
           S3_ENDPOINT: https://s3.atoca.house
           S3_REGION: eu-east-1
@@ -54,6 +54,11 @@ controllers:
           # Shared Dragonfly (no auth): Pub/Sub for real-time WebSocket
           # broadcasts across replicas. Pub/Sub channels ignore the db index.
           REDIS_URL: redis://dragonfly.dragonfly-cluster.svc.cluster.local:6379
+          CUSTOM_OAUTH_CLIENT_SECRET:
+            valueFrom:
+              secretKeyRef:
+                name: kaneo-oidc-credentials
+                key: client_secret
         envFrom:
           - secretRef:
               name: kaneo-db-secret

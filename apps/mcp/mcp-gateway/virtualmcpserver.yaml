@@ -4,9 +4,9 @@
 # MCPServerEntry with `groupRef: mcp-tools`; it appears here automatically.
 #
 # Auth flow: Claude / ChatGPT discover this server's embedded OAuth AS (CIMD or
-# DCR, so users only paste the URL), the AS sends the browser to Authelia
+# DCR, so users only paste the URL), the AS sends the browser to Pocket ID
 # (client `mcp-gateway`), and Cedar authorizes each tool call against the
-# `groups` claim of Authelia's JWT access token (LLDAP groups).
+# `groups` claim of Pocket ID's JWT access token (LLDAP groups).
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/toolhive.stacklok.dev/mcpoidcconfig_v1beta1.json
 apiVersion: toolhive.stacklok.dev/v1beta1
 kind: MCPOIDCConfig
@@ -25,7 +25,7 @@ kind: VirtualMCPServer
 metadata:
   name: mcp-gateway
   # clientId fields are plain strings in the CRD, so AVP fills them at sync
-  # time from 1Password (inline paths: Authelia values live in item `authelia`).
+  # time from 1Password (inline paths).
 spec:
   groupRef:
     name: mcp-tools
@@ -49,7 +49,7 @@ spec:
     # Claude Code sessions share one keychain credential, so a session holding
     # the pre-rotation token kills everyone's login (seen 2026-12-11 21:04).
     # No reuse-grace knob in vMCP; long access tokens make refreshes (and so
-    # the race) ~24x rarer. Refresh matches Authelia's upstream 30d.
+    # the race) ~24x rarer. Refresh matches Pocket ID's upstream 30d.
     tokenLifespans:
       accessTokenLifespan: 24h
       refreshTokenLifespan: 720h
@@ -83,17 +83,17 @@ spec:
       maxTokens: 10
       refillPeriod: 1m
     upstreamProviders:
-      - name: authelia
+      - name: pocket-id
         type: oidc
         oidcConfig:
-          issuerUrl: https://auth.atoca.house
-          # Split DNS: in-cluster auth.atoca.house resolves to the internal
+          issuerUrl: https://id.atoca.house
+          # Split DNS: in-cluster id.atoca.house resolves to the internal
           # gateway (192.168.60.x); ToolHive's SSRF guard blocks private IPs.
           allowPrivateIPs: true
-          clientId: "<path:vaults/K8s/items/authelia#MCP_GATEWAY_OAUTH_CLIENT_ID>"
+          clientId: mcp-gateway
           clientSecretRef:
-            name: mcp-gateway-secret
-            key: AUTHELIA_CLIENT_SECRET
+            name: mcp-gateway-oidc-credentials
+            key: client_secret
           redirectUri: https://mcp.atoca.house/oauth/callback
           scopes: ["openid", "profile", "email", "groups", "offline_access"]
       # Second login step: the user authorizes this gateway in Outline so
@@ -151,8 +151,8 @@ spec:
           tokenEndpointAuthMethod: none
           redirectUri: https://mcp.atoca.house/oauth/callback
           scopes: ["mcp"]
-    # Cedar keeps reading groups from Authelia, not Outline.
-    primaryUpstreamProvider: authelia
+    # Cedar keeps reading groups from Pocket ID, not Outline.
+    primaryUpstreamProvider: pocket-id
   # Only people who can use a backend's tools walk its login step
   # (matching rules are unioned).
   authServerUpstreamFilter:
@@ -160,7 +160,7 @@ spec:
     rules:
       - groups: ["admins", "household"]
         upstreamProviders: ["outline"]
-      # Same audience as Authelia's household_friends policy on Kaneo itself.
+      # Same audience as Kaneo's own Pocket ID client.
       - groups: ["admins", "household", "friends"]
         upstreamProviders: ["kaneo"]
       - groups: ["admins", "household"]
@@ -174,7 +174,7 @@ spec:
       # (trailing slash) -> invalid_target. A path is left untouched.
       audience: https://mcp.atoca.house/mcp
       resourceUrl: https://mcp.atoca.house/mcp
-    # Cedar. Groups from Authelia's access token become THVGroup::"groupname"
+    # Cedar. Groups from Pocket ID's access token become THVGroup::"groupname"
     # parents; each tool's parent is Backend::"workload-name". tools/list is
     # filtered by these call_tool rules, so users only see what they may call.
     authzConfig:

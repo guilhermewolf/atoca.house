@@ -1,0 +1,17 @@
+---
+apiVersion: pocketid.internal/v1alpha1
+kind: PocketIDOIDCClient
+metadata:
+  name: kaneo
+spec:
+  name: Kaneo
+  clientID: kaneo
+  # The operator generates the client secret into kaneo-oidc-credentials.
+  pkceEnabled: true
+  callbackUrls:
+    - https://kaneo.atoca.house/api/auth/oauth2/callback/custom
+  launchUrl: https://kaneo.atoca.house
+  # Synced from LLDAP. Without a group everyone gets access.
+  allowedUserGroups:
+    - groupName: household
+    - groupName: friends

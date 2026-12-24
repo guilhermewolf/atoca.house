@@ -1,0 +1,32 @@
+---
+# Cedar reads groups from the upstream *access token*; Pocket ID only puts them
+# in the ID token and userinfo by default.
+apiVersion: pocketid.internal/v1alpha1
+kind: PocketIDClaimMappingPolicy
+metadata:
+  name: mcp-gateway
+spec:
+  inheritBuiltIn: true
+  claimMappings:
+    - {claimName: groups, sourceType: user_field, sourceValue: groups, scopes: [groups], accessToken: true, idToken: true, userInfo: true}
+    - {claimName: preferred_username, sourceType: user_field, sourceValue: username, scopes: [profile], accessToken: true, idToken: true, userInfo: true}
+    - {claimName: email, sourceType: user_field, sourceValue: email, scopes: [email], accessToken: true, idToken: true, userInfo: true}
+---
+apiVersion: pocketid.internal/v1alpha1
+kind: PocketIDOIDCClient
+metadata:
+  name: mcp-gateway
+spec:
+  name: A Toca MCP
+  clientID: mcp-gateway
+  # The operator generates the client secret into mcp-gateway-oidc-credentials.
+  # Matches the 30d refresh lifetime the app had on Authelia.
+  refreshTokenDurationMinutes: 43200
+  claimMappingPolicyRef:
+    name: mcp-gateway
+  callbackUrls:
+    - https://mcp.atoca.house/oauth/callback
+  # Synced from LLDAP. Without a group everyone gets access.
+  allowedUserGroups:
+    - groupName: family
+    - groupName: friends

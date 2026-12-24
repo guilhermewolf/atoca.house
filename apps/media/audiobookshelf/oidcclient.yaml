@@ -1,0 +1,21 @@
+---
+# Audiobookshelf keeps its own OIDC settings in its database (Settings ->
+# Authentication); this only registers the client in Pocket ID.
+apiVersion: pocketid.internal/v1alpha1
+kind: PocketIDOIDCClient
+metadata:
+  name: audiobookshelf
+spec:
+  name: Audiobookshelf
+  clientID: audiobookshelf
+  # The operator generates the client secret into audiobookshelf-oidc-credentials.
+  # Paste it into Audiobookshelf by hand, again whenever it is regenerated.
+  pkceEnabled: true
+  callbackUrls:
+    - https://audiobookshelf.atoca.house/auth/openid/callback
+    - https://audiobookshelf.atoca.house/auth/openid/mobile-redirect
+  launchUrl: https://audiobookshelf.atoca.house
+  # Synced from LLDAP. Without a group everyone gets access.
+  allowedUserGroups:
+    - groupName: family
+    - groupName: friends

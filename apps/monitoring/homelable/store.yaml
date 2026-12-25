@@ -1,0 +1,24 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/external-secrets.io/clustersecretstore_v1.json
+# Lets mcp-gateway read the MCP API key and glance-ops the stats API key, both
+# generated in secrets.yaml.
+apiVersion: external-secrets.io/v1
+kind: ClusterSecretStore
+metadata:
+  name: homelable-store
+spec:
+  conditions:
+    - namespaces: ["mcp", "glance-ops"]
+  provider:
+    kubernetes:
+      remoteNamespace: homelable
+      server:
+        caProvider:
+          type: ConfigMap
+          name: "kube-root-ca.crt"
+          key: "ca.crt"
+          namespace: homelable
+      auth:
+        serviceAccount:
+          name: external-secrets
+          namespace: external-secrets

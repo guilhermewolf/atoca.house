@@ -61,7 +61,7 @@ controllers:
           # than as the apex: matching is by suffix, so "kitchenfrequencies.tv"
           # would also admit the marketing site and every future subdomain, and
           # this service has no reason to fetch from any of them.
-          KF_ALLOWED_MEDIA_HOSTS: "opus.pro,atoca.house,events.kitchenfrequencies.tv"
+          KF_ALLOWED_MEDIA_HOSTS: "opus.pro,atoca.house,events.kitchenfrequencies.tv,cdn.kitchenfrequencies.tv"
           # MUST stay unset in the cluster. Setting it disables the private-IP
           # SSRF screen; it exists only so the local test suite can serve
           # fixtures from 127.0.0.1.

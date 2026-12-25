@@ -1,0 +1,228 @@
+---
+controllers:
+  homelable:
+    annotations:
+      reloader.stakater.com/auto: "true"
+    containers:
+      app:
+        image:
+          # renovate: datasource=docker depName=ghcr.io/pouzor/homelable-backend
+          repository: ghcr.io/pouzor/homelable-backend
+          tag: 4.0.0@sha256:f015f18b6217c1879bee6409eb3ce33e889518a39fc4a1724cd1721dcdb6e084
+        env:
+          HOME: /tmp
+          PYTHONDONTWRITEBYTECODE: "1"
+          SQLITE_PATH: /app/data/homelab.db
+          CORS_ORIGINS: '["https://homelable.atoca.house"]'
+          # OIDC (Pocket ID) replaces the local login.
+          AUTH_MODE: oidc
+          OIDC_DISCOVERY_URL: https://id.atoca.house/.well-known/openid-configuration
+          OIDC_CLIENT_ID: homelable
+          OIDC_REDIRECT_URI: https://homelable.atoca.house/api/v1/auth/oidc/callback
+          OIDC_CLIENT_SECRET:
+            valueFrom:
+              secretKeyRef:
+                name: homelable-oidc-credentials
+                key: client_secret
+          # Scan ranges, check intervals and *_SYNC_* are first-boot defaults:
+          # saving Settings in the UI writes scan_config.json on the PVC, which wins.
+          # Default, Servers and IoT VLANs. Routed, so scans see no MAC
+          # addresses; the UniFi import supplies them.
+          SCANNER_RANGES: '["192.168.10.0/24","192.168.40.0/24","192.168.70.0/24"]'
+          SCANNER_HTTP_PROBE_ENABLED: "true"
+          SERVICE_CHECK_ENABLED: "true"
+          # UniFi (UCG Max), API key from homelable-unifi.
+          UNIFI_HOST: 192.168.40.1
+          UNIFI_SYNC_ENABLED: "true"
+          UNIFI_IMPORT_ACTIVE_CLIENTS: "true"
+          # Unraid, API key from homelable-integrations. Self-signed certificate.
+          UNRAID_HOST: 192.168.40.160
+          UNRAID_USE_HTTPS: "true"
+          UNRAID_SYNC_ENABLED: "true"
+          # Git sync, token from homelable-integrations. Runs only on demand.
+          GIT_SYNC_REPO_URL: https://forge.atoca.house/guilherme/homelable.git
+          GIT_SYNC_USERNAME: guilherme
+          GIT_SYNC_MASK_PASSWORDS: "true"
+        envFrom:
+          - secretRef:
+              name: homelable-secret
+          - secretRef:
+              name: homelable-unifi
+          - secretRef:
+              name: homelable-integrations
+              optional: true
+        probes:
+          liveness: &probes
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /api/v1/health
+                port: 8000
+              periodSeconds: 30
+              timeoutSeconds: 5
+              failureThreshold: 5
+          readiness: *probes
+          startup:
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /api/v1/health
+                port: 8000
+              periodSeconds: 5
+              failureThreshold: 30
+        # Unprivileged: nmap falls back to TCP connect scans and ping uses ICMP
+        # datagram sockets, so NET_RAW is not needed.
+        securityContext: &securityContext
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities: { drop: ["ALL"] }
+        resources:
+          requests:
+            cpu: 25m
+            memory: 192Mi
+          limits:
+            memory: 1Gi
+
+      frontend:
+        image:
+          # renovate: datasource=docker depName=ghcr.io/pouzor/homelable-frontend
+          repository: ghcr.io/pouzor/homelable-frontend
+          tag: 4.0.0@sha256:8151089d15962d006c25502b88c0aafeca0fa78852d18797bb3e37211fb47b12
+        env:
+          BACKEND_UPSTREAM: 127.0.0.1:8000
+        probes:
+          liveness: &frontendProbes
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /
+                port: &port 80
+              periodSeconds: 30
+              timeoutSeconds: 5
+              failureThreshold: 5
+          readiness: *frontendProbes
+        securityContext: *securityContext
+        resources:
+          requests:
+            cpu: 10m
+            memory: 32Mi
+          limits:
+            memory: 128Mi
+
+      # Joined to the MCP gateway in apps/mcp/mcp-gateway/mcpserverentries.yaml.
+      mcp:
+        image:
+          # renovate: datasource=docker depName=ghcr.io/pouzor/homelable-mcp
+          repository: ghcr.io/pouzor/homelable-mcp
+          tag: 4.0.0@sha256:b6303bb6a927cf874975f3dd0a4b363dab19a4a18d81c2e255c0aa082c682964
+        env:
+          PYTHONDONTWRITEBYTECODE: "1"
+          BACKEND_URL: http://127.0.0.1:8000
+          MCP_API_KEY:
+            valueFrom:
+              secretKeyRef:
+                name: homelable-secret
+                key: MCP_API_KEY
+          MCP_SERVICE_KEY:
+            valueFrom:
+              secretKeyRef:
+                name: homelable-secret
+                key: MCP_SERVICE_KEY
+        probes:
+          liveness: &mcpProbes
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /health
+                port: &mcpPort 8001
+              periodSeconds: 30
+              timeoutSeconds: 5
+              failureThreshold: 5
+          readiness: *mcpProbes
+        securityContext: *securityContext
+        resources:
+          requests:
+            cpu: 10m
+            memory: 64Mi
+          limits:
+            memory: 256Mi
+
+defaultPodOptions:
+  enableServiceLinks: false
+  securityContext:
+    seccompProfile: { type: RuntimeDefault }
+    runAsNonRoot: true
+    runAsUser: 1000
+    runAsGroup: 1000
+    fsGroup: 1000
+    fsGroupChangePolicy: OnRootMismatch
+
+service:
+  app:
+    controller: homelable
+    ports:
+      http:
+        port: *port
+      mcp:
+        port: *mcpPort
+
+route:
+  app:
+    enabled: true
+    kind: HTTPRoute
+    annotations:
+      gatus.io/enabled: "true"
+    parentRefs:
+      - name: atoca-house-internal
+        namespace: kube-system
+    hostnames:
+      - homelable.atoca.house
+    rules:
+      - backendRefs:
+          - name: homelable
+            port: *port
+        matches:
+          - path:
+              type: PathPrefix
+              value: /
+
+persistence:
+  data:
+    enabled: true
+    type: persistentVolumeClaim
+    storageClass: ceph-block
+    accessMode: ReadWriteOnce
+    size: 3Gi
+    # Restore gate - see restore.yaml.
+    dataSourceRef:
+      apiGroup: volsync.backube
+      kind: ReplicationDestination
+      name: homelable-restore
+    advancedMounts:
+      homelable:
+        app:
+          - path: /app/data
+  tmp:
+    type: emptyDir
+    advancedMounts:
+      homelable:
+        app:
+          - path: /tmp
+            subPath: app-tmp
+        frontend:
+          # The entrypoint renders BACKEND_UPSTREAM into conf.d at startup.
+          - path: /etc/nginx/conf.d
+            subPath: nginx-conf
+          - path: /var/cache/nginx
+            subPath: nginx-cache
+          - path: /run
+            subPath: nginx-run
+          - path: /tmp
+            subPath: nginx-tmp
+        mcp:
+          - path: /tmp
+            subPath: mcp-tmp

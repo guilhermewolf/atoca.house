@@ -41,6 +41,8 @@ controllers:
         envFrom:
           - secretRef:
               name: glance-ops
+          - secretRef:
+              name: glance-ops-homelable
         resources:
           requests:
             cpu: 10m

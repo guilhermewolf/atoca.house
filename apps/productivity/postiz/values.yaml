@@ -131,7 +131,7 @@ route:
             responseHeaderModifier:
               set:
                 - name: Content-Security-Policy
-                  value: "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://cdn.postiz.atoca.house; connect-src 'self' https://cdn.postiz.atoca.house https://*.r2.cloudflarestorage.com; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; frame-src 'self' https://js.stripe.com; object-src 'none'; base-uri 'self'; form-action 'self' https://id.atoca.house; frame-ancestors 'self'"
+                  value: "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://cdn.postiz.atoca.house https://cdn.kitchenfrequencies.tv; connect-src 'self' https://cdn.postiz.atoca.house https://cdn.kitchenfrequencies.tv https://*.r2.cloudflarestorage.com; font-src 'self' data:; worker-src 'self' blob:; manifest-src 'self'; frame-src 'self' https://js.stripe.com; object-src 'none'; base-uri 'self'; form-action 'self' https://id.atoca.house; frame-ancestors 'self'"
         matches:
           - path:
               type: PathPrefix

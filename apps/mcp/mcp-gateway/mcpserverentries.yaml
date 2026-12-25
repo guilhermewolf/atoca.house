@@ -107,3 +107,23 @@ spec:
         valueSecretRef:
           name: mcp-gateway-secret
           key: N8N_AUTHORIZATION
+---
+# Homelable: one shared API key, no per-user auth. Admin-only via Cedar.
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/toolhive.stacklok.dev/mcpserverentry_v1beta1.json
+apiVersion: toolhive.stacklok.dev/v1beta1
+kind: MCPServerEntry
+metadata:
+  name: homelable-mcp
+spec:
+  groupRef:
+    name: mcp-tools
+  # Trailing slash matters: /mcp answers with a 307 redirect to /mcp/.
+  remoteUrl: http://homelable.homelable.svc.cluster.local:8001/mcp/
+  transport: streamable-http
+  allowPrivateEndpoint: true
+  headerForward:
+    addHeadersFromSecret:
+      - headerName: X-API-Key
+        valueSecretRef:
+          name: homelable-mcp-secret
+          key: API_KEY

@@ -63,6 +63,8 @@ data:
 
               - $include: w-alerts.yml
 
+              - $include: w-homelable.yml
+
           - size: full
             widgets:
               - type: search
@@ -179,6 +181,9 @@ data:
                       - title: Web Check
                         url: https://web-check.atoca.house
                         icon: sh:web-check-light
+                      - title: Homelable
+                        url: https://homelable.atoca.house
+                        icon: mdi:lan
                       - title: UniFi Toolkit
                         url: https://ui-toolkit.atoca.house
                         icon: sh:ubiquiti-unifi-light
@@ -496,6 +501,8 @@ data:
         headlamp-url: https://headlamp.atoca.house
         it-tools: sh:it-tools-light
         it-tools-url: https://it-tools.atoca.house
+        homelable: mdi:lan
+        homelable-url: https://homelable.atoca.house
         jellyfin-app: sh:jellyfin-light
         jellyfin-app-url: https://jellyfin.atoca.house
         streamystats: mdi:chart-donut
@@ -2331,6 +2338,21 @@ data:
         {{ end }}
         </ul>
         {{ if eq $shown 0 }}<p class="color-positive">All quiet</p>{{ end }}
+  w-homelable.yml: |
+    # atoca: device counts from Homelable's stats endpoint
+    - type: custom-api
+      title: Homelable
+      title-url: https://homelable.atoca.house
+      cache: 5m
+      url: http://homelable.homelable.svc.cluster.local/api/v1/stats/summary
+      headers:
+        X-API-Key: ${HOMELABLE_API_KEY}
+      template: |
+        <div class="flex justify-between text-center">
+          <div><div class="color-highlight size-h3">{{ .JSON.Int "online" }}</div><div class="size-h6">ONLINE</div></div>
+          <div><div class="{{ if gt (.JSON.Int "offline") 0 }}color-negative{{ else }}color-highlight{{ end }} size-h3">{{ .JSON.Int "offline" }}</div><div class="size-h6">OFFLINE</div></div>
+          <div><div class="color-highlight size-h3">{{ .JSON.Int "pending_devices" }}</div><div class="size-h6">PENDING</div></div>
+        </div>
   w-github-actions.yml: |
     # vendored from glanceapp/community-widgets/widgets/github-actions-status
     - type: custom-api

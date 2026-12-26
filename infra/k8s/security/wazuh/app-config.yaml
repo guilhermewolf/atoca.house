@@ -4,4 +4,4 @@ app:
   namespace: wazuh
   chart: wazuh
   chartRepo: https://morgoved.github.io/wazuh-helm
-  chartVersion: 2.5.6
+  chartVersion: 2.5.7

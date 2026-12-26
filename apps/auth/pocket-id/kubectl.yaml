@@ -1,0 +1,21 @@
+---
+# kubectl on admin laptops (kubectl oidc-login). kube-apiserver trusts this
+# client ID in infra/talos/machineconfig.yaml.j2.
+apiVersion: pocketid.internal/v1alpha1
+kind: PocketIDOIDCClient
+metadata:
+  name: kubectl
+spec:
+  name: kubectl
+  clientID: kubectl
+  # A CLI can't keep a client secret; PKCE protects the login instead.
+  isPublic: true
+  pkceEnabled: true
+  # One passkey login per working day.
+  refreshTokenDurationMinutes: 720
+  callbackUrls:
+    - http://localhost:8000
+    - http://localhost:18000
+  # Managed in Pocket ID. Without a group everyone gets access.
+  allowedUserGroups:
+    - groupName: admins

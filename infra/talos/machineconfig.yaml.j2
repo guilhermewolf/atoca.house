@@ -196,7 +196,7 @@ cluster:
   {% endif %}
 {% if IS_CONTROLLER %}
 ---
-# Lets kube-apiserver accept Pocket ID id_tokens (Headlamp forwards them).
+# Lets kube-apiserver accept Pocket ID id_tokens (Headlamp and kubectl).
 # Authelia stays trusted until Headlamp has moved to Pocket ID.
 # RBAC bindings use the "oidc:" prefixed username/groups.
 apiVersion: v1alpha1
@@ -220,6 +220,8 @@ configuration:
         url: https://id.atoca.house
         audiences:
           - headlamp
+          - kubectl
+        audienceMatchPolicy: MatchAny
       claimMappings:
         username:
           claim: preferred_username

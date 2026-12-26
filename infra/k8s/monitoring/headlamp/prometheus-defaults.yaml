@@ -1,0 +1,34 @@
+---
+# Headlamp's bundled Prometheus plugin (0.9.1) keeps its settings only in the
+# browser's localStorage, so there is no server-side option for it. This tiny
+# plugin fills in the in-cluster Prometheus when the browser has no setting yet;
+# anything changed in the UI wins.
+# Once the bundled plugin reads Headlamp admin settings (already in its main
+# branch), replace this with config.settings.defaults.plugins.prometheus.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: headlamp-prometheus-defaults
+data:
+  package.json: |
+    {
+      "name": "prometheus-defaults",
+      "version": "1.0.0",
+      "description": "Points the Prometheus plugin at the in-cluster Prometheus",
+      "devDependencies": { "@kinvolk/headlamp-plugin": "^0.14.0" }
+    }
+  main.js: |
+    (() => {
+      const cluster = 'main'; // -in-cluster-context-name, chart default
+      const store = new window.pluginLib.ConfigStore('prometheus');
+      if (store.get()?.[cluster]) return;
+      store.update({
+        [cluster]: {
+          isMetricsEnabled: true,
+          autoDetect: false,
+          address: 'monitoring/kube-prometheus-stack-moni-prometheus:9090',
+          defaultTimespan: '24h',
+          defaultResolution: 'medium',
+        },
+      });
+    })();

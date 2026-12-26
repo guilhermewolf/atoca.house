@@ -30,7 +30,8 @@ env:
     value: "true"
 # Sidecar running pluginctl: pulls each plugin from Artifact Hub and checks its
 # sha256 before installing it into the shared /headlamp/plugins emptyDir.
-# Prometheus is bundled in the image (static plugin), no entry needed.
+# Prometheus is bundled in the image (static plugin), no entry needed; it is
+# pointed at the in-cluster Prometheus by prometheus-defaults.yaml.
 pluginsManager:
   enabled: true
   # renovate: datasource=docker depName=docker.io/library/node
@@ -45,7 +46,9 @@ pluginsManager:
       memory: 512Mi
   configContent: |
     # Pinned versions from Artifact Hub (no Renovate datasource for these);
-    # bump by hand. Grouped by the area they cover.
+    # bump by hand. Grouped by the area they cover. Some authors keep only the
+    # latest version published, so a stale pin fails to install ("Plugin
+    # version not found" in the headlamp-plugin container log).
     plugins:
       # --- GitOps ---
       # Official plugin reads argoproj.io CRDs with the user's token. The
@@ -83,12 +86,15 @@ pluginsManager:
       # bundled static "prometheus" plugin (in-image) adds the metric charts.
       - name: monitoring
         source: https://artifacthub.io/packages/headlamp/batuhancikrikci-headlamp-plugins/monitoring
-        version: 0.5.1
+        version: 0.5.2
       - name: headlamp_victoria_logs
         source: https://artifacthub.io/packages/headlamp/headlamp-victoria-logs/headlamp_victoria_logs
         version: 2026.904.1
 
       # --- Workloads & storage ---
+      - name: cnpg-headlamp-plugin
+        source: https://artifacthub.io/packages/headlamp/cnpg-headlamp-plugin/cnpg-headlamp-plugin
+        version: 1.0.0
       - name: headlamp_keda
         source: https://artifacthub.io/packages/headlamp/headlamp-plugins/headlamp_keda
         version: 0.1.2
@@ -98,6 +104,14 @@ pluginsManager:
     installOptions:
       parallel: true
       maxConcurrent: 4
+volumes:
+  - name: prometheus-defaults
+    configMap:
+      name: headlamp-prometheus-defaults
+volumeMounts:
+  - name: prometheus-defaults
+    mountPath: /headlamp/static-plugins/prometheus-defaults
+    readOnly: true
 # Users act with their own Pocket ID id_token; the kube-apiserver trusts
 # Pocket ID via Talos KubeAuthenticationConfig and RBAC is in rbac.yaml.
 # The pod's ServiceAccount needs no permissions.

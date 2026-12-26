@@ -2,9 +2,9 @@
 version: v1alpha1
 machine:
   ca:
-    crt: op://K8s/talos/MACHINE_CA_CRT
+    crt: op://K8s-Admin/talos/MACHINE_CA_CRT
     {% if IS_CONTROLLER %}
-    key: op://K8s/talos/MACHINE_CA_KEY
+    key: op://K8s-Admin/talos/MACHINE_CA_KEY
     {% endif %}
   features:
     apidCheckExtKeyUsage: true
@@ -93,12 +93,12 @@ machine:
       - 8.8.8.8
   nodeLabels:
     node.kubernetes.io/exclude-from-external-load-balancers: ""
-  token: op://K8s/talos/MACHINE_TOKEN
+  token: op://K8s-Admin/talos/MACHINE_TOKEN
 cluster:
   ca:
-    crt: op://K8s/talos/CLUSTER_CA_CRT
+    crt: op://K8s-Admin/talos/CLUSTER_CA_CRT
     {% if IS_CONTROLLER %}
-    key: op://K8s/talos/CLUSTER_CA_KEY
+    key: op://K8s-Admin/talos/CLUSTER_CA_KEY
     {% endif %}
   clusterName: atoca-house
   controlPlane:
@@ -110,7 +110,7 @@ cluster:
         disabled: true
       service:
         disabled: false
-  id: op://K8s/talos/CLUSTER_ID
+  id: op://K8s-Admin/talos/CLUSTER_ID
   network:
     cni:
       name: none
@@ -119,12 +119,12 @@ cluster:
       - 10.244.0.0/16
     serviceSubnets:
       - 10.96.0.0/12
-  secret: op://K8s/talos/CLUSTER_SECRET
-  token: op://K8s/talos/CLUSTER_TOKEN
+  secret: op://K8s-Admin/talos/CLUSTER_SECRET
+  token: op://K8s-Admin/talos/CLUSTER_TOKEN
   {% if IS_CONTROLLER %}
   aggregatorCA:
-    crt: op://K8s/talos/CLUSTER_AGGREGATORCA_CRT
-    key: op://K8s/talos/CLUSTER_AGGREGATORCA_KEY
+    crt: op://K8s-Admin/talos/CLUSTER_AGGREGATORCA_CRT
+    key: op://K8s-Admin/talos/CLUSTER_AGGREGATORCA_KEY
   allowSchedulingOnControlPlanes: true
   apiServer:
     auditPolicy:
@@ -158,8 +158,8 @@ cluster:
     advertisedSubnets:
       - 192.168.40.0/24
     ca:
-      crt: op://K8s/talos/CLUSTER_ETCD_CA_CRT
-      key: op://K8s/talos/CLUSTER_ETCD_CA_KEY
+      crt: op://K8s-Admin/talos/CLUSTER_ETCD_CA_CRT
+      key: op://K8s-Admin/talos/CLUSTER_ETCD_CA_KEY
     extraArgs:
       listen-metrics-urls: http://0.0.0.0:2381
       # Peer traffic shares bond0 with Ceph public/cluster traffic, so raft RTT
@@ -190,9 +190,9 @@ cluster:
     extraArgs:
       bind-address: 0.0.0.0
     image: registry.k8s.io/kube-scheduler:v1.37.4
-  secretboxEncryptionSecret: op://K8s/talos/CLUSTER_SECRETBOXENCRYPTIONSECRET
+  secretboxEncryptionSecret: op://K8s-Admin/talos/CLUSTER_SECRETBOXENCRYPTIONSECRET
   serviceAccount:
-    key: op://K8s/talos/CLUSTER_SERVICEACCOUNT_KEY
+    key: op://K8s-Admin/talos/CLUSTER_SERVICEACCOUNT_KEY
   {% endif %}
 {% if IS_CONTROLLER %}
 ---

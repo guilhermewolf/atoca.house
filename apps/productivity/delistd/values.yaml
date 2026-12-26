@@ -1,0 +1,95 @@
+---
+controllers:
+  delistd:
+    # One SQLite file and one scheduler: never run two pods.
+    strategy: Recreate
+    annotations:
+      reloader.stakater.com/auto: "true"
+    containers:
+      app:
+        image:
+          # renovate: datasource=docker depName=ghcr.io/drumandbytes/delistd
+          repository: ghcr.io/drumandbytes/delistd
+          tag: v3.8.4@sha256:0fc12d7202e30bd664bb1195be22ad4c523fd801a0cd50e4cc12c35d383e42fb
+        env:
+          # Host header check (DNS rebinding guard); loopback is always allowed.
+          DELISTD_ALLOWED_HOSTS: delistd.atoca.house
+        probes:
+          liveness: &probe
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /healthz
+                port: &port 8080
+                httpHeaders:
+                  - name: Host
+                    value: localhost
+              periodSeconds: 30
+              timeoutSeconds: 5
+          readiness: *probe
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities: { drop: ["ALL"] }
+        resources:
+          requests:
+            cpu: 10m
+            memory: 64Mi
+          limits:
+            memory: 512Mi
+
+defaultPodOptions:
+  automountServiceAccountToken: false
+  securityContext:
+    # Image's nonroot user
+    runAsNonRoot: true
+    runAsUser: 65532
+    runAsGroup: 65532
+    fsGroup: 65532
+    fsGroupChangePolicy: OnRootMismatch
+    seccompProfile: { type: RuntimeDefault }
+
+service:
+  app:
+    ports:
+      http:
+        port: *port
+
+route:
+  app:
+    enabled: true
+    kind: HTTPRoute
+    parentRefs:
+      - name: atoca-house-internal
+        namespace: kube-system
+    hostnames:
+      - delistd.atoca.house
+    rules:
+      - backendRefs:
+          - name: delistd
+            port: *port
+        matches:
+          - path:
+              type: PathPrefix
+              value: /
+
+persistence:
+  # Profile, history.db, encrypted mail passwords and their machine-id key
+  data:
+    enabled: true
+    type: persistentVolumeClaim
+    storageClass: ceph-block
+    accessMode: ReadWriteOnce
+    size: 1Gi
+    # Restore gate - see restore.yaml.
+    dataSourceRef:
+      apiGroup: volsync.backube
+      kind: ReplicationDestination
+      name: delistd-restore
+    globalMounts:
+      - path: /home/nonroot/.delistd
+  tmp:
+    type: emptyDir
+    globalMounts:
+      - path: /tmp

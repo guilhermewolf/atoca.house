@@ -1,0 +1,36 @@
+---
+# yaml-language-server: $schema=https://kube-schemas.pages.dev/networking.k8s.io/networkpolicy_v1.json
+# Delistd has no login: only the internal Envoy gateway (which enforces OIDC)
+# may reach it. Kubelet probes come from the host and Cilium allows them.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: delistd
+  namespace: delistd
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: delistd
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              gateway.envoyproxy.io/owning-gateway-name: atoca-house-internal
+      ports:
+        - port: 8080
+          protocol: TCP
+    # DNS replies via the kube-dns VIP. With loadBalancer.mode=dsr they can miss
+    # conntrack and get "Policy denied". Must stay port-less: Cilium drops
+    # return traffic when every ingress rule has both from+ports.
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns

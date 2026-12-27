@@ -72,7 +72,7 @@ controllers:
       app:
         image:
           repository: docker.io/library/elasticsearch
-          tag: 8.19.27@sha256:eb37f58646a901dc7727cf448cae36daaefaba79de33b5058dab79aa4c04aefb
+          tag: 8.19.27@sha256:b29ebb6edd0288fe6be7483eeeebaf08a4c8f356051a13e5fcceb30ca53c5c35
         env:
           discovery.type: single-node
           xpack.security.enabled: "false"

@@ -14,7 +14,8 @@ controllers:
           VPN_SERVICE_PROVIDER: airvpn
           VPN_TYPE: wireguard
           WIREGUARD_MTU: 1320
-          SERVER_NAMES: Dalim,Piautos,Taiyangshou,Dedalus
+          SERVER_NAMES: Segin,Formosa,Norma
+          UPDATER_PERIOD: 24h
           FIREWALL_OUTBOUND_SUBNETS: 10.244.0.0/16,10.96.0.0/12,192.168.40.0/24
           FIREWALL_INPUT_PORTS: "9191"
           DOT: "off"

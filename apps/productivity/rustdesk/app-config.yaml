@@ -5,4 +5,4 @@ app:
   namespace: rustdesk
   chart: app-template
   chartRepo: ghcr.io/bjw-s-labs/helm
-  chartVersion: 5.5.1
+  chartVersion: 5.5.2

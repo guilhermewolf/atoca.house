@@ -51,7 +51,6 @@ controllers:
 
 
 defaultPodOptions:
-  runtimeClassName: nvidia
   nodeSelector:
     node.kubernetes.io/gpu: "true"
   securityContext:

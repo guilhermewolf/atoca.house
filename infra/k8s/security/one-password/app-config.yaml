@@ -5,4 +5,4 @@ app:
   namespace: one-password
   chart: connect
   chartRepo: ghcr.io/1password
-  chartVersion: 2.4.1
+  chartVersion: 2.4.4

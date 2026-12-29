@@ -19,6 +19,7 @@ spec:
     - whisper-auto
     - whisper-large-v3
     - groq-gpt-oss-120b
+    - openrouter-free
     - qwen3.5-9b
   maxBudget: "10"
   budgetDuration: 30d

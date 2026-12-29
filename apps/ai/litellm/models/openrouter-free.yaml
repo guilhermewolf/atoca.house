@@ -1,5 +1,21 @@
 ---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/litellm.home-operations.com/litellmmodel_v1alpha1.json
+# Free pool: both entries share modelName openrouter-free; litellm tries the
+# lowest `order` that is not cooling down. The account allows 50 free requests
+# a day in total, so keep this a fallback, not a bulk target.
+apiVersion: litellm.home-operations.com/v1alpha1
+kind: LiteLLMModel
+metadata:
+  name: openrouter-free-nemotron
+spec:
+  modelName: openrouter-free
+  params:
+    model: openrouter/nvidia/nemotron-3.5-super-vl:free
+    dropParams: true
+    rpm: 20
+    additional:
+      order: 1
+---
 # OpenRouter's free router: picks from whatever :free models currently exist, so it never goes stale.
 apiVersion: litellm.home-operations.com/v1alpha1
 kind: LiteLLMModel
@@ -11,3 +27,5 @@ spec:
     model: openrouter/openrouter/free
     dropParams: true
     rpm: 20
+    additional:
+      order: 2

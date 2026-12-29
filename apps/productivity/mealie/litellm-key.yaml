@@ -16,6 +16,7 @@ spec:
   models:
     - nous-fast
     - groq-gpt-oss-120b
+    - openrouter-free
     - qwen3.5-9b
   maxBudget: "5"
   budgetDuration: 30d
@@ -37,6 +38,7 @@ spec:
   models:
     - nous-fast
     - groq-gpt-oss-120b
+    - openrouter-free
     - qwen3.5-9b
     - whisper-large-v3
   maxBudget: "5"

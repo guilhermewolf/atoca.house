@@ -33,6 +33,33 @@
       },
     },
     {
+      description: "cilium: bootstrap (OCI) and the running app (Helm repo) must stay on the same version",
+      groupName: "cilium",
+      matchDatasources: ["docker", "helm"],
+      matchPackageNames: ["quay.io/cilium/charts/cilium", "cilium"],
+      group: {
+        commitMessageTopic: "{{{groupName}}} group",
+      },
+    },
+    {
+      description: "cert-manager: bootstrap (OCI) and the running app (Helm repo) must stay on the same version",
+      groupName: "cert-manager",
+      matchDatasources: ["docker", "helm"],
+      matchPackageNames: ["quay.io/jetstack/charts/cert-manager", "cert-manager"],
+      group: {
+        commitMessageTopic: "{{{groupName}}} group",
+      },
+    },
+    {
+      description: "external-secrets: bootstrap (OCI) and the running app (Helm repo) must stay on the same version",
+      groupName: "external-secrets",
+      matchDatasources: ["docker", "helm"],
+      matchPackageNames: ["ghcr.io/external-secrets/charts/external-secrets", "external-secrets"],
+      group: {
+        commitMessageTopic: "{{{groupName}}} group",
+      },
+    },
+    {
       description: "Kubernetes Group",
       groupName: "kubernetes",
       matchDatasources: ["docker"],

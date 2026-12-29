@@ -1,0 +1,64 @@
+---
+# Embeddings on CPU, off the shared GPU. No accelerator, so any node will do.
+apiVersion: inference.llmkube.dev/v1alpha1
+kind: Model
+metadata:
+  name: nomic-embed-text
+  annotations:
+    # The CRDs ship in the same Argo app; skip dry-run until they exist.
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  source: hf://nomic-ai/nomic-embed-text-v1.5-GGUF
+  files:
+    - nomic-embed-text-v1.5.f16.gguf
+  format: gguf
+  hardware:
+    accelerator: cpu
+---
+apiVersion: inference.llmkube.dev/v1alpha1
+kind: InferenceService
+metadata:
+  name: nomic-embed-text
+  annotations:
+    argocd.argoproj.io/sync-options: SkipDryRunOnMissingResource=true
+    argocd.argoproj.io/sync-wave: "1"
+spec:
+  modelRef: nomic-embed-text
+  runtime: llamacpp
+  # renovate: datasource=docker depName=ghcr.io/ggml-org/llama.cpp
+  image: ghcr.io/ggml-org/llama.cpp:server-b13741@sha256:f4f011fbe563d864a1cac994d9f12962c58ce6b2cc62eaf75da758a85e2fb6b2
+  mode: embedding
+  replicas: 1
+  # 4 slots x the model's 2048-token context.
+  contextSize: 8192
+  parallelSlots: 4
+  batchSize: 2048
+  uBatchSize: 2048
+  extraArgs:
+    - --alias
+    - nomic-embed-text
+    - --pooling
+    - mean
+    - --cache-ram
+    - "0"
+    - --threads
+    - "4"
+  resources:
+    cpu: 500m
+    memory: 2Gi
+  podSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    runAsGroup: 1000
+    fsGroup: 1000
+    fsGroupChangePolicy: OnRootMismatch
+    seccompProfile:
+      type: RuntimeDefault
+  securityContext:
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop: ["ALL"]
+  endpoint:
+    port: 8080
+    type: ClusterIP

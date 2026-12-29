@@ -1,0 +1,8 @@
+---
+# Application configuration for llmkube
+app:
+  name: llmkube
+  namespace: llmkube
+  chart: llmkube
+  chartRepo: ghcr.io/defilantech/charts
+  chartVersion: 0.11.5

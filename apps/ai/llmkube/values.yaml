@@ -1,0 +1,27 @@
+---
+# Chart default is llmkube-system; keep it equal to the app namespace.
+namespace: llmkube
+controllerManager:
+  resources:
+    requests:
+      cpu: 10m
+      memory: 128Mi
+    limits:
+      cpu: null
+      memory: 512Mi
+modelCache:
+  # One PVC per InferenceService, so models are not tied to one node.
+  mode: perService
+  size: 5Gi
+  storageClass: ceph-block
+  # Ceph RBD applies fsGroup itself, so the root chown init container is not
+  # needed. Every InferenceService must then set its own podSecurityContext.
+  prep: never
+webhook:
+  # Argo renders without cluster lookups; the chart's self-signed cert would
+  # change on every sync.
+  certManager:
+    enabled: true
+prometheus:
+  inferencePodMonitor:
+    enabled: true

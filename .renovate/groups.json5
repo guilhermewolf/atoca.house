@@ -24,6 +24,15 @@
       },
     },
     {
+      description: "kube-prometheus-stack: bootstrap (OCI) and the running app (Helm repo) must stay on the same version",
+      groupName: "kube-prometheus-stack",
+      matchDatasources: ["docker", "helm"],
+      matchPackageNames: ["ghcr.io/prometheus-community/charts/kube-prometheus-stack", "kube-prometheus-stack"],
+      group: {
+        commitMessageTopic: "{{{groupName}}} group",
+      },
+    },
+    {
       description: "Kubernetes Group",
       groupName: "kubernetes",
       matchDatasources: ["docker"],

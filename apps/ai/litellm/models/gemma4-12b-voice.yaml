@@ -1,7 +1,8 @@
 ---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/litellm.home-operations.com/litellmmodel_v1alpha1.json
 # gemma4:12b for the Home Assistant voice pipeline: no thinking (about 1.6 s a
-# reply) and never unloaded. Leave num_ctx unset: a different context size than
+# reply), kept loaded unless another model needs the GPU. Home Assistant does not
+# stream, so the timeout covers the whole reply; past it, nous-fast answers. Leave num_ctx unset: a different context size than
 # the other gemma4:12b users (kf-render, kf-thumbs) makes Ollama reload it.
 apiVersion: litellm.home-operations.com/v1alpha1
 kind: LiteLLMModel
@@ -15,6 +16,9 @@ spec:
     additional:
       reasoning_effort: none
       keep_alive: -1
+      timeout: 3
+      stream_timeout: 3
+      num_retries: 0
   info:
     maxInputTokens: 15000
     supportsFunctionCalling: true

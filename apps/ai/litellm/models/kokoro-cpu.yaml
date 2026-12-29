@@ -1,0 +1,17 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/litellm.home-operations.com/litellmmodel_v1alpha1.json
+# CPU fallback for kokoro-auto (apps/ai/llmkube/kokoro.yaml), about 1.9 s a sentence.
+apiVersion: litellm.home-operations.com/v1alpha1
+kind: LiteLLMModel
+metadata:
+  name: kokoro-cpu
+spec:
+  modelName: kokoro-cpu
+  params:
+    model: openai/kokoro
+    apiBase: http://kokoro.llmkube.svc.cluster.local:8880/v1
+    # No auth in-cluster; the openai client requires a non-empty key.
+    apiKey: none
+  info:
+    # Home Assistant only offers audio_speech models for text-to-speech.
+    mode: audio_speech

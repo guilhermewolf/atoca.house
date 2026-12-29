@@ -1,0 +1,5 @@
+---
+# Application configuration for unifi-mcp
+app:
+  name: unifi-mcp
+  namespace: mcp

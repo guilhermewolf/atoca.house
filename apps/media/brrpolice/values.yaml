@@ -5,7 +5,7 @@ controllers:
       app:
         image:
           repository: ghcr.io/zariel/brrpolice
-          tag: v0.16.8@sha256:2b026c98045cddc92850bb43afdd632dc56d97ca6bdded2a74e277da96cbe6e7
+          tag: v0.16.9@sha256:1a00b11f33fb9cc63c7ab58197e017009d61c243359fd5785a3fbfedb713fc31
         env:
           BRRPOLICE_HTTP__PORT: &port 80
           BRRPOLICE_LOGGING__LEVEL: info

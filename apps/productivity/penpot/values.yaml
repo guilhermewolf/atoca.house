@@ -15,7 +15,7 @@ controllers:
         image: &frontendImage
           # renovate: datasource=docker depName=docker.io/penpotapp/frontend
           repository: docker.io/penpotapp/frontend
-          tag: 2.20.0@sha256:5b4669098f62e3d4dffc1fb692322bb3a2e9ba2c9c8f314ae093e45841e2306e
+          tag: 2.20.1@sha256:a79998f34629b1545f3a89dbf5716668fbc27df1ac26750ae9822f0477c8bd07
         command:
           - /bin/bash
           - -ec
@@ -79,7 +79,7 @@ controllers:
         image:
           # renovate: datasource=docker depName=docker.io/penpotapp/backend
           repository: docker.io/penpotapp/backend
-          tag: 2.20.0@sha256:0a851b670861bc58386c352bfa3b951af3b55842510951cb44a2c8019f7e5291
+          tag: 2.20.1@sha256:a85d7387361618585352b49f7350453c46eac39e7243e86f71871dd2ddd1f31d
         env:
           PENPOT_PUBLIC_URI: *publicUri
           PENPOT_FLAGS: *flags
@@ -159,7 +159,7 @@ controllers:
         image:
           # renovate: datasource=docker depName=docker.io/penpotapp/exporter
           repository: docker.io/penpotapp/exporter
-          tag: 2.20.0@sha256:0f9594701fbdf085a1c143baf3660ff0c17db864201b4c2a7657651a29a5fe75
+          tag: 2.20.1@sha256:66439f111ff2235ea35c80e9a2f30a6115fe91ca074447b619b9fc7f9e06e26e
         env:
           PENPOT_PUBLIC_URI: *publicUri
           PENPOT_FLAGS: *flags
@@ -193,7 +193,7 @@ controllers:
         image:
           # renovate: datasource=docker depName=docker.io/penpotapp/mcp
           repository: docker.io/penpotapp/mcp
-          tag: 2.20.0@sha256:b47fb79fb8db9c2a15a4be6325a758f9d0c0ea6683967c73229266ba37b75f55
+          tag: 2.20.1@sha256:f4c9b31117ec563ce8dc10a7bb028166c5bc31bec3315b23082ea9b07e4087b3
         env:
           PENPOT_MCP_REMOTE_MODE: "true"
           # OAuth sign-in: clients use https://penpot.atoca.house/mcp/stream.

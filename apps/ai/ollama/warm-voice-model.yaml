@@ -1,0 +1,49 @@
+---
+# Keeps the voice model (LiteLLM gemma4-12b-voice) in GPU memory. keep_alive: -1
+# only turns off the idle timeout: Ollama still evicts an idle model when another
+# one (qwen3.8-27b, for example) needs the VRAM, and a restart clears it too. A
+# cold load takes 20-35 s. A request without a prompt only loads the model.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: warm-voice-model
+spec:
+  schedule: "*/5 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      activeDeadlineSeconds: 240
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: warm
+              image: docker.io/curlimages/curl:8.24.0@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c
+              args:
+                - -fsS
+                - --max-time
+                - "200"
+                - http://ollama.ollama.svc.cluster.local/api/generate
+                - -d
+                - '{"model": "gemma4:12b", "keep_alive": -1}'
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 16Mi
+                limits:
+                  memory: 64Mi

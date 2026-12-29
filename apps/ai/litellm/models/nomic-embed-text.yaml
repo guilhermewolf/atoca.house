@@ -7,7 +7,11 @@ metadata:
 spec:
   modelName: nomic-embed-text
   params:
-    model: ollama/nomic-embed-text
-    apiBase: http://ollama.ollama.svc.cluster.local
+    # LLMKube on CPU (apps/ai/llmkube). Same vectors as Ollama's copy, but input
+    # over 2048 tokens is rejected instead of truncated.
+    model: openai/nomic-embed-text
+    apiBase: http://nomic-embed-text.llmkube.svc.cluster.local:8080/v1
+    # No auth in-cluster; the openai client requires a non-empty key.
+    apiKey: none
   info:
     mode: embedding

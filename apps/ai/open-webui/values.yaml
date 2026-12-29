@@ -63,7 +63,7 @@ controllers:
           TASK_MODEL_EXTERNAL: groq-gpt-oss-120b
           ENABLE_EVALUATION_ARENA_MODELS: "False"
           ENABLE_COMMUNITY_SHARING: "False"
-          # Embeddings (RAG + memories) via LiteLLM -> ollama nomic-embed-text
+          # Embeddings (RAG + memories) via LiteLLM -> llmkube nomic-embed-text
           # instead of in-pod SentenceTransformers. Changing the model means
           # reindexing (Admin > Documents).
           RAG_EMBEDDING_ENGINE: openai

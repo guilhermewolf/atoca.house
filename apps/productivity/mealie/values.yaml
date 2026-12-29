@@ -82,7 +82,7 @@ controllers:
         image:
           # renovate: datasource=docker depName=ghcr.io/gerardpollorebozado/social-to-mealie
           repository: ghcr.io/gerardpollorebozado/social-to-mealie
-          tag: v1.8.3@sha256:e39631a560975990829bcf0cee55b35d2bd0863548c9eddea532fd99b659c38b
+          tag: v1.9.0@sha256:8e9df6cfd7937cf5b8938c7c5fd456a4ac749ad9d4bfde0d363665b83d341f5c
         env:
           MEALIE_URL: http://mealie-app.mealie.svc.cluster.local:9000
           EXTERNAL_MEALIE_URL: https://mealie.atoca.house

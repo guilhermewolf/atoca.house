@@ -62,7 +62,7 @@ data:
     # ponytail: common words, accents and endings; enough for short replies in
     # three languages. Use a real detector if a fourth is added.
     HINTS = {
-        "en": r"done|ten|left|open|minutes|all|off|light|lights|sorry|goodbye|bye|problem|sure|great|okay|degrees|night|morning|the|is|are|was|it|it's|i|i've|i'm|i'll|you|your|and|of|to|in|on|at|for|from|with|now|there|this|that|not|no|have|has|can|will|hi|hello|yes|good|\w+n't|\w+ing|\w+ed|\w*th\w*|\w*[kw]\w*",
+        "en": r"am|pm|done|ten|left|open|minutes|all|off|light|lights|sorry|goodbye|bye|problem|sure|great|okay|degrees|night|morning|the|is|are|was|it|it's|i|i've|i'm|i'll|you|your|and|of|to|in|on|at|for|from|with|now|there|this|that|not|no|have|has|can|will|hi|hello|yes|good|\w+n't|\w+ing|\w+ed|\w*th\w*|\w*[kw]\w*",
         "pt": r"claro|nada|sem|problema|desculpe|graus|vinte|trinta|dez|até|logo|beleza|acendi|abri|perfeito|certo|tudo|combinado|dia|tarde|já|o|os|as|bom|boa|noite|feito|pronto|e|é|um|uma|do|da|dos|das|no|na|nos|nas|em|ao|para|pra|por|com|que|se|eu|você|foi|está|são|mais|muito|agora|aqui|hoje|sim|oi|luz|\w*[ãõáíóú]\w*|\w*ç[ãõ]\w*|\w+(?:ei|ou|ada|ado|adas|ados|ida|ido|inho|inha|ando|endo|indo|dade|agem|eira|eiro|erta|erto)",
         "fr": r"fait|fais|bon|bonne|bonjour|bonsoir|nuit|merci|rien|tout|suite|compris|heures|heure|parfait|entendu|introuvable|\w+é|\w+tes|vingt|trente|bientôt|le|la|les|un|une|et|est|sont|du|des|de|dans|en|au|aux|pour|par|sur|avec|il|elle|on|je|tu|nous|vous|ce|ça|que|qui|ne|pas|plus|très|oui|bien|voilà|\w*[èùœëîûï]\w*|(?:[ldjnscm]|qu)'\w+|\w+(?:ez|eau|eux|ée|ées|és|ir|oir|ement|ière|ier|aire|ique|elle|ette)",
     }
@@ -117,6 +117,7 @@ data:
                 lang = await recall_language(lang)
                 if lang in VOICES:
                     data["voice"] = VOICES[lang]
+                verbose_proxy_logger.info("pick_voice: %s", data.get("voice"))
             except Exception as e:
                 verbose_proxy_logger.warning("pick_voice: kept the voice as sent: %r", e)
             return data

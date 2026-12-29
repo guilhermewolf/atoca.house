@@ -1,9 +1,15 @@
 {
   $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  // Every PR gets at least a link: images that publish no matching GitHub
+  // release (digest rebuilds, odd tag formats) otherwise show nothing.
+  prBodyNotes: [
+    "{{#unless hasReleaseNotes}}{{#if sourceUrl}}📝 Release notes for `{{{depName}}}`: {{{sourceUrl}}}/releases · [recent commits]({{{sourceUrl}}}/commits){{/if}}{{/unless}}",
+  ],
   packageRules: [
     {
       description: "Changelog URL for 1Password Connect",
       matchPackageNames: ["/1password/"],
+      sourceUrl: "https://github.com/1Password/connect-helm-charts",
       changelogUrl: "https://github.com/1Password/connect/blob/main/CHANGELOG.md",
     },
     {
@@ -35,6 +41,154 @@
       description: "Blackbox exporter chart: releases live in helm-charts, not the app repo",
       matchPackageNames: ["ghcr.io/prometheus-community/charts/prometheus-blackbox-exporter"],
       sourceUrl: "https://github.com/prometheus-community/helm-charts",
+    },
+    // Images/charts whose labels give no source repo, or the wrong one.
+    {
+      matchDatasources: ["docker"],
+      matchPackageNames: ["docker.io/donetick/donetick"],
+      sourceUrl: "https://github.com/donetick/donetick",
+    },
+    {
+      matchDatasources: ["docker"],
+      matchPackageNames: ["docker.io/makeplane/iframely"],
+      sourceUrl: "https://github.com/makeplane/iframely",
+    },
+    {
+      matchDatasources: ["docker"],
+      matchPackageNames: ["docker.io/ollama/ollama"],
+      sourceUrl: "https://github.com/ollama/ollama",
+    },
+    {
+      matchDatasources: ["docker"],
+      matchPackageNames: ["/(^|/)wazuh/wazuh-/"],
+      sourceUrl: "https://github.com/wazuh/wazuh",
+    },
+    {
+      matchDatasources: ["docker"],
+      matchPackageNames: ["/zimengxiong/excalidash-/"],
+      sourceUrl: "https://github.com/ZimengXiong/ExcaliDash",
+    },
+    {
+      matchDatasources: ["docker"],
+      matchPackageNames: ["dpage/pgadmin4"],
+      sourceUrl: "https://github.com/pgadmin-org/pgadmin4",
+    },
+    {
+      matchDatasources: ["docker"],
+      matchPackageNames: ["dxflrs/garage"],
+      sourceUrl: "https://github.com/deuxfleurs-org/garage",
+    },
+    {
+      matchDatasources: ["docker"],
+      matchPackageNames: ["ghcr.io/actualbudget/actual"],
+      sourceUrl: "https://github.com/actualbudget/actual",
+    },
+    {
+      matchDatasources: ["docker"],
+      matchPackageNames: ["ghcr.io/dragonflydb/operator"],
+      sourceUrl: "https://github.com/dragonflydb/dragonfly-operator",
+    },
+    {
+      matchDatasources: ["docker"],
+      matchPackageNames: ["ghcr.io/gerardpollorebozado/social-to-mealie"],
+      sourceUrl: "https://github.com/GerardPolloRebozado/social-to-mealie",
+    },
+    {
+      matchDatasources: ["docker"],
+      matchPackageNames: ["ghcr.io/gitroomhq/postiz-app"],
+      sourceUrl: "https://github.com/gitroomhq/postiz-app",
+    },
+    {
+      matchDatasources: ["docker"],
+      matchPackageNames: ["ghcr.io/grafana/helm-charts/grafana-operator"],
+      sourceUrl: "https://github.com/grafana/grafana-operator",
+    },
+    {
+      matchDatasources: ["docker"],
+      matchPackageNames: ["ghcr.io/ledfx/ledfx"],
+      sourceUrl: "https://github.com/LedFx/LedFx",
+    },
+    {
+      matchDatasources: ["docker"],
+      matchPackageNames: ["ghcr.io/lukasdietrich/glance-k8s/glance-k8s"],
+      sourceUrl: "https://github.com/lukasdietrich/glance-k8s",
+    },
+    {
+      matchDatasources: ["docker"],
+      matchPackageNames: ["ghcr.io/maziggy/bambuddy", "ghcr.io/maziggy/bambu-studio-api"],
+      sourceUrl: "https://github.com/maziggy/bambuddy",
+    },
+    {
+      matchDatasources: ["docker"],
+      matchPackageNames: ["ghcr.io/rust84/kubesearch-mcp-server"],
+      sourceUrl: "https://github.com/rust84/kubesearch-mcp-server",
+    },
+    {
+      matchDatasources: ["docker"],
+      matchPackageNames: ["ghcr.io/spegel-org/helm-charts/spegel"],
+      sourceUrl: "https://github.com/spegel-org/spegel",
+    },
+    {
+      matchDatasources: ["docker"],
+      matchPackageNames: ["glanceapp/glance"],
+      sourceUrl: "https://github.com/glanceapp/glance",
+    },
+    {
+      matchDatasources: ["docker"],
+      matchPackageNames: ["mazzolino/restic"],
+      sourceUrl: "https://github.com/djmaze/resticker",
+    },
+    {
+      matchDatasources: ["docker"],
+      matchPackageNames: ["mirror.gcr.io/envoyproxy/envoy"],
+      sourceUrl: "https://github.com/envoyproxy/envoy",
+    },
+    {
+      matchDatasources: ["docker"],
+      matchPackageNames: ["quay.io/frrouting/frr"],
+      sourceUrl: "https://github.com/FRRouting/frr",
+    },
+    {
+      matchDatasources: ["docker"],
+      matchPackageNames: ["quay.io/prometheuscommunity/smartctl-exporter"],
+      sourceUrl: "https://github.com/prometheus-community/smartctl_exporter",
+    },
+    {
+      matchDatasources: ["docker"],
+      matchPackageNames: ["/^registry\\.k8s\\.io/kube-/"],
+      sourceUrl: "https://github.com/kubernetes/kubernetes",
+    },
+    {
+      matchDatasources: ["docker"],
+      matchPackageNames: ["ghcr.io/stacklok/dockyard/npx/context7"],
+      sourceUrl: "https://github.com/upstash/context7",
+    },
+    {
+      matchDatasources: ["docker"],
+      matchPackageNames: ["ghcr.io/suwayomi/suwayomi-server"],
+      sourceUrl: "https://github.com/Suwayomi/Suwayomi-Server-preview",
+    },
+    {
+      matchDatasources: ["docker"],
+      matchPackageNames: ["ghcr.io/fluent/helm-charts/fluent-bit"],
+      sourceUrl: "https://github.com/fluent/helm-charts",
+    },
+    {
+      matchDatasources: ["docker"],
+      matchPackageNames: ["docker.io/rocm/k8s-device-plugin"],
+      sourceUrl: "https://github.com/ROCm/k8s-device-plugin",
+    },
+    {
+      matchDatasources: ["docker"],
+      matchPackageNames: ["ghcr.io/cloudnative-pg/postgresql"],
+      sourceUrl: "https://github.com/cloudnative-pg/postgres-containers",
+    },
+    {
+      description: "Ceph publishes notes on its docs site, not as GitHub releases",
+      matchDatasources: ["docker"],
+      matchPackageNames: ["quay.io/ceph/ceph"],
+      sourceUrl: "https://github.com/ceph/ceph",
+      changelogUrl: "https://docs.ceph.com/en/latest/releases/tentacle/",
     },
   ],
 }

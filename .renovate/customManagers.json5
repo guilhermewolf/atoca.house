@@ -6,14 +6,14 @@
       defaultRegistryUrlTemplate: "https://artifacthub.io/api/v1/packages/{{packageName}}",
       format: "json",
       transformTemplates: [
-        '{"releases": [available_versions.{"version": version, "releaseTimestamp": $fromMillis(ts * 1000)}]}',
+        '{"releases": [available_versions.{"version": version, "releaseTimestamp": $fromMillis(ts * 1000)}], "sourceUrl": "https://github.com/" & $join($split(repository.url, "/")[[3..4]], "/")}',
       ],
     },
     "grafana-plugins": {
       defaultRegistryUrlTemplate: "https://grafana.com/api/plugins/{{packageName}}/versions",
       format: "json",
       transformTemplates: [
-        '{"releases": [items.{"version": version, "releaseTimestamp": createdAt}]}',
+        '{"releases": [items.{"version": version, "releaseTimestamp": createdAt}], "sourceUrl": items[0].url}',
       ],
     },
   },

@@ -196,11 +196,12 @@ repoServer:
       command: [sh, -c]
       env:
         - name: AVP_VERSION
-          value: "1.18.0"
+          # renovate: datasource=github-releases depName=argoproj-labs/argocd-vault-plugin
+          value: v1.18.0
       args:
         - >-
           wget -O /custom-tools/argocd-vault-plugin
-          https://github.com/argoproj-labs/argocd-vault-plugin/releases/download/v${AVP_VERSION}/argocd-vault-plugin_${AVP_VERSION}_linux_amd64
+          https://github.com/argoproj-labs/argocd-vault-plugin/releases/download/${AVP_VERSION}/argocd-vault-plugin_${AVP_VERSION#v}_linux_amd64
           && chmod +x /custom-tools/argocd-vault-plugin
       volumeMounts:
         - mountPath: /custom-tools

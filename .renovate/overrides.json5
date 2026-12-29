@@ -68,6 +68,20 @@
       allowedVersions: "<5",
     },
     {
+      description: "SearXNG tags are YYYY.M.D-<commit>; docker versioning treats the commit as a fixed suffix and never finds an update. Weekly, as it releases several times a day",
+      matchDatasources: ["docker"],
+      matchPackageNames: ["ghcr.io/searxng/searxng"],
+      versioning: "regex:^(?<major>\\d{4})\\.(?<minor>\\d{1,2})\\.(?<patch>\\d{1,2})-[a-f0-9]+$",
+      separateMajorMinor: false, // the "major" is just the year
+      schedule: ["* 0-5 * * 1"],
+    },
+    {
+      description: "Hold Postgres on 17.x: a major bump makes CNPG run an offline pg_upgrade of the shared cluster",
+      matchDatasources: ["docker"],
+      matchPackageNames: ["ghcr.io/cloudnative-pg/postgresql"],
+      allowedVersions: "<18",
+    },
+    {
       description: "Override Talos Installer Package Name",
       matchDatasources: ["docker"],
       matchPackageNames: ["/factory\\.talos\\.dev/"],

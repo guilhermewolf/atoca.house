@@ -1,6 +1,61 @@
 {
   $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  customDatasources: {
+    // packageName: headlamp/<repository>/<plugin>
+    artifacthub: {
+      defaultRegistryUrlTemplate: "https://artifacthub.io/api/v1/packages/{{packageName}}",
+      format: "json",
+      transformTemplates: [
+        '{"releases": [available_versions.{"version": version, "releaseTimestamp": $fromMillis(ts * 1000)}]}',
+      ],
+    },
+    "grafana-plugins": {
+      defaultRegistryUrlTemplate: "https://grafana.com/api/plugins/{{packageName}}/versions",
+      format: "json",
+      transformTemplates: [
+        '{"releases": [items.{"version": version, "releaseTimestamp": createdAt}]}',
+      ],
+    },
+  },
   customManagers: [
+    {
+      customType: "regex",
+      description: "Headlamp plugins from Artifact Hub",
+      managerFilePatterns: ["/(^|/)infra/k8s/monitoring/headlamp/values\\.yaml$/"],
+      matchStrings: [
+        "source: https://artifacthub\\.io/packages/(?<depName>headlamp/\\S+)\\s+version: (?<currentValue>\\S+)",
+      ],
+      datasourceTemplate: "custom.artifacthub",
+      versioningTemplate: "semver",
+    },
+    {
+      customType: "regex",
+      description: "Grafana plugins installed by GrafanaDatasource resources",
+      managerFilePatterns: ["/(^|/)infra/k8s/monitoring/grafana/datasources\\.yaml$/"],
+      matchStrings: [
+        "plugins:\\s+- name: (?<depName>\\S+)\\s+version: (?<currentValue>\\S+)",
+      ],
+      datasourceTemplate: "custom.grafana-plugins",
+      versioningTemplate: "semver",
+    },
+    {
+      customType: "regex",
+      description: "Raw GitHub files pinned to a release tag (dashboards, schemas)",
+      managerFilePatterns: ["/\\.yaml(?:\\.j2)?$/"],
+      matchStrings: [
+        "raw\\.githubusercontent\\.com/(?<depName>[^/\\s]+/[^/\\s]+)/(?:refs/tags/)?(?<currentValue>v?\\d+\\.\\d+[^/\\s]*)/",
+      ],
+      datasourceTemplate: "github-tags",
+    },
+    {
+      customType: "regex",
+      description: "CNPG Cluster spec.imageName as a full image ref (repo:tag@digest)",
+      managerFilePatterns: ["/(^|/)apps/data/cnpg-cluster/cluster\\.yaml$/"],
+      matchStrings: [
+        "imageName:\\s+(?<depName>[^:\\s]+):(?<currentValue>[^@\\s]+)@(?<currentDigest>sha256:[a-f0-9]{64})",
+      ],
+      datasourceTemplate: "docker",
+    },
     {
       customType: "regex",
       description: "GitHub release binaries pinned by version + sha256 of an attachment",

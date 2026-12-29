@@ -45,8 +45,8 @@ pluginsManager:
     limits:
       memory: 512Mi
   configContent: |
-    # Pinned versions from Artifact Hub (no Renovate datasource for these);
-    # bump by hand. Grouped by the area they cover. Some authors keep only the
+    # Pinned versions from Artifact Hub, bumped by Renovate (custom.artifacthub).
+    # Grouped by the area they cover. Some authors keep only the
     # latest version published, so a stale pin fails to install ("Plugin
     # version not found" in the headlamp-plugin container log).
     plugins:

@@ -2,16 +2,6 @@
   $schema: "https://docs.renovatebot.com/renovate-schema.json",
   packageRules: [
     {
-      description: "1Password Connect Group",
-      groupName: "1password-connect",
-      matchDatasources: ["docker"],
-      matchPackageNames: ["/1password/"],
-      group: {
-        commitMessageTopic: "{{{groupName}}} group",
-      },
-      minimumGroupSize: 2,
-    },
-    {
       description: "Actions Runner Controller Group",
       groupName: "actions-runner-controller",
       matchDatasources: ["docker"],
@@ -23,6 +13,15 @@
         commitMessageTopic: "{{{groupName}}} group",
       },
       minimumGroupSize: 2,
+    },
+    {
+      description: "Dragonfly operator image and its CRD must move together",
+      groupName: "dragonfly-operator",
+      matchDatasources: ["docker", "github-tags"],
+      matchPackageNames: ["ghcr.io/dragonflydb/operator", "dragonflydb/dragonfly-operator"],
+      group: {
+        commitMessageTopic: "{{{groupName}}} group",
+      },
     },
     {
       description: "Kubernetes Group",

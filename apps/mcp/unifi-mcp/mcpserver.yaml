@@ -32,9 +32,11 @@ spec:
       value: 0.0.0.0
     - name: UNIFI_MCP_PORT
       value: "8000"
-    # Host header sent by the ToolHive proxy (Service mcp-<name>).
+    # Host headers sent by the ToolHive proxy: the Service name first, then the
+    # Service's ClusterIP once a session exists. Update the IP if the Service
+    # mcp-unifi-mcp is ever recreated (symptom: 421 "Invalid Host header").
     - name: UNIFI_MCP_ALLOWED_HOSTS
-      value: mcp-unifi-mcp:8000
+      value: mcp-unifi-mcp:8000,10.109.199.141:8000
   secrets:
     - name: unifi-mcp-username-secret
       key: UNIFI_NETWORK_USERNAME

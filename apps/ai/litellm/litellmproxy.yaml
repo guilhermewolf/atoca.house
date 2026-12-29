@@ -70,7 +70,7 @@ spec:
       - nous-gpt-sol: ["nous-claude-sonnet", "groq-gpt-oss-120b", "openrouter-free", "qwen3.5-9b"]
       # Voice path: free fast tiers keep Assist answering if Nous is down.
       - nous-fast: ["groq-gpt-oss-120b", "openrouter-free", "qwen3.5-9b"]
-      # Local voice LLM: errors and replies slower than its 3 s timeout.
+      # Local voice LLM: errors and replies slower than its timeout.
       - gemma4-12b-voice: ["nous-fast"]
       # Local TTS: the CPU copy answers when the GPU one is off.
       - kokoro-auto: ["kokoro-cpu"]

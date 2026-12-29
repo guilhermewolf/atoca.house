@@ -8,6 +8,9 @@ spec:
   instances: 3
   imageName: ghcr.io/cloudnative-pg/postgresql:17.12-standard-trixie@sha256:7952707d4da68ed4ae7d2cc4e2d6f773536aac128409c09f55f4a1108b084ba1
   primaryUpdateStrategy: unsupervised
+  # CNPG 1.31 default. This cluster predates it and kept 180s, so primary restarts
+  # rejected all connections while waiting for pgbouncer clients that never leave.
+  smartShutdownTimeout: 0
 
   # Creates the `postgres-superuser` secret (pgadmin, terraform admin access).
   enableSuperuserAccess: true

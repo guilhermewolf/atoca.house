@@ -79,11 +79,31 @@ data:
         return best if score[best] > score[second] else None
 
 
+    async def recall_language(lang):
+        """Remember a confident language for 5 minutes; when unsure, return it.
+
+        Uses Redis because the two proxy pods share the traffic. The `cache`
+        argument of the hooks is per pod here.
+        """
+        # ponytail: one key for the whole house; key it by speaker if a second
+        # satellite is added.
+        from litellm.proxy import proxy_server
+
+        redis = proxy_server.redis_usage_cache
+        if redis is None:
+            return lang
+        if lang:
+            await redis.async_set_cache("voice:last_language", lang, ttl=300)
+            return lang
+        return await redis.async_get_cache("voice:last_language")
+
+
     class PickVoice(CustomLogger):
         """Pick the Kokoro voice from the language of the text.
 
         Home Assistant fixes one voice per pipeline. Only speech requests for
-        `kokoro-auto` are touched; when unsure or on an error the voice Home
+        `kokoro-auto` are touched. When unsure, the language of the last
+        confident reply is used; without one, or on an error, the voice Home
         Assistant sent is kept.
         """
 
@@ -93,6 +113,9 @@ data:
             try:
                 lang = detect_language(data["input"])
                 if lang:
+                    data["voice"] = VOICES[lang]
+                lang = await recall_language(lang)
+                if lang in VOICES:
                     data["voice"] = VOICES[lang]
             except Exception as e:
                 verbose_proxy_logger.warning("pick_voice: kept the voice as sent: %r", e)

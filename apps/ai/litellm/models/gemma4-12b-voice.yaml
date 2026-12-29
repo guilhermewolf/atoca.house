@@ -16,8 +16,8 @@ spec:
     additional:
       reasoning_effort: none
       keep_alive: -1
-      timeout: 3
-      stream_timeout: 3
+      timeout: 12
+      stream_timeout: 12
       num_retries: 0
   info:
     maxInputTokens: 15000

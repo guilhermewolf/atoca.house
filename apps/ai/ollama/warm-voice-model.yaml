@@ -1,49 +1,112 @@
 ---
-# Keeps the voice model (LiteLLM gemma4-12b-voice) in GPU memory. keep_alive: -1
-# only turns off the idle timeout: Ollama still evicts an idle model when another
-# one (qwen3.8-27b, for example) needs the VRAM, and a restart clears it too. A
-# cold load takes 20-35 s. A request without a prompt only loads the model.
-apiVersion: batch/v1
-kind: CronJob
+# Keeps the voice model (LiteLLM gemma4-12b-voice) in GPU memory, but only while
+# nobody else wants the GPU. Ollama evicts an idle gemma for a bigger model even
+# with keep_alive: -1; this loads it back (20-35 s) once no other model is loaded
+# and none has had a request for 10 minutes. Until then LiteLLM answers voice
+# requests with nous-fast (voice_gate in apps/ai/litellm/custom-hooks.yaml).
+apiVersion: v1
+kind: ConfigMap
 metadata:
   name: warm-voice-model
+data:
+  warm.py: |
+    import json, time, urllib.request
+
+    OLLAMA = "http://ollama.ollama.svc.cluster.local"
+    VOICE = "gemma4:12b"
+    QUIET = 600  # seconds without a request to any other model
+
+
+    def call(path, body=None):
+        data = json.dumps(body).encode() if body else None
+        with urllib.request.urlopen(OLLAMA + path, data, timeout=200) as r:
+            return json.load(r)
+
+
+    class Watch:
+        """Ollama does not report when a model was last used, but every request
+        moves its expires_at, so a change between two polls means a request."""
+
+        def __init__(self):
+            self.seen, self.last_used = {}, None
+
+        def should_load(self, models, now):
+            others = {m["name"]: m["expires_at"] for m in models if m["name"] != VOICE}
+            if any(self.seen.get(n) != e for n, e in others.items()):
+                self.last_used = now
+            self.seen = others
+            quiet = self.last_used is None or now - self.last_used >= QUIET
+            loaded = any(m["name"] == VOICE for m in models)
+            return not loaded and not others and quiet
+
+
+    def main():
+        watch, waiting = Watch(), None
+        while True:
+            try:
+                models = call("/api/ps")["models"]
+                if watch.should_load(models, time.monotonic()):
+                    start = time.monotonic()
+                    # No prompt: only loads the model.
+                    call("/api/generate", {"model": VOICE, "keep_alive": -1})
+                    print(f"loaded {VOICE} in {time.monotonic() - start:.0f}s", flush=True)
+                state = sorted(m["name"] for m in models)
+                if state != waiting:
+                    print("loaded models:", state, flush=True)
+                    waiting = state
+            except Exception as e:
+                print("ollama:", e, flush=True)
+            time.sleep(15)
+
+
+    if __name__ == "__main__":
+        main()
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: warm-voice-model
+  annotations:
+    reloader.stakater.com/auto: "true"
 spec:
-  schedule: "*/5 * * * *"
-  concurrencyPolicy: Forbid
-  successfulJobsHistoryLimit: 1
-  failedJobsHistoryLimit: 1
-  jobTemplate:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: warm-voice-model
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: warm-voice-model
     spec:
-      backoffLimit: 0
-      activeDeadlineSeconds: 240
-      template:
-        spec:
-          restartPolicy: Never
-          automountServiceAccountToken: false
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: watch
+          image: docker.io/library/python:3.14.6-alpine@sha256:26730869004e2b9c4b9ad09cab8625e81d256d1ce97e72df5520e806b1709f92
+          command: ["python", "-I", "/app/warm.py"]
           securityContext:
-            runAsNonRoot: true
-            runAsUser: 1000
-            runAsGroup: 1000
-            seccompProfile:
-              type: RuntimeDefault
-          containers:
-            - name: warm
-              image: docker.io/curlimages/curl:8.24.0@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c
-              args:
-                - -fsS
-                - --max-time
-                - "200"
-                - http://ollama.ollama.svc.cluster.local/api/generate
-                - -d
-                - '{"model": "gemma4:12b", "keep_alive": -1}'
-              securityContext:
-                allowPrivilegeEscalation: false
-                readOnlyRootFilesystem: true
-                capabilities:
-                  drop: ["ALL"]
-              resources:
-                requests:
-                  cpu: 10m
-                  memory: 16Mi
-                limits:
-                  memory: 64Mi
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 64Mi
+          volumeMounts:
+            - name: script
+              mountPath: /app
+              readOnly: true
+      volumes:
+        - name: script
+          configMap:
+            name: warm-voice-model

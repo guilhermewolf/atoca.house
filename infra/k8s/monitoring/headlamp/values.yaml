@@ -100,7 +100,7 @@ pluginsManager:
         version: 0.1.2
       - name: headlamp-rook-plugin
         source: https://artifacthub.io/packages/headlamp/headlamp-rook/headlamp-rook-plugin
-        version: 1.0.2
+        version: 1.1.0
     installOptions:
       parallel: true
       maxConcurrent: 4

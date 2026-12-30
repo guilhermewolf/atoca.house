@@ -1,0 +1,8 @@
+---
+# Application configuration for Maintainerr
+app:
+  name: maintainerr
+  namespace: maintainerr
+  chart: app-template
+  chartRepo: ghcr.io/bjw-s-labs/helm
+  chartVersion: 5.5.2

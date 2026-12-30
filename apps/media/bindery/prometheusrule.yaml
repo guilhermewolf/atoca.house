@@ -1,0 +1,34 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+# Taken from the upstream chart. "Down" is left out: Bindery scales to zero with
+# the NAS, and Gatus already checks it.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: bindery
+spec:
+  groups:
+    - name: bindery.rules
+      rules:
+        - alert: BinderyDownloadClientErrors
+          expr: |-
+            sum by (client_type) (rate(bindery_download_client_requests_total{result="error"}[10m]))
+              / sum by (client_type) (rate(bindery_download_client_requests_total[10m]))
+              > 0.5
+          for: 15m
+          annotations:
+            summary: >-
+              Bindery cannot reach {{ $labels.client_type }}
+          labels:
+            severity: warning
+        - alert: BinderyImportsFailing
+          expr: |-
+            sum(increase(bindery_imports_total{result!="imported"}[1h]))
+              / sum(increase(bindery_imports_total[1h])) > 0.5
+            and sum(increase(bindery_imports_total[1h])) >= 3
+          for: 15m
+          annotations:
+            summary: >-
+              Most Bindery imports are failing, the Queue page shows why
+          labels:
+            severity: warning

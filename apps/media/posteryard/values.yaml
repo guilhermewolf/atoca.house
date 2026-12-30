@@ -1,0 +1,92 @@
+---
+controllers:
+  posteryard:
+    strategy: Recreate # SQLite on an RWO volume
+    annotations:
+      reloader.stakater.com/auto: "true"
+    containers:
+      app:
+        image:
+          repository: ghcr.io/sandobserver/posteryard
+          tag: 0.13.0@sha256:5fc76129feabd5f8def22c0d21a4b0e4b96c6a33867d61c44c572468536e7ab1
+        env:
+          # Previews only, written to /data/previews. Going live replaces the
+          # posters and deletes the existing backdrops in Jellyfin, and art that
+          # was uploaded by hand cannot be restored. Set to "false" once the
+          # previews look right.
+          DRY_RUN: "true"
+          JELLYFIN_URL: http://jellyfin.jellyfin.svc.cluster.local:8096
+          # Must match the Jellyfin library names exactly
+          LIBRARIES: Movies,Shows,Anime
+          # "Leaving in N days" badges from Maintainerr's collections
+          MAINTAINERR_URL: http://maintainerr.maintainerr.svc.cluster.local:6246
+          # Problems only (the default). Relayed by Chaski, route "apps".
+          NOTIFY_URLS: json://chaski.chaski.svc.cluster.local:8080/hooks/apps
+          LISTEN_PORT: &port 8000
+        envFrom:
+          - secretRef:
+              name: posteryard-secret
+        probes:
+          # /healthz fails while Jellyfin is unreachable. TCP keeps that from
+          # restarting the pod; only readiness uses it.
+          liveness:
+            enabled: true
+          readiness:
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /healthz
+                port: *port
+              periodSeconds: 30
+              timeoutSeconds: 5
+              failureThreshold: 3
+          startup:
+            enabled: true
+            spec:
+              periodSeconds: 10
+              failureThreshold: 30
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities: { drop: ["ALL"] }
+        resources:
+          requests:
+            cpu: 50m
+            memory: 512Mi
+          limits:
+            memory: 1536Mi # OCR model, upstream's own limit
+
+defaultPodOptions:
+  securityContext:
+    seccompProfile: { type: RuntimeDefault }
+    runAsNonRoot: true
+    runAsUser: 1000
+    runAsGroup: 1000
+    fsGroup: 1000
+    fsGroupChangePolicy: OnRootMismatch
+
+# No web UI, so no route.
+service:
+  app:
+    controller: posteryard
+    ports:
+      http:
+        port: *port
+
+persistence:
+  config:
+    enabled: true
+    type: persistentVolumeClaim
+    storageClass: ceph-block
+    accessMode: ReadWriteOnce
+    size: 10Gi # DRY_RUN saves a JPEG preview for every title and episode
+    # Restore gate - see restore.yaml.
+    dataSourceRef:
+      apiGroup: volsync.backube
+      kind: ReplicationDestination
+      name: posteryard-restore
+    globalMounts:
+      - path: /data
+  tmp:
+    type: emptyDir

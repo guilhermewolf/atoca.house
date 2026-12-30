@@ -1,0 +1,25 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/gateway.envoyproxy.io/securitypolicy_v1alpha1.json
+# Maintainerr has no login and can delete media, so the whole route requires
+# Pocket ID (admins, see oidcclient.yaml). StrategicMerge keeps gateway-level
+# policies on this route instead of replacing them.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: maintainerr-oidc
+spec:
+  mergeType: StrategicMerge
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: maintainerr
+  oidc:
+    provider:
+      issuer: https://id.atoca.house
+    clientID: maintainerr
+    clientSecret:
+      name: maintainerr-oidc-credentials
+    redirectURL: https://maintainerr.atoca.house/oauth2/callback
+    logoutPath: /oauth2/logout
+    scopes: ["openid", "profile", "email", "offline_access"]
+    refreshToken: true

@@ -1,0 +1,20 @@
+---
+apiVersion: pocketid.internal/v1alpha1
+kind: PocketIDOIDCClient
+metadata:
+  name: maintainerr
+spec:
+  name: Maintainerr
+  clientID: maintainerr
+  # Used by the gateway (securitypolicy.yaml), not by the app. The operator
+  # generates the client secret into maintainerr-oidc-credentials.
+  # Envoy's SecurityPolicy reads the key client-secret, not client_secret.
+  secret:
+    keys:
+      clientSecret: client-secret
+  callbackUrls:
+    - https://maintainerr.atoca.house/oauth2/callback
+  launchUrl: https://maintainerr.atoca.house
+  # Managed in Pocket ID. Without a group everyone gets access.
+  allowedUserGroups:
+    - groupName: admins

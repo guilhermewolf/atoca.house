@@ -1,0 +1,55 @@
+---
+# Manages the Sonarr/Radarr webhook connections only, see configmap.yaml.
+# Quality profiles, custom formats and naming stay with Recyclarr.
+controllers:
+  configarr:
+    type: cronjob
+    cronjob:
+      schedule: "15 5 * * *"
+      concurrencyPolicy: Forbid
+      successfulJobsHistory: 1
+      failedJobsHistory: 1
+      backoffLimit: 2
+    containers:
+      app:
+        image:
+          repository: ghcr.io/raydak-labs/configarr
+          tag: 1.45.1@sha256:92d7a73661c44c3a44f07927fec4ede1662a20045eb0195ed7eec4342395690f
+        env:
+          STOP_ON_ERROR: "true" # otherwise a failed sync still exits 0
+        envFrom:
+          - secretRef:
+              name: configarr-secret
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities: { drop: ["ALL"] }
+        resources:
+          requests:
+            cpu: 10m
+            memory: 128Mi
+          limits:
+            memory: 512Mi
+
+defaultPodOptions:
+  securityContext:
+    seccompProfile: { type: RuntimeDefault }
+    runAsNonRoot: true
+    runAsUser: 1000
+    runAsGroup: 1000
+    fsGroup: 1000
+
+persistence:
+  config:
+    type: configMap
+    name: configarr-config
+    globalMounts:
+      - path: /app/config
+        readOnly: true
+  # It always clones the TRaSH guides, even though nothing here uses them
+  repos:
+    type: emptyDir
+    globalMounts:
+      - path: /app/repos
+  tmp:
+    type: emptyDir

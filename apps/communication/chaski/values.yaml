@@ -1,0 +1,120 @@
+---
+# Webhook relay: apps POST to /hooks/<route>, Chaski sends to Discord.
+# Sonarr and Radarr are pointed here by apps/media/configarr.
+replicaCount: 2
+
+deploymentAnnotations:
+  # Config changes already roll the pods through the chart's checksum annotation
+  secret.reloader.stakater.com/auto: "true"
+
+envFrom:
+  - secretRef:
+      name: chaski-secret
+
+config:
+  targets:
+    discord-media:
+      http:
+        url: '{{ env "DISCORD_WEBHOOK_URL" }}'
+        headers:
+          Content-Type: application/json
+
+  # Shared by Sonarr and Radarr: payloads carry instanceName plus either
+  # .series or .movie.
+  templates:
+    arr-event: >-
+      {{- $e := .payload.eventType -}}
+      {{- if eq $e "Grab" }}Grabbed
+      {{- else if eq $e "Download" }}{{ if dig "isUpgrade" .payload }}Upgraded{{ else }}Imported{{ end }}
+      {{- else if eq $e "ManualInteractionRequired" }}Manual interaction required
+      {{- else if eq $e "ApplicationUpdate" }}Application updated
+      {{- else if or (eq $e "SeriesAdd") (eq $e "MovieAdded") }}Added
+      {{- else if or (eq $e "SeriesDelete") (eq $e "MovieDelete") }}Removed
+      {{- else if or (eq $e "EpisodeFileDelete") (eq $e "MovieFileDelete") }}File deleted
+      {{- else }}{{ $e }}{{ end }}
+    arr-subject: >-
+      {{- if dig "movie" "title" .payload }}{{ .payload.movie.title }} ({{ dig "movie" "year" .payload }})
+      {{- else if dig "series" "title" .payload }}{{ .payload.series.title }}
+      {{- with dig "episodes" .payload }}{{ $ep := index . 0 }} {{ printf "S%02dE%02d" (toInt $ep.seasonNumber) (toInt $ep.episodeNumber) }}{{ if gt (len .) 1 }} (+{{ sub (len .) 1 }} more){{ end }}{{ end }}
+      {{- else }}{{ .payload.instanceName }}{{ end }}
+    arr-url: >-
+      https://{{ .payload.instanceName | toLower }}.atoca.house/
+      {{- if eq .payload.eventType "ManualInteractionRequired" }}activity/queue
+      {{- else if dig "movie" "tmdbId" .payload }}movie/{{ dig "movie" "tmdbId" .payload | toInt }}
+      {{- else if dig "series" "titleSlug" .payload }}series/{{ .payload.series.titleSlug }}{{ end }}
+    arr-body: |-
+      {{- with dig "message" .payload }}{{ . }}
+      {{ end }}
+      {{- with dig "episodes" .payload }}{{ if eq (len .) 1 }}{{ with dig "title" (index . 0) }}{{ . }}
+      {{ end }}{{ end }}{{ end }}
+      {{- range dig "downloadStatusMessages" .payload }}{{ range dig "messages" . }}{{ . }}
+      {{ end }}{{ end }}
+      {{- with dig "release" "quality" .payload }}**Quality:** {{ . }}
+      {{ end }}
+      {{- with dig "movieFile" "quality" .payload }}**Quality:** {{ . }}
+      {{ end }}
+      {{- with dig "episodeFile" "quality" .payload }}**Quality:** {{ . }}
+      {{ end }}
+      {{- with dig "release" "indexer" .payload }}**Indexer:** {{ . }}
+      {{ end }}
+      {{- with dig "downloadClient" .payload }}**Client:** {{ . }}
+      {{ end }}
+      {{- with dig "deleteReason" .payload }}**Reason:** {{ . }}
+      {{ end }}
+    arr-poster: >-
+      {{- $images := dig "movie" "images" .payload | default (dig "series" "images" .payload) -}}
+      {{- range $images }}{{ if eq (toString (dig "coverType" .)) "poster" }}{{ dig "remoteUrl" . }}{{ end }}{{ end }}
+    # Discord embed colours: green, blue (upgrade/grab), orange (needs you), red (removed), grey
+    arr-color: >-
+      {{- $e := .payload.eventType -}}
+      {{- if eq $e "ManualInteractionRequired" }}15105570
+      {{- else if or (eq $e "Grab") (dig "isUpgrade" .payload) }}3447003
+      {{- else if hasSuffix "Delete" $e }}15158332
+      {{- else if or (eq $e "Download") (eq $e "SeriesAdd") (eq $e "MovieAdded") }}3066993
+      {{- else }}9807270{{ end }}
+
+  # Which events arrive is decided in apps/media/configarr.
+  routes:
+    arr:
+      description: Sonarr and Radarr
+      target: discord-media
+      message: >-
+        {"username": {{ toJSON .payload.instanceName }},
+        "avatar_url": "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/{{ .payload.instanceName | toLower }}.png",
+        "embeds": [{"title": {{ printf "%s: %s" (include "arr-event" .) (include "arr-subject" .) | toJSON }},
+        "url": {{ include "arr-url" . | toJSON }},
+        "description": {{ include "arr-body" . | trim | trunc 2000 | toJSON }},
+        "color": {{ include "arr-color" . }}
+        {{- with include "arr-poster" . | trim }}, "thumbnail": {"url": {{ toJSON . }}}{{ end }}}]}
+    apps:
+      description: 'Any app that can POST {"title": "...", "message": "..."}'
+      target: discord-media
+      message: >-
+        {"username": "Media",
+        "embeds": [{"title": {{ dig "title" .payload | default "Notification" | toString | trunc 250 | toJSON }},
+        "description": {{ dig "message" .payload | default "" | toString | trunc 2000 | toJSON }},
+        "color": 9807270}]}
+
+monitoring:
+  serviceMonitor:
+    enabled: true
+
+podDisruptionBudget:
+  enabled: true
+  minAvailable: 1
+
+service:
+  annotations:
+    gatus.home-operations.com/enabled: "true"
+    gatus.home-operations.com/endpoint: |-
+      name: chaski
+      group: services
+      url: http://chaski.chaski.svc.cluster.local:8080/readyz
+      conditions: ["[STATUS] == 200"]
+
+resources:
+  requests:
+    cpu: 10m
+    memory: 32Mi
+  limits:
+    memory: 128Mi

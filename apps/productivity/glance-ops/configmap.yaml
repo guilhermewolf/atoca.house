@@ -273,6 +273,9 @@ data:
                       - title: Shelfmark
                         url: https://shelfmark.atoca.house
                         icon: sh:shelfmark-light
+                      - title: Bindery
+                        url: https://bindery.atoca.house
+                        icon: mdi:book-open-variant
 
           - size: full
             widgets:
@@ -342,6 +345,9 @@ data:
                       - title: Streamystats
                         url: https://streamystats.atoca.house
                         icon: mdi:chart-donut
+                      - title: Maintainerr
+                        url: https://maintainerr.atoca.house
+                        icon: sh:maintainerr
 
               - $include: w-seerr-stats.yml
 

@@ -1,0 +1,8 @@
+---
+# Application configuration for Chaski
+app:
+  name: chaski
+  namespace: chaski
+  chart: chaski
+  chartRepo: ghcr.io/home-operations/charts
+  chartVersion: 0.5.5

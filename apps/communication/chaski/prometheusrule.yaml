@@ -1,0 +1,24 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: chaski
+spec:
+  groups:
+    - name: chaski.rules
+      rules:
+        - alert: ChaskiDeliveryFailing
+          expr: |-
+            sum by (target) (
+              increase(chaski_target_sends_total{outcome!="success"}[30m]) > 0
+              or
+              # The first failure creates the series, which increase() cannot see
+              chaski_target_sends_total{outcome!="success"}
+                unless chaski_target_sends_total{outcome!="success"} offset 30m
+            )
+          annotations:
+            summary: >-
+              Chaski could not deliver notifications to {{ $labels.target }}
+          labels:
+            severity: warning

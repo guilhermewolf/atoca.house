@@ -1,0 +1,111 @@
+---
+controllers:
+  maintainerr:
+    strategy: Recreate # SQLite on an RWO volume
+    annotations:
+      reloader.stakater.com/auto: "true"
+    containers:
+      app:
+        image:
+          repository: ghcr.io/maintainerr/maintainerr
+          tag: 3.36.0@sha256:ed961c3beeaffe85a5863f18deee58a73ab9877041f6724770aca10efe054b56
+        env:
+          UI_PORT: &port 6246
+          LOG_LEVEL: info
+          TELEMETRY: "off"
+        probes:
+          liveness:
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /api/health/live
+                port: *port
+              periodSeconds: 30
+              timeoutSeconds: 5
+              failureThreshold: 5
+          readiness: &ready
+            enabled: true
+            custom: true
+            spec: &readySpec
+              httpGet:
+                path: /api/health/ready
+                port: *port
+              periodSeconds: 10
+              timeoutSeconds: 5
+              failureThreshold: 5
+          startup:
+            <<: *ready
+            spec:
+              <<: *readySpec
+              failureThreshold: 30
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities: { drop: ["ALL"] }
+        resources:
+          requests:
+            cpu: 10m
+            memory: 256Mi
+          limits:
+            memory: 1Gi
+
+defaultPodOptions:
+  securityContext:
+    seccompProfile: { type: RuntimeDefault }
+    runAsNonRoot: true
+    runAsUser: 1000
+    runAsGroup: 1000
+    fsGroup: 1000
+    fsGroupChangePolicy: OnRootMismatch
+
+service:
+  app:
+    controller: maintainerr
+    annotations:
+      gatus.home-operations.com/enabled: "true"
+      gatus.home-operations.com/endpoint: |-
+        name: maintainerr
+        group: services
+        url: http://maintainerr.maintainerr.svc.cluster.local:6246/api/health/ready
+        conditions: ["[STATUS] == 200"]
+    ports:
+      http:
+        port: *port
+
+# Login is enforced at the gateway, see securitypolicy.yaml.
+route:
+  app:
+    enabled: true
+    kind: HTTPRoute
+    parentRefs:
+      - name: atoca-house-internal
+        namespace: kube-system
+    hostnames:
+      - maintainerr.atoca.house
+    rules:
+      - backendRefs:
+          - name: maintainerr
+            port: *port
+        matches:
+          - path:
+              type: PathPrefix
+              value: /
+
+persistence:
+  # Rules and integrations are UI-only and live in this SQLite DB.
+  config:
+    enabled: true
+    type: persistentVolumeClaim
+    storageClass: ceph-block
+    accessMode: ReadWriteOnce
+    size: 2Gi
+    # Restore gate - see restore.yaml.
+    dataSourceRef:
+      apiGroup: volsync.backube
+      kind: ReplicationDestination
+      name: maintainerr-restore
+    globalMounts:
+      - path: /opt/data
+  tmp:
+    type: emptyDir

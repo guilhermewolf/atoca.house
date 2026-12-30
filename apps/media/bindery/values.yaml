@@ -1,0 +1,144 @@
+---
+controllers:
+  bindery:
+    strategy: Recreate # SQLite on an RWO volume
+    annotations:
+      reloader.stakater.com/auto: "true"
+    containers:
+      app:
+        image:
+          repository: ghcr.io/vavallee/bindery
+          tag: v1.58.1@sha256:4384e85ff62ed4ffe7bb76b0e2401e61c7915d7d00db4b2bacc60de84754b359
+        env:
+          BINDERY_PORT: &port 8787
+          BINDERY_LOG_LEVEL: info
+          BINDERY_TELEMETRY_DISABLED: "true"
+          # Same /data mount as qbittorrent, so paths match and hardlinks work
+          BINDERY_LIBRARY_DIR: /data/media/books
+          BINDERY_AUDIOBOOK_DIR: /data/media/audiobooks
+          BINDERY_DOWNLOAD_DIR: /data/torrents/books
+          BINDERY_AUDIOBOOK_DOWNLOAD_DIR: /data/torrents/audiobooks
+          # Pocket ID (see oidcclient.yaml). Issuer, client ID and scopes are
+          # stored in the DB: add a provider with id "pocketid" once in
+          # Settings > General > Security.
+          BINDERY_OIDC_REDIRECT_BASE_URL: https://bindery.atoca.house
+          BINDERY_OIDC_POCKETID_ISSUER: https://id.atoca.house
+          BINDERY_OIDC_POCKETID_CLIENT_SECRET:
+            valueFrom:
+              secretKeyRef:
+                name: bindery-oidc-credentials
+                key: client_secret
+          BINDERY_OIDC_ADMIN_GROUP: admins
+        probes:
+          liveness:
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /api/v1/health
+                port: *port
+              periodSeconds: 30
+              timeoutSeconds: 5
+              failureThreshold: 5
+          readiness:
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /api/v1/health/ready
+                port: *port
+              periodSeconds: 10
+              timeoutSeconds: 5
+              failureThreshold: 5
+          # Upgrades back up and migrate the DB before the port opens
+          startup:
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /api/v1/health
+                port: *port
+              periodSeconds: 10
+              timeoutSeconds: 5
+              failureThreshold: 180
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities: { drop: ["ALL"] }
+        resources:
+          requests:
+            cpu: 10m
+            memory: 128Mi
+          limits:
+            memory: 1Gi
+
+defaultPodOptions:
+  securityContext:
+    seccompProfile: { type: RuntimeDefault }
+    runAsNonRoot: true
+    # NAS NFS consumer - match Unraid nobody:users
+    runAsUser: 99
+    runAsGroup: 100
+    fsGroup: 100
+    fsGroupChangePolicy: OnRootMismatch
+
+service:
+  app:
+    controller: bindery
+    annotations:
+      gatus.home-operations.com/enabled: "true"
+      gatus.home-operations.com/endpoint: |-
+        name: bindery
+        group: services
+        url: http://bindery.bindery.svc.cluster.local:8787/api/v1/health/ready
+        conditions: ["[STATUS] == 200"]
+    ports:
+      http:
+        port: *port
+
+serviceMonitor:
+  app:
+    endpoints:
+      - port: http
+        path: /metrics
+
+route:
+  app:
+    enabled: true
+    kind: HTTPRoute
+    parentRefs:
+      - name: atoca-house-internal
+        namespace: kube-system
+    hostnames:
+      - bindery.atoca.house
+    rules:
+      - backendRefs:
+          - name: bindery
+            port: *port
+        matches:
+          - path:
+              type: PathPrefix
+              value: /
+
+persistence:
+  config:
+    enabled: true
+    type: persistentVolumeClaim
+    storageClass: ceph-block
+    accessMode: ReadWriteOnce
+    size: 10Gi # image cache (2Gi cap) plus full DB copies before each migration
+    # Restore gate - see restore.yaml.
+    dataSourceRef:
+      apiGroup: volsync.backube
+      kind: ReplicationDestination
+      name: bindery-restore
+    globalMounts:
+      - path: /config
+  media:
+    type: nfs
+    server: nas.internal
+    path: /mnt/user/data/
+    globalMounts:
+      - path: /data
+  tmp:
+    type: emptyDir

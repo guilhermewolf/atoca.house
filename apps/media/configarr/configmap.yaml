@@ -1,0 +1,50 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: configarr-config
+data:
+  # Only the keys listed here are touched. Connections made in the UI (Jellyfin,
+  # Ruddarr) are left alone: do not enable delete_unmanaged without listing them.
+  # Sonarr's on_import_complete sends a second "Download" event, so it stays off.
+  config.yml: |
+    sonarr:
+      sonarr:
+        base_url: http://sonarr.sonarr.svc.cluster.local
+        api_key: !env SONARR_API_KEY
+        notifications:
+          data:
+            - name: Chaski
+              type: Webhook
+              events:
+                on_grab: true
+                on_download: true
+                on_upgrade: true
+                on_series_add: true
+                on_series_delete: true
+                on_episode_file_delete: true
+                on_application_update: true
+                on_manual_interaction_required: true
+              fields:
+                url: http://chaski.chaski.svc.cluster.local:8080/hooks/arr
+                method: 1
+    radarr:
+      radarr:
+        base_url: http://radarr.radarr.svc.cluster.local
+        api_key: !env RADARR_API_KEY
+        notifications:
+          data:
+            - name: Chaski
+              type: Webhook
+              events:
+                on_grab: true
+                on_download: true
+                on_upgrade: true
+                on_movie_added: true
+                on_movie_delete: true
+                on_movie_file_delete: true
+                on_application_update: true
+                on_manual_interaction_required: true
+              fields:
+                url: http://chaski.chaski.svc.cluster.local:8080/hooks/arr
+                method: 1

@@ -9,8 +9,5 @@ spec:
   instanceSelector:
     matchLabels:
       grafana.internal/instance: grafana
-  datasources:
-    - datasourceName: prometheus
-      inputName: DS_PROMETHEUS
-  url: https://grafana.com/api/dashboards/13192/revisions/1/download
+  url: https://raw.githubusercontent.com/EloToJaa/dotfiles/ab187acdc9e162948d1f5aba585787320cdc6e18/nixosModules/homelab/grafana/dashboards/Services/forgejo.json
   folder: Apps & Automation

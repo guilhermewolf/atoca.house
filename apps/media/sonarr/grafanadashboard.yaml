@@ -1,6 +1,6 @@
 ---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/grafana.integreatly.org/grafanadashboard_v1beta1.json
-# exportarr "Media Dashboard": covers sonarr, radarr, prowlarr and bazarr via per-app instance variables.
+# Community media dashboard: sonarr, radarr, prowlarr, bazarr, qbittorrent and jellyfin. Pinned to a commit, the repo has no tags.
 apiVersion: grafana.integreatly.org/v1beta1
 kind: GrafanaDashboard
 metadata:
@@ -10,8 +10,5 @@ spec:
   instanceSelector:
     matchLabels:
       grafana.internal/instance: grafana
-  datasources:
-    - datasourceName: prometheus
-      inputName: DS_PROMETHEUS
-  url: https://raw.githubusercontent.com/onedr0p/exportarr/v2.3.0/examples/grafana/dashboard2.json
+  url: https://raw.githubusercontent.com/mathcale/homelab/df57108779c9c595fa999d4bafa8af159bde6738/monitoring/grafana/provisioning/dashboards/Apps/media.json
   folder: Movies & Downloads

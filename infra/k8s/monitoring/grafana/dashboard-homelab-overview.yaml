@@ -60,7 +60,7 @@ spec:
           },
           "options": {
             "mode": "markdown",
-            "content": "| I want to know... | Look here |\n|---|---|\n| **Is something broken?** | [Gatus](/d/gatus-overview) · [Logs](/d/cluster-logs) |\n| **Movies, shows and downloads** | [Media](/d/WURH98Y4k) · [qBittorrent](/d/qbittorrent-qui-overview) · [Jellyfin](/d/zyAf4i4Zz) |\n| **Is the internet slow?** | [Speedtest](/d/speedtest-exporter-lan) · [Internet box](/d/4Yo8IZ-Wk) |\n| **Is the Wi-Fi bad?** | [Wi-Fi antennas](/d/g5wFWqxZk) · [Phones and laptops](/d/jMfvAjxWz) |\n| **Are the disks full or sick?** | [NAS](/d/unraid-nas) · [Disk health](/d/ce8j0dmrrej9cc) · [Ceph](/d/tbO9LAiZK) |"
+            "content": "| I want to know... | Look here |\n|---|---|\n| **Is something broken?** | [Gatus](/d/gatus-overview) · [Logs](/d/cluster-logs) |\n| **Movies, shows and downloads** | [Media](/d/homelab-media) · [qBittorrent](/d/qbittorrent-qui-overview) · [Jellyfin](/d/zyAf4i4Zz) |\n| **Is the internet slow?** | [Speedtest](/d/speedtest-exporter-lan) · [Internet box](/d/4Yo8IZ-Wk) |\n| **Is the Wi-Fi bad?** | [Wi-Fi antennas](/d/g5wFWqxZk) · [Phones and laptops](/d/jMfvAjxWz) |\n| **Are the disks full or sick?** | [NAS](/d/unraid-nas) · [Disk health](/d/ce8j0dmrrej9cc) · [Ceph](/d/tbO9LAiZK) |"
           }
         },
         {

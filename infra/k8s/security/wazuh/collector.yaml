@@ -134,6 +134,11 @@ spec:
     spec:
       automountServiceAccountToken: false
       enableServiceLinks: false
+      # DNS over TCP: with the ingress policy below, Cilium drops UDP replies when
+      # the agent's resolver sends its A and AAAA queries together.
+      dnsConfig:
+        options:
+          - name: use-vc
       containers:
         - name: receiver
           # renovate: datasource=docker depName=cr.fluentbit.io/fluent/fluent-bit

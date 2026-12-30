@@ -260,6 +260,15 @@ wazuh:
 
   # Centralised agent config, pushed to agents in each group.
   agentGroupConf:
+    - name: macbook
+      agent: |
+        <agent_config>
+          <!-- macOS keeps ports reserved for a while after a program closes its
+               connections; rootcheck reports each one as a kernel-level rootkit. -->
+          <rootcheck>
+            <check_ports>no</check_ports>
+          </rootcheck>
+        </agent_config>
     # docker/unraid/wazuh-agent: host paths are mounted under /host.
     - name: unraid
       agent: |

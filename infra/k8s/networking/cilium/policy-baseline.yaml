@@ -55,3 +55,23 @@ spec:
         - ports:
             - port: "443"
               protocol: TCP
+---
+# Cluster-wide baseline. Every pod is default-deny in both directions; each
+# namespace opens what it needs in its own networkpolicy.yaml. A new namespace
+# without one gets DNS and kubelet probes only.
+# hostNetwork pods and Multus second NICs (vpn, iot) are outside Cilium pod
+# policy.
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumclusterwidenetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumClusterwideNetworkPolicy
+metadata:
+  name: default-deny
+spec:
+  endpointSelector:
+    matchExpressions:
+      - key: k8s:io.kubernetes.pod.namespace
+        operator: Exists
+  ingress:
+    - {}
+  egress:
+    - {}

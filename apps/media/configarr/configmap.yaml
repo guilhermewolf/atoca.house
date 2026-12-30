@@ -28,6 +28,12 @@ data:
               fields:
                 url: http://chaski.chaski.svc.cluster.local:8080/hooks/arr
                 method: 1
+            - name: Refresh Series
+              type: CustomScript
+              events:
+                on_grab: true
+              fields:
+                path: /scripts/refresh-series.sh
     radarr:
       radarr:
         base_url: http://radarr.radarr.svc.cluster.local

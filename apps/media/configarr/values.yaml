@@ -1,5 +1,5 @@
 ---
-# Manages the Sonarr/Radarr webhook connections only, see configmap.yaml.
+# Manages Sonarr/Radarr connections (Settings > Connect) only, see configmap.yaml.
 # Quality profiles, custom formats and naming stay with Recyclarr.
 controllers:
   configarr:

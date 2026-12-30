@@ -228,6 +228,18 @@ wazuh:
 
   worker:
     replicas: 1
+    # Same node as the master. The LB has master-only (1515) and worker-only
+    # (1514, 1517) ports: with externalTrafficPolicy Local, a node that runs just
+    # one of the two drops connections to the other's ports.
+    podAntiAffinity: ""
+    affinity:
+      podAffinity:
+        requiredDuringSchedulingIgnoredDuringExecution:
+          - topologyKey: kubernetes.io/hostname
+            labelSelector:
+              matchLabels:
+                app: wazuh-manager
+                node-type: master
     annotations:
       reloader.stakater.com/auto: "true"
     resources:

@@ -23,7 +23,7 @@ spec:
     cacheStorageClassName: openebs-hostpath
     pruneIntervalDays: 14
     repository: wazuh-r2-secret
-    # Manager files are root:wazuh(101) with 0640/0660 modes.
+    # Manager files are root:wazuh-manager(101) with 0640/0660 modes.
     moverSecurityContext:
       runAsUser: 0
       runAsGroup: 101

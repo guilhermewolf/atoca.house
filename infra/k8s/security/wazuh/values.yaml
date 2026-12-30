@@ -1,34 +1,32 @@
 ---
 # morgoved/wazuh-helm values (Wazuh SIEM/XDR) for atoca.house.
 #
-# Topology: 1 indexer (OpenSearch), 1 master + 1 worker (manager), 1
-# dashboard: enough for ~5 agents + k8s audit + UniFi. Keep the worker: the
-# chart opens syslog (514) on workers only. Indexers/managers on ceph-block. Agents and syslog senders
-# outside the cluster reach the managers through one Cilium LB-IPAM IP
-# (192.168.60.136, BGP-advertised, DNS wazuh-manager.atoca.house).
+# Wazuh 5.x. Topology: 1 indexer (OpenSearch), 1 master + 1 worker (manager),
+# 1 dashboard, on ceph-block. Agents outside the cluster reach the managers
+# through one Cilium LB-IPAM IP (192.168.60.136, BGP-advertised, DNS
+# wazuh-manager.atoca.house): 1517 for 5.x agents, 1514/1515 for 4.x ones.
 #
-# Event sources (see Outline "Wazuh" doc for the full picture):
-#   - Wazuh agents: Unraid (docker/unraid/wazuh-agent), Macs/PCs (manual).
-#   - Kubernetes audit log: fluent-bit tails the Talos apiserver audit log
-#     and ships it to the workers over syslog (k8s rules in detection.yaml).
-#   - UniFi gateway: remote syslog / SIEM (CEF) to the LB on 514.
-# Alerts >= level 10 go to Alertmanager (custom-alertmanager integration).
+# In 5.x the managers only decode events. Rules, decoders, monitors and
+# notification channels live in the indexer (Content Manager / Alerting APIs),
+# and there is no syslog listener or <integration> block any more.
 #
-# Credentials: 1Password via secrets.yaml. internal_users.yml is rendered
-# by External Secrets (internalUsersExistingSecret), so ArgoCD's `helm
-# template` never needs `lookup` (that broke the 2026-04 deployment).
+# Credentials: one Secret from 1Password (secrets.yaml). Components store them
+# on first start and ignore later changes: rotate with /password-tool.sh in the
+# component, then update 1Password.
 #
 # No agent DaemonSet on the nodes: Talos is immutable (no package DB for
 # vulnerability detection, nothing in /etc to watch) and the chart's agent
-# needs a privileged, third-party image with host mounts. Node signal comes
-# from the audit log instead.
+# runs privileged with host mounts.
+
+credentials:
+  existingSecret: wazuh-credentials
 
 autoreload:
   enabled: true
 
 certificates:
-  # Chart-owned self-signed CA (cert-manager Issuer) for indexer, filebeat
-  # and dashboard mTLS. Internal only; edge TLS is the Gateway wildcard.
+  # Chart-owned self-signed CA (cert-manager Issuer) for indexer, manager
+  # and dashboard TLS. Internal only; edge TLS is the Gateway wildcard.
   enabled: true
   duration: 8760h # 1y
   renewBefore: 720h # 30d
@@ -43,19 +41,19 @@ indexer:
   replicas: 1
   images:
     repository: wazuh/wazuh-indexer
-    tag: 4.14.12@sha256:0f2510adb97bd9fb7032138728c4cb71bc296824f6f399a7fd3412ff37b5dfcf
+    tag: 5.0.0@sha256:1be5e14fe24ad87935f8f7fd1b8a801ccb3829dac61ad7d2299ca508fd34d61e
   env:
-    OPENSEARCH_JAVA_OPTS: "-Xms512m -Xmx512m -Dlog4j2.formatMsgNoLookups=true"
+    OPENSEARCH_JAVA_OPTS: "-Xms2g -Xmx2g -Dlog4j2.formatMsgNoLookups=true"
     CLUSTER_NAME: "wazuh"
     NETWORK_HOST: "0.0.0.0"
     DISABLE_INSTALL_DEMO_CONFIG: "true"
   resources:
     requests:
       cpu: 250m
-      memory: 2Gi  # 512m heap + ~1.3Gi JVM/plugin overhead; old gen peaks <200Mi
+      memory: 3Gi  # 2g heap: 5.x answers 429 with less while loading threat intel
     limits:
       cpu: null # drop chart default (1 core); repo runs without CPU limits
-      memory: 3Gi
+      memory: 4Gi
   storageClass: ceph-block
   storageSize: 50Gi
   annotations:
@@ -75,12 +73,6 @@ indexer:
     initialDelaySeconds: 180
   pdb:
     enabled: true
-  cred:
-    existingSecret: indexer-cred
-  config:
-    # Full internal_users.yml (admin + kibanaserver bcrypt hashes) from
-    # 1Password; see secrets.yaml.
-    internalUsersExistingSecret: wazuh-internal-users
   networkPolicy:
     enabled: true
     # Cilium quirk: when every ingress rule has both `from` and `ports`, Cilium
@@ -124,7 +116,7 @@ dashboard:
   replicas: 1
   images:
     repository: wazuh/wazuh-dashboard
-    tag: 4.14.12@sha256:c4e3395ac49013d4d948ddbe90614927e6753462a6796c7deda393af94c3caf8
+    tag: 5.0.0@sha256:8cada682eeda00c522f2926ee7e4a944db0a8e145c72d4021f251da09fea2db1
   annotations:
     reloader.stakater.com/auto: "true"
   resources:
@@ -137,13 +129,11 @@ dashboard:
   # Plain HTTP in-cluster; TLS terminates on the internal Gateway
   # (httproute.yaml) with the *.atoca.house wildcard.
   enable_ssl: false
-  cred:
-    existingSecret: dashboard-cred
   basicAuth:
     # Dashboard login is Pocket ID-only: removes "basicauth" from
     # opensearch_security.auth.type, so with openid alone the login page
     # redirects straight to Pocket ID. Only affects the dashboard: the indexer's
-    # basic_internal_auth_domain stays on, so filebeat/admin, kibanaserver and
+    # basic_internal_auth_domain stays on, so admin, wazuh-manager, kibanaserver and
     # reporter (report CronJob, Grafana datasource) keep HTTP basic auth.
     # Break-glass: set back to true, or curl the indexer API as admin.
     enabled: false
@@ -177,40 +167,23 @@ dashboard:
 wazuh:
   images:
     repository: wazuh/wazuh-manager
-    tag: 4.14.12@sha256:f7886406c49da4aa4fe3636f3e9e2d564c8b97c45e72c28d6c73f011114a2290
-  clusterKey:
-    existingSecret: wazuh-cluster-key
-  apiCred:
-    existingSecret: wazuh-api-cred
-  authd:
-    existingSecret: wazuh-authd-pass
+    tag: 5.0.0@sha256:ae653083a01e0cd7c442e21e903e1f55184a331ef9269ecbbafee8866ad4c171
+  manager:
+    # 5.x agents verify the manager certificate: the name they connect to.
+    extraDnsNames:
+      - wazuh-manager.atoca.house
 
-  # Syslog on the workers (514 tcp+udp): UniFi gateway over the LB and the
-  # k8s audit stream from fluent-bit. remoted has no auth on this port, so
-  # only LAN + pod CIDRs are accepted.
-  syslog_enable: true
-  syslog:
-    protocols: [tcp, udp]
-    allowedIps:
-      - 192.168.0.0/16
-      - 10.244.0.0/16
-
-  # Agent enrollment (1515), agent events (1514) and syslog (514) for the
-  # LAN. externalTrafficPolicy Local keeps the real source IP for
-  # <allowed-ips> and agent IP tracking.
+  # 5.x agents (1517), 4.x enrollment (1515) and events (1514) for the LAN.
+  # externalTrafficPolicy Local keeps the real source IP for agent tracking.
   loadBalancer:
     enabled: true
     annotations:
       lbipam.cilium.io/ips: 192.168.60.136
       external-dns.alpha.kubernetes.io/hostname: wazuh-manager.atoca.house
-    ports: ["registration", "agents-events", "syslog-tcp", "syslog-udp"]
+    ports: ["agents-https", "registration", "agents-events"]
     loadBalancerSourceRanges:
       - 192.168.0.0/16
     externalTrafficPolicy: Local
-
-  # Reloads the ruleset on every node after a sync (ArgoCD PostSync hook).
-  rulesetReload:
-    enabled: true
 
   master:
     annotations:
@@ -223,73 +196,10 @@ wazuh:
         cpu: null
         memory: 2Gi
     storageClass: ceph-block
-    # Self-heal: on 2026-12-10 wazuh-db wedged and wazuh-remoted died while the
-    # pod stayed Running/Ready for a day (dashboard API calls all 500). Fail
-    # when any daemon is down, except maild/agentlessd/csyslogd (disabled by
-    # config). Daemons are up ~10s after start; 4x30s tolerates a slow boot.
-    # Ownership check: the chart hardcodes fsGroup 101, the image's wazuh group
-    # is 999. A kubelet restart re-applies 101 under the running daemons, which
-    # then can't open queue/db (2026-12-23: dashboard API 400/429 for a day).
-    # A container restart fixes it: the image's init chowns 101 back to 999.
-    livenessProbe: &managerLiveness
-      exec:
-        command:
-          - sh
-          - -c
-          - >-
-            test "$(stat -c %G /var/ossec/queue)" = wazuh &&
-            ! /var/ossec/bin/wazuh-control status | grep "not running"
-            | grep -vE "^wazuh-(maild|agentlessd|csyslogd) "
-      initialDelaySeconds: 120
-      periodSeconds: 30
-      timeoutSeconds: 10
-      failureThreshold: 4
-    # Same check, faster: takes a broken node out of the agent LB and the API
-    # Service, and trips WazuhStatefulSetDegraded.
-    readinessProbe: &managerReadiness
-      exec:
-        command:
-          - sh
-          - -c
-          - >-
-            test "$(stat -c %G /var/ossec/queue)" = wazuh &&
-            ! /var/ossec/bin/wazuh-control status | grep "not running"
-            | grep -vE "^wazuh-(maild|agentlessd|csyslogd) "
-      initialDelaySeconds: 15
-      periodSeconds: 30
-      timeoutSeconds: 10
-      failureThreshold: 2
-    # Vulnerability-detection feed (queue/vd ~13G + queue/vd_updater ~7G) lives on
-    # every manager; 20Gi filled all three on 2026-12-09 (wazuh-db "disk is full",
-    # agents stuck pending). Live PVCs were expanded with kubectl patch (StatefulSet
-    # volumeClaimTemplates are immutable); this only sizes newly created PVCs.
-    # Changing it needs: kubectl -n wazuh delete sts <name> --cascade=orphan,
-    # then ArgoCD recreates the StatefulSet (pods and PVCs keep running).
+    # Every manager keeps its own copy of the vulnerability feed; 20Gi filled up
+    # on 4.x. To resize: expand the PVC, then delete the StatefulSet with
+    # --cascade=orphan (volumeClaimTemplates are immutable) and sync.
     storageSize: 50Gi
-    additionalVolumes:
-      - name: integrations
-        configMap:
-          name: wazuh-integrations
-          defaultMode: 0755
-      - name: detection
-        configMap:
-          name: wazuh-detection
-          items:
-            - key: local_decoder.xml
-              path: decoders/local_decoder.xml
-            - key: local_rules.xml
-              path: rules/local_rules.xml
-    additionalVolumeMounts:
-      # Mounted read-only straight into place (0755, never group-writable).
-      # Copying it via /wazuh-config-mount left it 0770 on the PVC after each
-      # restart, and integratord refuses group-writable scripts ("has write
-      # permissions"), which silently stopped all Alertmanager paging.
-      - name: integrations
-        mountPath: /var/ossec/integrations/custom-alertmanager
-        subPath: custom-alertmanager
-      - name: detection
-        mountPath: /var/ossec/etc/custom
-        readOnly: true
     networkPolicy:
       enabled: true
       extraIngresses: &managerIngress
@@ -312,48 +222,9 @@ wazuh:
             - protocol: TCP
               port: 1514
             - protocol: TCP
-              port: 1515
-      extraEgresses: &managerEgress
-        - to:
-            - namespaceSelector:
-                matchLabels:
-                  kubernetes.io/metadata.name: monitoring
-              podSelector:
-                matchLabels:
-                  app.kubernetes.io/name: alertmanager
-          ports:
+              port: 1517
             - protocol: TCP
-              port: 9093
-    extraConf: &managerExtraConf |
-      <integration>
-        <name>custom-alertmanager</name>
-        <hook_url>http://kube-prometheus-stack-moni-alertmanager.monitoring.svc.cluster.local:9093/api/v2/alerts</hook_url>
-        <level>10</level>
-        <alert_format>json</alert_format>
-      </integration>
-      <!-- Wazuh's built-in threat-intel rules (0999-malicious-ioc-rules.xml,
-           99901-99920) need the malicious-ioc CDB lists, which the chart's
-           ossec.conf omits. A later <ruleset> block REPLACES the decoder/rule
-           directories of the chart's one (a lists-only block silently dropped
-           etc/decoders: no kube-audit/UniFi alerts, 2026-12-09), so this block
-           repeats the chart's whole ruleset plus the IOC lists. Verified with
-           wazuh-logtest: custom + default decoders, IOC lists, 0 warnings. -->
-      <ruleset>
-        <decoder_dir>ruleset/decoders</decoder_dir>
-        <rule_dir>ruleset/rules</rule_dir>
-        <rule_exclude>0215-policy_rules.xml</rule_exclude>
-        <list>etc/lists/audit-keys</list>
-        <list>etc/lists/amazon/aws-sources</list>
-        <list>etc/lists/amazon/aws-eventnames</list>
-        <list>etc/lists/malicious-ioc/malicious-ip</list>
-        <list>etc/lists/malicious-ioc/malicious-domains</list>
-        <list>etc/lists/malicious-ioc/malware-hashes</list>
-        <decoder_dir>etc/decoders</decoder_dir>
-        <rule_dir>etc/rules</rule_dir>
-        <!-- All custom content: detection.yaml (ConfigMap wazuh-detection). -->
-        <decoder_dir>etc/custom/decoders</decoder_dir>
-        <rule_dir>etc/custom/rules</rule_dir>
-      </ruleset>
+              port: 1515
 
   worker:
     replicas: 1
@@ -367,48 +238,13 @@ wazuh:
         cpu: null
         memory: 2Gi
     storageClass: ceph-block
-    livenessProbe: *managerLiveness
-    readinessProbe: *managerReadiness
-    # Vulnerability-detection feed (queue/vd ~13G + queue/vd_updater ~7G) lives on
-    # every manager; 20Gi filled all three on 2026-12-09 (wazuh-db "disk is full",
-    # agents stuck pending). Live PVCs were expanded with kubectl patch (StatefulSet
-    # volumeClaimTemplates are immutable); this only sizes newly created PVCs.
-    # Changing it needs: kubectl -n wazuh delete sts <name> --cascade=orphan,
-    # then ArgoCD recreates the StatefulSet (pods and PVCs keep running).
+    # Every manager keeps its own copy of the vulnerability feed; 20Gi filled up
+    # on 4.x. To resize: expand the PVC, then delete the StatefulSet with
+    # --cascade=orphan (volumeClaimTemplates are immutable) and sync.
     storageSize: 50Gi
-    # The chart mounts authd.pass on the master only, so worker authd picked a
-    # random password and every enrollment the LB sent to a worker failed.
-    additionalVolumes:
-      - name: integrations
-        configMap:
-          name: wazuh-integrations
-          defaultMode: 0755
-      - name: detection
-        configMap:
-          name: wazuh-detection
-          items:
-            - key: local_decoder.xml
-              path: decoders/local_decoder.xml
-            - key: local_rules.xml
-              path: rules/local_rules.xml
-      - name: authd-pass
-        secret:
-          secretName: wazuh-authd-pass
-    additionalVolumeMounts:
-      - name: integrations
-        mountPath: /var/ossec/integrations/custom-alertmanager
-        subPath: custom-alertmanager
-      - name: detection
-        mountPath: /var/ossec/etc/custom
-        readOnly: true
-      - name: authd-pass
-        mountPath: /wazuh-config-mount/etc/authd.pass
-        subPath: authd.pass
     networkPolicy:
       enabled: true
       extraIngresses: *managerIngress
-      extraEgresses: *managerEgress
-    extraConf: *managerExtraConf
 
   # Centralised agent config, pushed to agents in each group.
   agentGroupConf:
@@ -438,6 +274,6 @@ wazuh:
           </localfile>
         </agent_config>
 
-# Talos nodes are covered by the audit log, not agents (see header).
+# No agents on the Talos nodes (see header).
 agent:
   enabled: false

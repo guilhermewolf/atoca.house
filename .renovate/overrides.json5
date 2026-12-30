@@ -68,9 +68,9 @@
       groupName: "bambuddy",
     },
     {
-      description: "Hold Wazuh on 4.x: v5 is a manual migration (new agent protocol/port; the v5 agent crash-looped against 4.14 managers)",
+      description: "Hold the Unraid Wazuh agent on 4.x until it is re-enrolled on 5.x by hand (token enrollment on 1517)",
       matchDatasources: ["docker"],
-      matchPackageNames: ["/(^|/)wazuh/wazuh-/"],
+      matchPackageNames: ["/(^|/)wazuh/wazuh-agent$/"],
       allowedVersions: "<5",
     },
     {

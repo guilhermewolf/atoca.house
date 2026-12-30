@@ -1,7 +1,6 @@
 ---
 # Wazuh exposes no Prometheus metrics; health comes from kube-state-metrics
-# and kubelet volume stats. Security alerts themselves reach Alertmanager
-# through the custom-alertmanager integration (alertname WazuhAlert).
+# and kubelet volume stats.
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
 apiVersion: monitoring.coreos.com/v1
 kind: PrometheusRule
@@ -24,7 +23,7 @@ spec:
             description: >-
               {{ $labels.statefulset }} has fewer ready replicas than desired for
               15 minutes. Indexer: cluster health may be yellow/red. Manager:
-              agents on that node reconnect elsewhere, syslog on it is lost.
+              agents on that node reconnect elsewhere.
 
         - alert: WazuhManagerMasterDown
           expr: |-
@@ -60,7 +59,7 @@ spec:
             summary: Wazuh PVC {{ $labels.persistentvolumeclaim }} is over 80% full
             description: >-
               Indexer: tighten the ISM retention policy or grow the PVC
-              (indexer.storageSize). Manager: check /var/ossec/logs archives.
+              (indexer.storageSize). Manager: check /var/wazuh-manager/logs and queue.
 
         - alert: WazuhManagerRestarted
           expr: |-
@@ -71,5 +70,5 @@ spec:
             summary: Wazuh manager {{ $labels.pod }} was restarted by its liveness probe
             description: >-
               A Wazuh daemon (wazuh-db, wazuh-remoted, ...) stopped and the pod
-              self-healed. If it repeats, check /var/ossec/logs/ossec.log in
+              self-healed. If it repeats, check /var/wazuh-manager/logs in
               {{ $labels.pod }} for the daemon that died.

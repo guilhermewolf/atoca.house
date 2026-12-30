@@ -309,6 +309,8 @@ metadata:
   name: wazuh-report
   namespace: wazuh
 spec:
+  # Queries 4.x indices and rule ids: suspended until rewritten for wazuh-findings-v5-*.
+  suspend: true
   schedule: "30 7 * * *"
   timeZone: Europe/Amsterdam
   concurrencyPolicy: Forbid

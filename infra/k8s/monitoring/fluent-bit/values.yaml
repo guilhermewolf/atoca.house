@@ -212,22 +212,8 @@ config:
       net.keepalive_idle_timeout 30
       net.connect_timeout 10
 
-    # Audit events to the Wazuh workers' syslog listener. maxsize: the
-    # rfc3164 default (1024) would cut the JSON; Wazuh accepts up to 64k.
-    [OUTPUT]
-      name syslog
-      match kube-audit
-      host wazuh-manager-worker.wazuh.svc.cluster.local
-      port 514
-      mode tcp
-      syslog_format rfc3164
-      syslog_maxsize 65000
-      syslog_hostname_preset kube-apiserver
-      syslog_appname_preset kube-audit
-      syslog_facility_preset 4
-      syslog_severity_preset 6
-      syslog_message_key log
-      retry_limit 10
+    # kube-audit has no output for now: Wazuh 5 managers have no syslog
+    # listener. Point it at the Wazuh syslog collector once that exists.
 
 dashboards:
   enabled: true

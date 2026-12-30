@@ -1,6 +1,11 @@
 ---
 operator:
   replicaCount: 1
+  env:
+    # No update checks or usage reports, from the operator or the MCP proxies. The
+    # network policies block them anyway, and Renovate handles updates.
+    - name: TOOLHIVE_SKIP_UPDATE_CHECK
+      value: "true"
   resources:
     requests:
       cpu: 50m

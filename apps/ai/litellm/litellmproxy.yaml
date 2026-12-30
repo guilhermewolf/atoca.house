@@ -70,10 +70,6 @@ spec:
       - nous-gpt-sol: ["nous-claude-sonnet", "groq-gpt-oss-120b", "openrouter-free", "qwen3.5-9b"]
       # Voice path: free fast tiers keep Assist answering if Nous is down.
       - nous-fast: ["groq-gpt-oss-120b", "openrouter-free", "qwen3.5-9b"]
-      # Local voice LLM: errors and replies slower than its timeout.
-      - gemma4-12b-voice: ["nous-fast"]
-      # Local TTS: the CPU copy answers when the GPU one is off.
-      - kokoro-auto: ["kokoro-cpu"]
       # Voice STT: same Groq Whisper; the hook only matters for language.
       - whisper-auto: ["whisper-large-v3"]
       - chatgpt/gpt-6.1-sol: ["chatgpt/gpt-6-sol", "groq-gpt-oss-120b", "openrouter-free", "qwen3.5-9b"]
@@ -81,13 +77,8 @@ spec:
       - chatgpt/gpt-6-sol: ["groq-gpt-oss-120b", "openrouter-free", "qwen3.5-9b"]
   callbacks:
     success: ["prometheus"]
-    # custom-hooks.yaml: strips `language` on whisper-auto so Whisper auto-detects,
-    # skips gemma4-12b-voice while Ollama has it unloaded, and picks the Kokoro
-    # voice from the language of the text.
-    callbacks:
-      - custom_hooks.drop_language
-      - custom_hooks.voice_gate
-      - custom_hooks.pick_voice
+    # custom-hooks.yaml: strips `language` on whisper-auto so Whisper auto-detects.
+    callbacks: ["custom_hooks.drop_language"]
   litellmSettings:
     prometheus_adapter: true
     cache: true

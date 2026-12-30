@@ -21,9 +21,6 @@ spec:
     - groq-gpt-oss-120b
     - openrouter-free
     - qwen3.5-9b
-    - gemma4-12b-voice
-    - kokoro-auto
-    - kokoro-cpu
   maxBudget: "10"
   budgetDuration: 30d
   rpmLimit: 60

@@ -7,10 +7,6 @@ metadata:
   name: litellm-custom-hooks
 data:
   custom_hooks.py: |
-    import re
-
-    import httpx
-    from litellm._logging import verbose_proxy_logger
     from litellm.integrations.custom_logger import CustomLogger
 
 
@@ -30,97 +26,3 @@ data:
 
 
     drop_language = DropLanguage()
-
-
-    class VoiceGate(CustomLogger):
-        """Send voice requests to nous-fast unless gemma4:12b is already loaded.
-
-        Asking Ollama for a model that is not loaded takes 20-35 s and evicts
-        whatever big model is using the GPU, even if LiteLLM gives up waiting.
-        apps/ai/ollama/warm-voice-model.yaml loads gemma again when it is free.
-        """
-
-        async def async_pre_call_hook(self, user_api_key_dict, cache, data, call_type):
-            if data.get("model") != "gemma4-12b-voice":
-                return data
-            try:
-                async with httpx.AsyncClient(timeout=0.5) as client:
-                    ps = await client.get("http://ollama.ollama.svc.cluster.local/api/ps")
-                loaded = any(m["name"] == "gemma4:12b" for m in ps.json()["models"])
-            except Exception:
-                loaded = False
-            if not loaded:
-                data["model"] = "nous-fast"
-                verbose_proxy_logger.info("voice_gate: gemma4:12b not loaded, using nous-fast")
-            return data
-
-
-    voice_gate = VoiceGate()
-
-
-    VOICES = {"en": "af_heart", "pt": "pf_dora", "fr": "ff_siwis"}
-    # ponytail: common words, accents and endings; enough for short replies in
-    # three languages. Use a real detector if a fourth is added.
-    HINTS = {
-        "en": r"am|pm|done|ten|left|open|minutes|all|off|light|lights|sorry|goodbye|bye|problem|sure|great|okay|degrees|night|morning|the|is|are|was|it|it's|i|i've|i'm|i'll|you|your|and|of|to|in|on|at|for|from|with|now|there|this|that|not|no|have|has|can|will|hi|hello|yes|good|\w+n't|\w+ing|\w+ed|\w*th\w*|\w*[kw]\w*",
-        "pt": r"claro|nada|sem|problema|desculpe|graus|vinte|trinta|dez|até|logo|beleza|acendi|abri|perfeito|certo|tudo|combinado|dia|tarde|já|o|os|as|bom|boa|noite|feito|pronto|e|é|um|uma|do|da|dos|das|no|na|nos|nas|em|ao|para|pra|por|com|que|se|eu|você|foi|está|são|mais|muito|agora|aqui|hoje|sim|oi|luz|\w*[ãõáíóú]\w*|\w*ç[ãõ]\w*|\w+(?:ei|ou|ada|ado|adas|ados|ida|ido|inho|inha|ando|endo|indo|dade|agem|eira|eiro|erta|erto)",
-        "fr": r"fait|fais|bon|bonne|bonjour|bonsoir|nuit|merci|rien|tout|suite|compris|heures|heure|parfait|entendu|introuvable|\w+é|\w+tes|vingt|trente|bientôt|le|la|les|un|une|et|est|sont|du|des|de|dans|en|au|aux|pour|par|sur|avec|il|elle|on|je|tu|nous|vous|ce|ça|que|qui|ne|pas|plus|très|oui|bien|voilà|\w*[èùœëîûï]\w*|(?:[ldjnscm]|qu)'\w+|\w+(?:ez|eau|eux|ée|ées|és|ir|oir|ement|ière|ier|aire|ique|elle|ette)",
-    }
-
-
-    def detect_language(text):
-        """Language with the most matching words, or None on a tie."""
-        words = re.findall(r"\w+(?:'\w+)?", text.lower().replace("\u2019", "'"))
-        score = {
-            lang: sum(bool(re.fullmatch(hints, w)) for w in words)
-            for lang, hints in HINTS.items()
-        }
-        best, second = sorted(score, key=score.get, reverse=True)[:2]
-        return best if score[best] > score[second] else None
-
-
-    async def recall_language(lang):
-        """Remember a confident language for 5 minutes; when unsure, return it.
-
-        Uses Redis because the two proxy pods share the traffic. The `cache`
-        argument of the hooks is per pod here.
-        """
-        # ponytail: one key for the whole house; key it by speaker if a second
-        # satellite is added.
-        from litellm.proxy import proxy_server
-
-        redis = proxy_server.redis_usage_cache
-        if redis is None:
-            return lang
-        if lang:
-            await redis.async_set_cache("voice:last_language", lang, ttl=300)
-            return lang
-        return await redis.async_get_cache("voice:last_language")
-
-
-    class PickVoice(CustomLogger):
-        """Pick the Kokoro voice from the language of the text.
-
-        Home Assistant fixes one voice per pipeline. Only speech requests for
-        `kokoro-auto` are touched. When unsure, the language of the last
-        confident reply is used; without one, or on an error, the voice Home
-        Assistant sent is kept.
-        """
-
-        async def async_pre_call_hook(self, user_api_key_dict, cache, data, call_type):
-            if data.get("model") != "kokoro-auto" or call_type != "aspeech":
-                return data
-            try:
-                lang = detect_language(data["input"])
-                if lang:
-                    data["voice"] = VOICES[lang]
-                lang = await recall_language(lang)
-                if lang in VOICES:
-                    data["voice"] = VOICES[lang]
-                verbose_proxy_logger.info("pick_voice: %s", data.get("voice"))
-            except Exception as e:
-                verbose_proxy_logger.warning("pick_voice: kept the voice as sent: %r", e)
-            return data
-
-
-    pick_voice = PickVoice()

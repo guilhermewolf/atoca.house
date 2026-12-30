@@ -1,7 +1,7 @@
 ---
 # Wazuh indexer as Grafana datasources (read-only `reporter` user) and the
 # "Security (Wazuh)" dashboard: agents, alerts, CVEs, UniFi, Kubernetes, CIS.
-# Ingress to the indexer: infra/k8s/security/wazuh/networkpolicy-grafana.yaml.
+# Ingress to the indexer: infra/k8s/security/wazuh/networkpolicy.yaml.
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/grafana.integreatly.org/grafanadatasource_v1beta1.json
 apiVersion: grafana.integreatly.org/v1beta1
 kind: GrafanaDatasource

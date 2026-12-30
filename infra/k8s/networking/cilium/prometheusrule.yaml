@@ -10,11 +10,11 @@ spec:
     - name: cilium-network-policy
       rules:
         # Known noise: device discovery and scans that the policies block on purpose, and the
-        # router's ICMP errors for devices that are switched off.
+        # router's ICMP errors for devices that are switched off. Temporal dials a former pod of its own.
         - alert: NetworkPolicyDrops
           expr: |
             sum by (source, destination) (
-              increase(hubble_drop_total{reason="POLICY_DENIED", source!~"homelable|companion", destination!~"companion|camcontrol|bambuddy"}[15m])
+              increase(hubble_drop_total{reason="POLICY_DENIED", source!~"homelable|companion|temporal", destination!~"companion|camcontrol|bambuddy"}[15m])
             ) > 20
           for: 15m
           labels:

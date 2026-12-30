@@ -21,9 +21,32 @@ operator:
   replicas: 2
   rollOutPods: true
 
-# Enable Hubble for observability
+# Hubble gives flow visibility for the network policies: drop metrics for
+# alerting, and dropped flows on the agent's stdout so fluent-bit ships them to
+# VictoriaLogs. No relay/UI and no TCP listener: read flows on a node with
+# `cilium-dbg exec -- hubble observe` over the local unix socket.
 hubble:
-  enabled: false
+  enabled: true
+  listenAddress: ""
+  tls:
+    enabled: false
+  relay:
+    enabled: false
+  ui:
+    enabled: false
+  metrics:
+    enabled:
+      - drop:sourceContext=namespace;destinationContext=namespace
+      - policy:sourceContext=namespace;destinationContext=namespace
+    serviceMonitor:
+      enabled: true
+      trustCRDsExist: true
+  export:
+    static:
+      enabled: true
+      filePath: /dev/stdout
+      allowList:
+        - '{"verdict":["DROPPED","AUDIT"]}'
 
 # L2 Announcements for LoadBalancer support (replaces MetalLB)
 l2announcements:

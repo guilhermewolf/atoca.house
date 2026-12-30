@@ -1,24 +1,26 @@
-# Wazuh agent for the Unraid host. Enrolls through the cluster LB
-# (wazuh-manager.atoca.house = 192.168.60.136) into groups default + unraid;
+# Wazuh agent for the Unraid host. Enrolls and reports over HTTPS through the
+# cluster LB (wazuh-manager.atoca.house:1517, the address inside the token) into
+# groups default + unraid (config/groups.sh);
 # what it watches (FIM on /boot/config, syslog, rootcheck) is pushed from
 # the manager: infra/k8s/security/wazuh/values.yaml -> agentGroupConf.
 services:
   wazuh-agent:
     # renovate: datasource=docker depName=wazuh/wazuh-agent
-    image: docker.io/wazuh/wazuh-agent:4.14.12@sha256:08c4312b431bed7e4d1cb8f8d8e6e6fc92b6a6c66989d0e694984183f761db30
+    image: docker.io/wazuh/wazuh-agent:5.0.0@sha256:d87b12ff626ac3719fa6a6d3b5773fa7120788b24f76b1c3c862a9eeab1d5ef6
     container_name: wazuh-agent
     hostname: unraid
     network_mode: host
     restart: unless-stopped
     environment:
-      WAZUH_MANAGER_SERVER: 192.168.60.136
       WAZUH_AGENT_NAME: unraid
-      WAZUH_AGENT_GROUP: default,unraid
-      WAZUH_REGISTRATION_PASSWORD: $WAZUH_REGISTRATION_PASSWORD
+      # Only read on the first start with an empty volume; a spent token can stay.
+      WAZUH_ENROLLMENT_TOKEN: $WAZUH_ENROLLMENT_TOKEN
     volumes:
       # Agent identity (client.keys) survives doco-cd/Renovate recreations;
       # otherwise every recreate re-enrolls and orphans the old agent.
-      - wazuh-agent-etc:/var/ossec/etc
+      # Not the 4.x volume: with its ossec.conf the token would be ignored.
+      - wazuh-agent-etc-v5:/var/ossec/etc
+      - ./config/groups.sh:/entrypoint-scripts/groups.sh:ro
       - /boot/config:/host/boot/config:ro
       - /etc:/host/etc:ro
       - /var/log:/host/var/log:ro
@@ -26,4 +28,4 @@ services:
       net.unraid.docker.icon: https://cdn.jsdelivr.net/gh/selfhst/icons@main/png/wazuh.png
 
 volumes:
-  wazuh-agent-etc:
+  wazuh-agent-etc-v5:

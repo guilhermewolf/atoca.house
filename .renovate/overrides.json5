@@ -68,12 +68,6 @@
       groupName: "bambuddy",
     },
     {
-      description: "Hold the Unraid Wazuh agent on 4.x until it is re-enrolled on 5.x by hand (token enrollment on 1517)",
-      matchDatasources: ["docker"],
-      matchPackageNames: ["/(^|/)wazuh/wazuh-agent$/"],
-      allowedVersions: "<5",
-    },
-    {
       description: "SearXNG tags are YYYY.M.D-<commit>; docker versioning treats the commit as a fixed suffix and never finds an update. Weekly, as it releases several times a day",
       matchDatasources: ["docker"],
       matchPackageNames: ["ghcr.io/searxng/searxng"],

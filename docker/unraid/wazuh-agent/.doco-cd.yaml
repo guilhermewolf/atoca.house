@@ -1,5 +1,5 @@
 ---
-# Per-stack override of ../.doco-cd.yaml. Same value as AUTHD_PASSWORD in
-# the K8s vault item "wazuh".
+# Per-stack override of ../.doco-cd.yaml. Minted on the manager master with
+# wazuh-manager-authd --create-enrollment-token.
 external_secrets:
-  WAZUH_REGISTRATION_PASSWORD: op://Unraid/wazuh-agent/WAZUH_REGISTRATION_PASSWORD
+  WAZUH_ENROLLMENT_TOKEN: op://Unraid/wazuh-agent/WAZUH_ENROLLMENT_TOKEN

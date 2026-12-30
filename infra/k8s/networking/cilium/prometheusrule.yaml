@@ -1,0 +1,24 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: cilium-network-policy
+  namespace: kube-system
+spec:
+  groups:
+    - name: cilium-network-policy
+      rules:
+        # Known noise: device discovery and scans that the policies block on purpose, and the
+        # router's ICMP errors for devices that are switched off.
+        - alert: NetworkPolicyDrops
+          expr: |
+            sum by (source, destination) (
+              increase(hubble_drop_total{reason="POLICY_DENIED", source!~"homelable|companion", destination!~"companion|camcontrol|bambuddy"}[15m])
+            ) > 20
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Network policy blocks {{ or $labels.source \"outside\" }} -> {{ or $labels.destination \"outside\" }}"
+            description: "{{ $value | humanize }} packets dropped in 15 minutes. Either an app needs a new rule in its networkpolicy.yaml, or a pod is connecting to something it should not."

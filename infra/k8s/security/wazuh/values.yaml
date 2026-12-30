@@ -73,44 +73,10 @@ indexer:
     initialDelaySeconds: 180
   pdb:
     enabled: true
+  # networkpolicy.yaml covers the whole namespace; the chart's policies would only
+  # widen it.
   networkPolicy:
-    enabled: true
-    # Cilium quirk: when every ingress rule has both `from` and `ports`, Cilium
-    # drops the return traffic of the pod's own egress connections. Each pod
-    # gets "loose" ingress rules (source only, no ports) for the peers it dials:
-    # its own namespace and kube-dns. Found during the 2026-04 deployment.
-    extraIngresses: &looseIngress
-      - from:
-          - namespaceSelector:
-              matchLabels:
-                kubernetes.io/metadata.name: wazuh
-      - from:
-          - namespaceSelector:
-              matchLabels:
-                kubernetes.io/metadata.name: kube-system
-            podSelector:
-              matchLabels:
-                k8s-app: kube-dns
-      # Return traffic from Pocket ID calls (see extraEgresses below).
-      - from:
-          - namespaceSelector:
-              matchLabels:
-                kubernetes.io/metadata.name: kube-system
-            podSelector:
-              matchLabels:
-                gateway.envoyproxy.io/owning-gateway-name: atoca-house-external
-    extraEgresses: &oidcEgress
-      # OIDC (indexer verifies tokens, dashboard exchanges codes):
-      # id.atoca.house resolves to the external Gateway LB IP, which Cilium
-      # DNATs to the Envoy pods before policy, so allow those pods on any
-      # port; a `port: 443` rule never matches (Envoy listens on 10443).
-      - to:
-          - namespaceSelector:
-              matchLabels:
-                kubernetes.io/metadata.name: kube-system
-            podSelector:
-              matchLabels:
-                gateway.envoyproxy.io/owning-gateway-name: atoca-house-external
+    enabled: false
 
 dashboard:
   replicas: 1
@@ -160,9 +126,7 @@ dashboard:
         enabled: true
         text: "Log in with Pocket ID"
   networkPolicy:
-    enabled: true
-    extraIngresses: *looseIngress
-    extraEgresses: *oidcEgress
+    enabled: false
 
 wazuh:
   images:
@@ -201,30 +165,7 @@ wazuh:
     # --cascade=orphan (volumeClaimTemplates are immutable) and sync.
     storageSize: 50Gi
     networkPolicy:
-      enabled: true
-      extraIngresses: &managerIngress
-        - from:
-            - namespaceSelector:
-                matchLabels:
-                  kubernetes.io/metadata.name: wazuh
-        - from:
-            - namespaceSelector:
-                matchLabels:
-                  kubernetes.io/metadata.name: kube-system
-              podSelector:
-                matchLabels:
-                  k8s-app: kube-dns
-        # Agents on the LAN via the LoadBalancer (source IP preserved).
-        - from:
-            - ipBlock:
-                cidr: 192.168.0.0/16
-          ports:
-            - protocol: TCP
-              port: 1514
-            - protocol: TCP
-              port: 1517
-            - protocol: TCP
-              port: 1515
+      enabled: false
 
   worker:
     replicas: 1
@@ -255,8 +196,7 @@ wazuh:
     # --cascade=orphan (volumeClaimTemplates are immutable) and sync.
     storageSize: 50Gi
     networkPolicy:
-      enabled: true
-      extraIngresses: *managerIngress
+      enabled: false
 
   # Centralised agent config, pushed to agents in each group.
   agentGroupConf:

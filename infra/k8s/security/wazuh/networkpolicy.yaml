@@ -1,0 +1,102 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: wazuh
+  namespace: wazuh
+spec:
+  endpointSelector: {}
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: wazuh
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            app.kubernetes.io/name: envoy
+            gateway.envoyproxy.io/owning-gateway-name: atoca-house-internal
+      toPorts:
+        - ports:
+            - port: "5601"
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: fluent-bit
+      toPorts:
+        - ports:
+            - port: "24224"
+              protocol: TCP
+    - fromCIDR:
+        - 192.168.10.0/24
+      toPorts:
+        - ports:
+            - port: "1514"
+              protocol: TCP
+            - port: "1515"
+              protocol: TCP
+            - port: "1517"
+              protocol: TCP
+            - port: "5140"
+              protocol: UDP
+    - fromCIDR:
+        - 192.168.40.1/32
+      toPorts:
+        - ports:
+            - port: "5140"
+              protocol: UDP
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: grafana
+      toPorts:
+        - ports:
+            - port: "9200"
+              protocol: TCP
+    - fromCIDR:
+        - 192.168.40.0/24
+        - 192.168.40.160/32
+      toPorts:
+        - ports:
+            - port: "1514"
+              protocol: TCP
+            - port: "1515"
+              protocol: TCP
+            - port: "1517"
+              protocol: TCP
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: wazuh
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            app.kubernetes.io/name: envoy
+            gateway.envoyproxy.io/owning-gateway-name: atoca-house-external
+      toPorts:
+        - ports:
+            - port: "10443"
+              protocol: TCP
+    - toCIDRSet:
+        - cidr: 0.0.0.0/0
+          except:
+            - 10.0.0.0/8
+            - 100.64.0.0/10
+            - 169.254.0.0/16
+            - 172.16.0.0/12
+            - 192.168.0.0/16
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
+            - port: "465"
+              protocol: TCP
+            - port: "587"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: alertmanager
+      toPorts:
+        - ports:
+            - port: "9093"
+              protocol: TCP

@@ -1,62 +1,70 @@
 ---
-# yaml-language-server: $schema=https://kube-schemas.pages.dev/networking.k8s.io/networkpolicy_v1.json
-# The API has no authentication, so the gateway login alone does not protect it
-# from other pods. Only the gateway, Gatus and Posteryard may connect.
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
 metadata:
   name: maintainerr
   namespace: maintainerr
 spec:
-  podSelector:
-    matchLabels:
-      app.kubernetes.io/name: maintainerr
-  policyTypes:
-    - Ingress
+  endpointSelector: {}
   ingress:
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: kube-system
-          podSelector:
-            matchLabels:
-              gateway.envoyproxy.io/owning-gateway-name: atoca-house-internal
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: gatus
-          podSelector:
-            matchLabels:
-              app.kubernetes.io/name: gatus
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: posteryard
-      ports:
-        - port: 6246
-          protocol: TCP
-    # DNS replies. Must stay port-less, see apps/media/vidya/networkpolicy.yaml.
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: kube-system
-          podSelector:
-            matchLabels:
-              k8s-app: kube-dns
-    # Replies to Maintainerr's own calls: with loadBalancer.mode=dsr these can
-    # miss conntrack. Ephemeral ports only, so the API on 6246 stays closed.
-    - from:
-        - namespaceSelector:
-            matchExpressions:
-              - key: kubernetes.io/metadata.name
-                operator: In
-                values:
-                  - chaski
-                  - jellyfin
-                  - qbittorrent
-                  - radarr
-                  - seerr
-                  - sonarr
-                  - streamystats
-      ports:
-        - port: 32768
-          endPort: 65535
-          protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: gatus
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            app.kubernetes.io/name: envoy
+            gateway.envoyproxy.io/owning-gateway-name: atoca-house-internal
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: posteryard
+      toPorts:
+        - ports:
+            - port: "6246"
+              protocol: TCP
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: chaski
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: qbittorrent
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: radarr
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: seerr
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: sonarr
+      toPorts:
+        - ports:
+            - port: "80"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: jellyfin
+      toPorts:
+        - ports:
+            - port: "8096"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: streamystats
+      toPorts:
+        - ports:
+            - port: "3000"
+              protocol: TCP
+    - toCIDRSet:
+        - cidr: 0.0.0.0/0
+          except:
+            - 10.0.0.0/8
+            - 100.64.0.0/10
+            - 169.254.0.0/16
+            - 172.16.0.0/12
+            - 192.168.0.0/16
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP

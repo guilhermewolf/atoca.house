@@ -1,0 +1,118 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: cnpg-cluster
+  namespace: cnpg-cluster
+spec:
+  endpointSelector: {}
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: cnpg-cluster
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: arc-runners
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: atuin
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: authelia
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: crowdsec
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: dispatcharr
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: donetick
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: excalidash
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: forgejo
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kaneo
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: litellm
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: lldap
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: mealie
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: odoo
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: open-webui
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: openwa
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: outline
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: paperclip
+            app.kubernetes.io/name: paperclip
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: penpot
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: pgadmin
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: pocket-id
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: postiz
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: snapotter
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: streamystats
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: temporal
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: twenty
+      toPorts:
+        - ports:
+            - port: "5432"
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: prometheus
+      toPorts:
+        - ports:
+            - port: "9127"
+              protocol: TCP
+            - port: "9187"
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: cloudnative-pg
+      toPorts:
+        - ports:
+            - port: "8000"
+              protocol: TCP
+    - fromEntities:
+        - host
+        - remote-node
+        - kube-apiserver
+      toPorts:
+        - ports:
+            - port: "9187"
+              protocol: TCP
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: cnpg-cluster
+    - toEntities:
+        - host
+        - remote-node
+        - kube-apiserver
+      toPorts:
+        - ports:
+            - port: "6443"
+              protocol: TCP
+    - toCIDRSet:
+        - cidr: 0.0.0.0/0
+          except:
+            - 10.0.0.0/8
+            - 100.64.0.0/10
+            - 169.254.0.0/16
+            - 172.16.0.0/12
+            - 192.168.0.0/16
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP

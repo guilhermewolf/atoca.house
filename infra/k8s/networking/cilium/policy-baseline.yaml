@@ -11,6 +11,11 @@ spec:
     matchExpressions:
       - key: k8s:io.kubernetes.pod.namespace
         operator: Exists
+      # Has its own DNS rule, which feeds its toFQDNs egress policy.
+      - key: app.kubernetes.io/name
+        operator: NotIn
+        values:
+          - freqtrade
   enableDefaultDeny:
     ingress: false
     egress: false

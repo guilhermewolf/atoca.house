@@ -1,0 +1,39 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: camcontrol
+  namespace: camcontrol
+spec:
+  endpointSelector: {}
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            app.kubernetes.io/name: envoy
+            gateway.envoyproxy.io/owning-gateway-name: atoca-house-internal
+      toPorts:
+        - ports:
+            - port: "8710"
+              protocol: TCP
+  egress:
+    - toCIDR:
+        - 192.168.10.189/32
+      toPorts:
+        - ports:
+            - port: "15740"
+              protocol: TCP
+    - toCIDR:
+        - 192.168.10.11/32
+        - 192.168.10.60/32
+      toPorts:
+        - ports:
+            - port: "8710"
+              protocol: TCP
+    - toCIDR:
+        - 192.168.40.22/32
+      toPorts:
+        - ports:
+            - port: "1883"
+              protocol: TCP

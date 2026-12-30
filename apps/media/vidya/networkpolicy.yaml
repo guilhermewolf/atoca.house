@@ -1,63 +1,37 @@
 ---
-# yaml-language-server: $schema=https://kube-schemas.pages.dev/networking.k8s.io/networkpolicy_v1.json
-# Only the internal Envoy gateway (user traffic) and Gatus (/healthz check)
-# may reach Vidya. Kubelet probes come from the host and Cilium allows them.
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
 metadata:
   name: vidya
   namespace: vidya
 spec:
-  podSelector:
-    matchLabels:
-      app.kubernetes.io/name: vidya
-  policyTypes:
-    - Ingress
+  endpointSelector: {}
   ingress:
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: kube-system
-          podSelector:
-            matchLabels:
-              gateway.envoyproxy.io/owning-gateway-name: atoca-house-internal
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: gatus
-          podSelector:
-            matchLabels:
-              app.kubernetes.io/name: gatus
-      ports:
-        - port: 31415
-          protocol: TCP
-    # LAN clients via the LoadBalancer IP (192.168.60.135). DSR keeps the
-    # client source IP, so restrict to private ranges.
-    - from:
-        - ipBlock:
-            cidr: 192.168.0.0/16
-        - ipBlock:
-            cidr: 10.0.0.0/8
-      ports:
-        - port: 31415
-          protocol: TCP
-    # Return traffic for Vidya's OIDC calls to id.atoca.house (external
-    # gateway LB). Cilium drops the SYN-ACK when every ingress rule has both
-    # from+ports, so this rule must stay port-less.
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: kube-system
-          podSelector:
-            matchLabels:
-              gateway.envoyproxy.io/owning-gateway-name: atoca-house-external
-    # DNS replies via the kube-dns VIP. With loadBalancer.mode=dsr, a reply
-    # from a CoreDNS pod on another node misses conntrack here and gets
-    # "Policy denied", so ~half of lookups (incl. id.atoca.house) time out
-    # with EAI_AGAIN and OIDC discovery fails. Port-less for the same reason.
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: kube-system
-          podSelector:
-            matchLabels:
-              k8s-app: kube-dns
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: gatus
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            app.kubernetes.io/name: envoy
+            gateway.envoyproxy.io/owning-gateway-name: atoca-house-internal
+      toPorts:
+        - ports:
+            - port: "31415"
+              protocol: TCP
+    - fromCIDR:
+        - 192.168.0.0/16
+      toPorts:
+        - ports:
+            - port: "31415"
+              protocol: TCP
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            app.kubernetes.io/name: envoy
+            gateway.envoyproxy.io/owning-gateway-name: atoca-house-external
+      toPorts:
+        - ports:
+            - port: "10443"
+              protocol: TCP

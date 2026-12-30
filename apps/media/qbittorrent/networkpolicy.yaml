@@ -1,0 +1,49 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: qbittorrent
+  namespace: qbittorrent
+spec:
+  endpointSelector: {}
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: bindery
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: brrpolice
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: glance-ops
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            app.kubernetes.io/name: envoy
+            gateway.envoyproxy.io/owning-gateway-name: atoca-house-internal
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: maintainerr
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: prowlarr
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: qui
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: radarr
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: shelfmark
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: sonarr
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: upbrr
+      toPorts:
+        - ports:
+            - port: "80"
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: prometheus
+      toPorts:
+        - ports:
+            - port: "8090"
+              protocol: TCP
+  egress:
+    - {}

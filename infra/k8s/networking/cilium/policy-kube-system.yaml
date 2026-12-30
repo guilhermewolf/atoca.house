@@ -1,0 +1,768 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: amd-device-labeller
+  namespace: kube-system
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: amd-device-labeller
+  ingress:
+    - {}
+  egress:
+    - toEntities:
+        - host
+        - remote-node
+        - kube-apiserver
+      toPorts:
+        - ports:
+            - port: "6443"
+              protocol: TCP
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: amd-device-plugin
+  namespace: kube-system
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: amd-device-plugin
+  ingress:
+    - {}
+  egress:
+    - {}
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: atoca-house-external
+  namespace: kube-system
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: envoy
+      gateway.envoyproxy.io/owning-gateway-name: atoca-house-external
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: actual
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: argocd
+            app.kubernetes.io/name: argocd-server
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: audiobookshelf
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: autobrr
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: bambuddy
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: bazarr
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: bindery
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: cloudflare-tunnel
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: crowdsec-web-ui
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: donetick
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: excalidash
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: filebrowser
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: forgejo
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: freshrss
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: glance
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: glance-ops
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: grafana
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: headlamp
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: homelable
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: jellyfin
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kaneo
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: karakeep
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            app.kubernetes.io/name: envoy
+            gateway.envoyproxy.io/owning-gateway-name: atoca-house-internal
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: litellm
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: mcp
+            toolhive-name: mcp-gateway
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: mealie
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: n8n
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: odoo
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: open-webui
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: outline
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: penpot
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: pgadmin
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: postiz
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: qui
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: radarr
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: shelfmark
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: snapotter
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: sonarr
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: streamystats
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: trek
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: vidya
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: wazuh
+      toPorts:
+        - ports:
+            - port: "10443"
+              protocol: TCP
+    - fromCIDR:
+        - 192.168.0.0/16
+      toPorts:
+        - ports:
+            - port: "10080"
+              protocol: TCP
+            - port: "10443"
+              protocol: TCP
+            - port: "10443"
+              protocol: UDP
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: prometheus
+      toPorts:
+        - ports:
+            - port: "19001"
+              protocol: TCP
+    - fromEntities:
+        - host
+        - remote-node
+        - kube-apiserver
+      toPorts:
+        - ports:
+            - port: "10443"
+              protocol: TCP
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: authelia
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: error-pages
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: gatus
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: n8n
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: seerr
+      toPorts:
+        - ports:
+            - port: "80"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: pocket-id
+      toPorts:
+        - ports:
+            - port: "1411"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: mcp
+            toolhive-name: mcp-gateway
+      toPorts:
+        - ports:
+            - port: "4483"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+      toPorts:
+        - ports:
+            - port: "18000"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: envoy-bouncer
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: filebrowser
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kromgo
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: jellyfin
+      toPorts:
+        - ports:
+            - port: "8096"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kaneo
+      toPorts:
+        - ports:
+            - port: "5173"
+              protocol: TCP
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: atoca-house-internal
+  namespace: kube-system
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: envoy
+      gateway.envoyproxy.io/owning-gateway-name: atoca-house-internal
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: bambuddy
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: companion
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: donetick
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: forgejo-runner
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: glance
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: glance-ops
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: homelable
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kaneo
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: mcp
+            toolhive-name: mcp-gateway
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: n8n
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: nextcloud
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: openwa
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: outline
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: penpot
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: trivy-operator
+      toPorts:
+        - ports:
+            - port: "10443"
+              protocol: TCP
+    - fromCIDR:
+        - 192.168.0.0/16
+      toPorts:
+        - ports:
+            - port: "10080"
+              protocol: TCP
+            - port: "10443"
+              protocol: TCP
+            - port: "10443"
+              protocol: UDP
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: prometheus
+      toPorts:
+        - ports:
+            - port: "19001"
+              protocol: TCP
+    - fromEntities:
+        - host
+        - remote-node
+        - kube-apiserver
+      toPorts:
+        - ports:
+            - port: "10443"
+              protocol: TCP
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: ai-memory
+      toPorts:
+        - ports:
+            - port: "49374"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: litellm
+      toPorts:
+        - ports:
+            - port: "4000"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: atuin
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: audiobookshelf
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: autobrr
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: error-pages
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: glance
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: glance-ops
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: homelable
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: lldap
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: n8n
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: nextcloud
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: ollama
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: omni-tools
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: pgadmin
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: prowlarr
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: qbittorrent
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: qui
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: radarr
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: slskd
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: sonarr
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: upbrr
+      toPorts:
+        - ports:
+            - port: "80"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: argocd
+            app.kubernetes.io/name: argocd-server
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: bentopdf
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: excalidash
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: freshrss
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: it-tools
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kf-thumbs
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: microbin
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: odido-bundle-replenisher
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: open-webui
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: outline
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: penpot
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: searxng
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: paperclip
+            app.kubernetes.io/name: paperclip
+      toPorts:
+        - ports:
+            - port: "3100"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: mealie
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: thelounge
+      toPorts:
+        - ports:
+            - port: "9000"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: freqtrade
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+            - port: "8081"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: bambuddy
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: companion
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: unifi-toolkit
+      toPorts:
+        - ports:
+            - port: "8000"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: crowdsec-web-ui
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: forgejo
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: grafana
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: karakeep
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: mealie
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: skylight
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: streamystats
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: trek
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: twenty
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: web-check
+      toPorts:
+        - ports:
+            - port: "3000"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: ledfx
+      toPorts:
+        - ports:
+            - port: "8888"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: light-conductor
+      toPorts:
+        - ports:
+            - port: "5050"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: ontime
+      toPorts:
+        - ports:
+            - port: "4001"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: camcontrol
+      toPorts:
+        - ports:
+            - port: "8710"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: mousetrap
+      toPorts:
+        - ports:
+            - port: "39842"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+      toPorts:
+        - ports:
+            - port: "18000"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            app.kubernetes.io/name: envoy
+            gateway.envoyproxy.io/owning-gateway-name: atoca-house-external
+      toPorts:
+        - ports:
+            - port: "10443"
+              protocol: TCP
+    - toEntities:
+        - host
+        - remote-node
+        - kube-apiserver
+      toPorts:
+        - ports:
+            - port: "7000"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: actual
+      toPorts:
+        - ports:
+            - port: "5006"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: bazarr
+      toPorts:
+        - ports:
+            - port: "6767"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: bindery
+      toPorts:
+        - ports:
+            - port: "8787"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: changedetection
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: postiz
+      toPorts:
+        - ports:
+            - port: "5000"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: dispatcharr
+      toPorts:
+        - ports:
+            - port: "9191"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: donetick
+      toPorts:
+        - ports:
+            - port: "2021"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: flaresolverr
+      toPorts:
+        - ports:
+            - port: "8191"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: garage
+      toPorts:
+        - ports:
+            - port: "3900"
+              protocol: TCP
+            - port: "3903"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: headlamp
+      toPorts:
+        - ports:
+            - port: "4466"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kaneo
+      toPorts:
+        - ports:
+            - port: "5173"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: maintainerr
+      toPorts:
+        - ports:
+            - port: "6246"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: alertmanager
+      toPorts:
+        - ports:
+            - port: "9093"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: prometheus
+      toPorts:
+        - ports:
+            - port: "9090"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: odoo
+      toPorts:
+        - ports:
+            - port: "8069"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: openwa
+      toPorts:
+        - ports:
+            - port: "2785"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: shelfmark
+      toPorts:
+        - ports:
+            - port: "8084"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: snapotter
+      toPorts:
+        - ports:
+            - port: "1349"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: suwayomi
+      toPorts:
+        - ports:
+            - port: "4567"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: victoria-logs
+      toPorts:
+        - ports:
+            - port: "9428"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: vidya
+      toPorts:
+        - ports:
+            - port: "31415"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: wazuh
+      toPorts:
+        - ports:
+            - port: "5601"
+              protocol: TCP
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: coredns
+  namespace: kube-system
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: coredns
+  ingress:
+    - fromEntities:
+        - host
+        - remote-node
+        - kube-apiserver
+        - cluster
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: TCP
+            - port: "53"
+              protocol: UDP
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: prometheus
+      toPorts:
+        - ports:
+            - port: "9153"
+              protocol: TCP
+  egress:
+    - toEntities:
+        - host
+        - remote-node
+        - kube-apiserver
+      toPorts:
+        - ports:
+            - port: "53"
+              protocol: TCP
+            - port: "53"
+              protocol: UDP
+    - toEntities:
+        - host
+        - remote-node
+        - kube-apiserver
+      toPorts:
+        - ports:
+            - port: "6443"
+              protocol: TCP
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: metrics-server
+  namespace: kube-system
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: metrics-server
+  ingress:
+    - fromEntities:
+        - host
+        - remote-node
+        - kube-apiserver
+      toPorts:
+        - ports:
+            - port: "10250"
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: prometheus
+      toPorts:
+        - ports:
+            - port: "10250"
+              protocol: TCP
+  egress:
+    - toEntities:
+        - host
+        - remote-node
+        - kube-apiserver
+      toPorts:
+        - ports:
+            - port: "6443"
+              protocol: TCP
+    - toEntities:
+        - host
+        - remote-node
+        - kube-apiserver
+      toPorts:
+        - ports:
+            - port: "10250"
+              protocol: TCP

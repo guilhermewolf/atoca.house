@@ -1,0 +1,60 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: ledfx
+  namespace: ledfx
+spec:
+  endpointSelector: {}
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            app.kubernetes.io/name: envoy
+            gateway.envoyproxy.io/owning-gateway-name: atoca-house-internal
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: light-conductor
+      toPorts:
+        - ports:
+            - port: "8888"
+              protocol: TCP
+    - fromCIDR:
+        - 192.168.10.0/24
+      toPorts:
+        - ports:
+            - port: "4713"
+              protocol: TCP
+    - fromCIDR:
+        - 192.168.70.0/24
+      toPorts:
+        - ports:
+            - port: "4002"
+              protocol: UDP
+  egress:
+    - toCIDR:
+        - 192.168.10.111/32
+      toPorts:
+        - ports:
+            - port: "8927"
+              protocol: TCP
+    - toCIDR:
+        - 192.168.40.22/32
+      toPorts:
+        - ports:
+            - port: "1883"
+              protocol: TCP
+    - toCIDR:
+        - 192.168.70.0/24
+      toPorts:
+        - ports:
+            - port: "80"
+              protocol: TCP
+            - port: "4003"
+              protocol: UDP
+            - port: "4048"
+              protocol: UDP
+            - port: "5568"
+              protocol: UDP
+            - port: "21324"
+              protocol: UDP

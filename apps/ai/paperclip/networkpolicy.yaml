@@ -3,7 +3,6 @@
 # Paperclip agents run Claude Code with a shell inside this pod, so it is
 # semi-trusted: allow-list both directions, everything else is dropped
 # (Dragonfly, MCP proxies, Kubernetes API, NAS, LAN).
-# Volsync mover pods don't carry these labels and stay unrestricted.
 apiVersion: cilium.io/v2
 kind: CiliumNetworkPolicy
 metadata:
@@ -76,20 +75,93 @@ spec:
         - ports:
             - port: "3100"
               protocol: TCP
-    # Replies from the egress targets above. With loadBalancer.mode=dsr they
-    # can miss conntrack and get dropped, so these must stay port-less
-    # (see apps/media/vidya/networkpolicy.yaml).
+    # Agents calling paperclip.atoca.house through their own gateway.
     - fromEndpoints:
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: kube-system
-            k8s-app: kube-dns
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: cnpg-cluster
-            cnpg.io/cluster: postgres
-            cnpg.io/podRole: instance
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: litellm
-            app.kubernetes.io/name: litellm
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: paperclip
             gateway.envoyproxy.io/owning-gateway-name: paperclip-agents
+      toPorts:
+        - ports:
+            - port: "3100"
+              protocol: TCP
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: paperclip-agents
+  namespace: paperclip
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: envoy
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: prometheus
+      toPorts:
+        - ports:
+            - port: "19001"
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: paperclip
+            app.kubernetes.io/name: paperclip
+      toPorts:
+        - ports:
+            - port: "10443"
+              protocol: TCP
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: litellm
+      toPorts:
+        - ports:
+            - port: "4000"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: envoy-gateway-system
+      toPorts:
+        - ports:
+            - port: "18000"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: authelia
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: n8n
+      toPorts:
+        - ports:
+            - port: "80"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kaneo
+      toPorts:
+        - ports:
+            - port: "5173"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: outline
+      toPorts:
+        - ports:
+            - port: "8080"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: postiz
+      toPorts:
+        - ports:
+            - port: "5000"
+              protocol: TCP
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: paperclip
+            app.kubernetes.io/name: paperclip
+      toPorts:
+        - ports:
+            - port: "3100"
+              protocol: TCP

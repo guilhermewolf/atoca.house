@@ -1,0 +1,31 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: blackbox-exporter-lan
+  namespace: blackbox-exporter-lan
+spec:
+  endpointSelector: {}
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: prometheus
+      toPorts:
+        - ports:
+            - port: "9115"
+              protocol: TCP
+  egress:
+    - toCIDR:
+        - 192.168.40.160/32
+      toPorts:
+        - ports:
+            - port: "2049"
+              protocol: TCP
+    - toCIDR:
+        - 192.168.40.160/32
+      icmps:
+        - fields:
+            - type: 8
+              family: IPv4

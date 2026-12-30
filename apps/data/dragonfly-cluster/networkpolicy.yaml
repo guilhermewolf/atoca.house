@@ -1,0 +1,63 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: dragonfly-cluster
+  namespace: dragonfly-cluster
+spec:
+  endpointSelector: {}
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: dragonfly-cluster
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: authelia
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: dispatcharr
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: forgejo
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kaneo
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: litellm
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: mcp
+            toolhive-name: mcp-gateway
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: nextcloud
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: open-webui
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: openwa
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: outline
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: penpot
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: postiz
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: searxng
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: snapotter
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: twenty
+      toPorts:
+        - ports:
+            - port: "6379"
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: dragonfly-operator
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: monitoring
+            app.kubernetes.io/name: prometheus
+      toPorts:
+        - ports:
+            - port: "9999"
+              protocol: TCP
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: dragonfly-cluster

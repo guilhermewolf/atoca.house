@@ -1,0 +1,123 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: homelable
+  namespace: homelable
+spec:
+  endpointSelector: {}
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: mcp
+            toolhive-name: mcp-gateway
+      toPorts:
+        - ports:
+            - port: "8001"
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: glance-ops
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            app.kubernetes.io/name: envoy
+            gateway.envoyproxy.io/owning-gateway-name: atoca-house-internal
+      toPorts:
+        - ports:
+            - port: "80"
+              protocol: TCP
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            app.kubernetes.io/name: envoy
+            gateway.envoyproxy.io/owning-gateway-name: atoca-house-external
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            app.kubernetes.io/name: envoy
+            gateway.envoyproxy.io/owning-gateway-name: atoca-house-internal
+      toPorts:
+        - ports:
+            - port: "10443"
+              protocol: TCP
+    - toCIDR:
+        - 192.168.10.0/24
+        - 192.168.40.0/24
+        - 192.168.70.0/24
+    - toEntities:
+        - host
+        - remote-node
+        - kube-apiserver
+      toPorts:
+        - ports:
+            - port: "6443"
+              protocol: TCP
+            - port: "6800"
+              protocol: TCP
+    - toCIDR:
+        - 192.168.50.1/32
+      toPorts:
+        - ports:
+            - port: "80"
+              protocol: TCP
+            - port: "179"
+              protocol: TCP
+            - port: "443"
+              protocol: TCP
+            - port: "8080"
+              protocol: TCP
+            - port: "8443"
+              protocol: TCP
+            - port: "8843"
+              protocol: TCP
+            - port: "8880"
+              protocol: TCP
+    - toCIDR:
+        - 192.168.60.1/32
+      toPorts:
+        - ports:
+            - port: "80"
+              protocol: TCP
+            - port: "179"
+              protocol: TCP
+            - port: "443"
+              protocol: TCP
+            - port: "6789"
+              protocol: TCP
+            - port: "8080"
+              protocol: TCP
+            - port: "8443"
+              protocol: TCP
+            - port: "8843"
+              protocol: TCP
+            - port: "8880"
+              protocol: TCP
+    - toCIDR:
+        - 192.168.60.250/32
+      toPorts:
+        - ports:
+            - port: "80"
+              protocol: TCP
+            - port: "179"
+              protocol: TCP
+            - port: "443"
+              protocol: TCP
+            - port: "8088"
+              protocol: TCP
+    - toCIDR:
+        - 192.168.10.0/24
+        - 192.168.40.0/24
+        - 192.168.70.0/24
+      icmps:
+        - fields:
+            - type: 8
+              family: IPv4
+    - toEntities:
+        - host
+        - remote-node
+        - kube-apiserver
+      icmps:
+        - fields:
+            - type: 8
+              family: IPv4

@@ -36,15 +36,6 @@ spec:
       ports:
         - port: 8080
           protocol: TCP
-    # DNS replies via the kube-dns VIP; port-less on purpose (Cilium DSR conntrack
-    # caveat, see apps/media/vidya/networkpolicy.yaml).
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: kube-system
-          podSelector:
-            matchLabels:
-              k8s-app: kube-dns
 ---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumnetworkpolicy_v2.json
 # Egress allow-list: DNS + Kraken over HTTPS, nothing else. A stolen/compromised bot

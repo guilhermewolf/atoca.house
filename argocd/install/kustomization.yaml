@@ -6,6 +6,7 @@ resources:
   - namespace.yaml
   - secrets.yaml
   - oidcclient.yaml
+  - networkpolicy.yaml
 
 helmCharts:
   - name: argo-cd

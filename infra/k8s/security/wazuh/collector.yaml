@@ -275,43 +275,6 @@ spec:
       targetPort: syslog
       protocol: UDP
 ---
-# Neither input has authentication: LAN and the fluent-bit DaemonSet only.
-apiVersion: networking.k8s.io/v1
-kind: NetworkPolicy
-metadata:
-  name: wazuh-collector
-  namespace: wazuh
-spec:
-  podSelector:
-    matchLabels:
-      app: wazuh-collector
-  policyTypes:
-    - Ingress
-  ingress:
-    # The LoadBalancer only exposes 514, so no ports needed.
-    - from:
-        - ipBlock:
-            cidr: 192.168.0.0/16
-    # Cilium drops replies to the pod's own connections unless each peer has an
-    # ingress rule without ports: kube-dns and the managers.
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: kube-system
-          podSelector:
-            matchLabels:
-              k8s-app: kube-dns
-        - podSelector:
-            matchLabels:
-              app: wazuh-manager
-    - from:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: fluent-bit
-      ports:
-        - protocol: TCP
-          port: 24224
----
 # Token with two uses, one per agent. Read only while an agent has no identity yet (a spent one
 # can stay). 1Password item "wazuh", field COLLECTOR_ENROLLMENT_TOKEN, minted with
 # wazuh-manager-authd --create-enrollment-token on the manager master.

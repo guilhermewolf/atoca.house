@@ -22,18 +22,27 @@ operator:
   rollOutPods: true
 
 # Hubble gives flow visibility for the network policies: drop metrics for
-# alerting, and dropped flows on the agent's stdout so fluent-bit ships them to
-# VictoriaLogs. No relay/UI and no TCP listener: read flows on a node with
-# `cilium-dbg exec -- hubble observe` over the local unix socket.
+# alerting, dropped flows on the agent's stdout so fluent-bit ships them to
+# VictoriaLogs, and the live UI at hubble.atoca.house (login: hubble-ui.yaml).
+# The agents serve flows to the relay on the node IPs, port 4244, so that port
+# requires a client certificate from the hubble-ca issuer.
 hubble:
   enabled: true
-  listenAddress: ""
   tls:
-    enabled: false
+    enabled: true
+    auto:
+      enabled: true
+      method: certmanager
+      certManagerIssuerRef:
+        group: cert-manager.io
+        kind: Issuer
+        name: hubble-ca
   relay:
-    enabled: false
+    enabled: true
+    rollOutPods: true
   ui:
-    enabled: false
+    enabled: true
+    rollOutPods: true
   metrics:
     enabled:
       - drop:sourceContext=namespace;destinationContext=namespace

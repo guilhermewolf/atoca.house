@@ -1,0 +1,157 @@
+---
+# CA for Hubble only. Agents accept any client certificate it signs, so it must
+# not be shared with other apps (postgres-ca signs certificates used elsewhere).
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: hubble-ca
+  namespace: kube-system
+spec:
+  isCA: true
+  commonName: hubble-ca
+  secretName: hubble-ca
+  duration: 87600h
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+  issuerRef:
+    group: cert-manager.io
+    kind: ClusterIssuer
+    name: selfsigned
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: hubble-ca
+  namespace: kube-system
+spec:
+  ca:
+    secretName: hubble-ca
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: hubble-ui
+  namespace: kube-system
+spec:
+  parentRefs:
+    - name: atoca-house-internal
+      namespace: kube-system
+  hostnames:
+    - hubble.atoca.house
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: hubble-ui
+          port: 80
+---
+apiVersion: pocketid.internal/v1alpha1
+kind: PocketIDOIDCClient
+metadata:
+  name: hubble-ui
+  namespace: kube-system
+spec:
+  name: Hubble
+  clientID: hubble-ui
+  # The operator generates the client secret into hubble-ui-oidc-credentials.
+  secret:
+    keys:
+      clientSecret: client-secret # name Envoy Gateway expects
+  callbackUrls:
+    - https://hubble.atoca.house/oauth2/callback
+  launchUrl: https://hubble.atoca.house
+  allowedUserGroups:
+    - groupName: admins
+---
+# Hubble UI has no login and shows every connection in the cluster.
+# StrategicMerge keeps the gateway-level crowdsec-bouncer extAuth on this route.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: hubble-ui-oidc
+  namespace: kube-system
+spec:
+  mergeType: StrategicMerge
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: hubble-ui
+  oidc:
+    provider:
+      issuer: https://id.atoca.house
+    clientID: hubble-ui
+    clientSecret:
+      name: hubble-ui-oidc-credentials
+    redirectURL: https://hubble.atoca.house/oauth2/callback
+    logoutPath: /oauth2/logout
+    scopes: ["openid", "profile", "email", "offline_access"]
+    refreshToken: true
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: hubble-ui
+  namespace: kube-system
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: hubble-ui
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            app.kubernetes.io/name: envoy
+            gateway.envoyproxy.io/owning-gateway-name: atoca-house-internal
+      toPorts:
+        - ports:
+            - port: "8081"
+              protocol: TCP
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            app.kubernetes.io/name: hubble-relay
+      toPorts:
+        - ports:
+            - port: "4245"
+              protocol: TCP
+    - toEntities:
+        - host
+        - remote-node
+        - kube-apiserver
+      toPorts:
+        - ports:
+            - port: "6443"
+              protocol: TCP
+---
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: hubble-relay
+  namespace: kube-system
+spec:
+  endpointSelector:
+    matchLabels:
+      app.kubernetes.io/name: hubble-relay
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: kube-system
+            app.kubernetes.io/name: hubble-ui
+      toPorts:
+        - ports:
+            - port: "4245"
+              protocol: TCP
+  egress:
+    # The agents, on the node IPs.
+    - toEntities:
+        - host
+        - remote-node
+        - kube-apiserver
+      toPorts:
+        - ports:
+            - port: "4244"
+              protocol: TCP

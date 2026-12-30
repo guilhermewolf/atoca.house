@@ -90,6 +90,7 @@ prometheus-node-exporter:
   # ~nfs mounts are scraped while the noisy per-pod tmpfs/csi mounts stay out.
   # Must override defaultArgs, not extraArgs: node-exporter rejects repeated flags.
   defaultArgs:
+    - --collector.drm # AMD iGPU utilisation and memory (off by default)
     - --collector.filesystem.mount-points-exclude=^/(dev|proc|sys|run/containerd/.+|var/lib/docker/.+|var/lib/kubelet/(plugins|pods/[^/]+/(volume-subpaths|volumes/kubernetes\.io~(configmap|secret|projected|empty-dir|csi)))/.+)($|/)
     - --collector.filesystem.fs-types-exclude=^(autofs|binfmt_misc|bpf|cgroup2?|configfs|debugfs|devpts|devtmpfs|fusectl|hugetlbfs|iso9660|mqueue|nsfs|overlay|proc|procfs|pstore|rpc_pipefs|securityfs|selinuxfs|squashfs|sysfs|tracefs|erofs)$
   # Deliberate exception to the repo-wide runAsNonRoot default.

@@ -12,5 +12,7 @@ spec:
   datasources:
     - datasourceName: prometheus
       inputName: DS_PROMETHEUS
-  url: https://raw.githubusercontent.com/NVIDIA/dcgm-exporter/main/grafana/dcgm-exporter-dashboard.json
+  # Pinned: from 4.9.0 on, the dashboard queries renamed metrics (e.g. DCGM_FI_DEV_GPU_TEMP_CELSIUS)
+  # that the counters configured in values.yaml do not produce.
+  url: https://raw.githubusercontent.com/NVIDIA/dcgm-exporter/4.8.4/grafana/dcgm-exporter-dashboard.json
   folder: Kubernetes

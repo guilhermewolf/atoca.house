@@ -113,7 +113,7 @@ spec:
                 "type": "victoriametrics-logs-datasource",
                 "uid": "victoria-logs"
               },
-              "expr": "{source=\"pocket-id\"} eventType:in(\"SIGN_IN\",\"TOKEN_SIGN_IN\",\"REMOTE_SIGN_IN\") | stats count() n",
+              "expr": "{source=\"pocket-id\"} _msg:in(\"SIGN_IN\",\"TOKEN_SIGN_IN\",\"REMOTE_SIGN_IN\") | stats count() n",
               "refId": "A",
               "editorMode": "code",
               "queryType": "stats"
@@ -349,7 +349,7 @@ spec:
                 "type": "victoriametrics-logs-datasource",
                 "uid": "victoria-logs"
               },
-              "expr": "{source=\"pocket-id\"} eventType:in(\"ACCOUNT_CREATED\",\"ACCOUNT_DELETED\",\"ADMIN_GRANTED\",\"ADMIN_REVOKED\",\"GROUP_MEMBER_ADDED\",\"GROUP_MEMBER_REMOVED\") | stats count() n",
+              "expr": "{source=\"pocket-id\"} _msg:in(\"ACCOUNT_CREATED\",\"ACCOUNT_DELETED\",\"ADMIN_GRANTED\",\"ADMIN_REVOKED\",\"GROUP_MEMBER_ADDED\",\"GROUP_MEMBER_REMOVED\") | stats count() n",
               "refId": "A",
               "editorMode": "code",
               "queryType": "stats"
@@ -406,10 +406,10 @@ spec:
                 "type": "victoriametrics-logs-datasource",
                 "uid": "victoria-logs"
               },
-              "expr": "{source=\"pocket-id\"} | stats by (eventType) count() n",
+              "expr": "{source=\"pocket-id\"} | stats by (_msg) count() n",
               "refId": "A",
               "editorMode": "code",
-              "legendFormat": "{{eventType}}",
+              "legendFormat": "{{_msg}}",
               "queryType": "statsRange"
             }
           ],
@@ -442,7 +442,7 @@ spec:
                 "type": "victoriametrics-logs-datasource",
                 "uid": "victoria-logs"
               },
-              "expr": "{source=\"pocket-id\"} eventType:in(\"CLIENT_AUTHORIZATION\",\"NEW_CLIENT_AUTHORIZATION\") | stats by (metadata.clientName) count() n",
+              "expr": "{source=\"pocket-id\"} _msg:in(\"CLIENT_AUTHORIZATION\",\"NEW_CLIENT_AUTHORIZATION\") | stats by (metadata.clientName) count() n",
               "refId": "A",
               "editorMode": "code",
               "legendFormat": "{{metadata.clientName}}",
@@ -478,7 +478,7 @@ spec:
                 "type": "victoriametrics-logs-datasource",
                 "uid": "victoria-logs"
               },
-              "expr": "{source=\"pocket-id\"} | sort by (_time) desc | limit 500 | format \"<eventType>  <attributes.actorName>  <metadata.clientName><metadata.groupName>  <clientIp>\" as _msg",
+              "expr": "{source=\"pocket-id\"} | sort by (_time) desc | limit 500 | format \"<_msg>  <attributes.actorName>  <metadata.clientName><metadata.groupName>  <clientIp>\" as _msg",
               "refId": "A",
               "editorMode": "code",
               "queryType": "instant"

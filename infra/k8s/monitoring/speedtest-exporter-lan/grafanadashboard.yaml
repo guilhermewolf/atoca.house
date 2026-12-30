@@ -15,7 +15,7 @@ spec:
   datasources:
     - datasourceName: prometheus
       inputName: DS_PROMETHEUS
-  folder: Network
+  folder: Internet & Wi-Fi
   json: |
     {
       "__inputs": [],

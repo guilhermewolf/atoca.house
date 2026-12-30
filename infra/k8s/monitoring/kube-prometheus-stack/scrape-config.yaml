@@ -49,6 +49,12 @@ spec:
       targetLabel: job
       replacement: *name
   metricRelabelings:
+    # Report a readable name instead of the add-on container's hostname.
+    - action: replace
+      sourceLabels: [__name__]
+      regex: node_uname_info
+      targetLabel: nodename
+      replacement: home-assistant
     # Virtual bridges (docker0, veth, hassio) keep MTU 1500 and never follow the
     # host NIC jumbo-frame setting. Drop their MTU so CephNodeInconsistentMTU
     # does not flag them as outliers against the 9000 median.

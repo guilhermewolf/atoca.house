@@ -13,4 +13,4 @@ spec:
     - datasourceName: prometheus
       inputName: DS_PROMETHEUS
   url: https://grafana.com/api/dashboards/13192/revisions/1/download
-  folder: Apps
+  folder: Apps & Automation

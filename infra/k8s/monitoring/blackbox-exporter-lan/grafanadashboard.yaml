@@ -15,7 +15,7 @@ spec:
   datasources:
     - datasourceName: prometheus
       inputName: DS_PROMETHEUS
-  folder: Network
+  folder: Internet & Wi-Fi
   json: |
     {
       "__inputs": [
@@ -868,7 +868,7 @@ spec:
       "templating": {
         "list": [
           {
-            "allValue": ".+",
+            "allValue": null,
             "current": {},
             "datasource": "${DS_PROMETHEUS}",
             "definition": "label_values(probe_success{job=~\"probe/blackbox-exporter-lan/.*\"}, job)",

@@ -7,7 +7,7 @@ metadata:
   namespace: grafana
 spec:
   allowCrossNamespaceImport: true
-  folder: Overview
+  folder: Start Here
   instanceSelector:
     matchLabels:
       grafana.internal/instance: grafana
@@ -499,7 +499,7 @@ spec:
                 "uid": "victoria-logs"
               },
               "editorMode": "code",
-              "expr": "source:in($source) node:in($node) namespace:in($namespace) workload:in($workload) pod:in($pod) container:in($container) $search | stats by (namespace, pod) count() lines | sort by (lines) desc | limit 20",
+              "expr": "source:in($source) node:in($node) namespace:in($namespace) workload:in($workload) pod:in($pod) container:in($container) $search | source:=kubernetes | stats by (namespace, pod) count() lines | sort by (lines) desc | limit 20",
               "queryType": "stats",
               "refId": "A"
             }

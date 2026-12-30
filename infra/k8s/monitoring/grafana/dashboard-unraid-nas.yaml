@@ -7,7 +7,7 @@ metadata:
   namespace: grafana
 spec:
   allowCrossNamespaceImport: true
-  folder: Storage
+  folder: Disks & Backups
   instanceSelector:
     matchLabels:
       grafana.internal/instance: grafana
@@ -1653,7 +1653,7 @@ spec:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "sum(rate(node_network_receive_bytes_total{instance=\"nas.internal:9100\",device!~\"lo|veth.*|lxc.*|cilium.*|docker.*|br-.*\"}[$__rate_interval]))",
+              "expr": "sum(rate(node_network_receive_bytes_total{instance=\"nas.internal:9100\",device=\"bond0\"}[$__rate_interval]))",
               "legendFormat": "receive",
               "refId": "A"
             },
@@ -1662,7 +1662,7 @@ spec:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "-sum(rate(node_network_transmit_bytes_total{instance=\"nas.internal:9100\",device!~\"lo|veth.*|lxc.*|cilium.*|docker.*|br-.*\"}[$__rate_interval]))",
+              "expr": "-sum(rate(node_network_transmit_bytes_total{instance=\"nas.internal:9100\",device=\"bond0\"}[$__rate_interval]))",
               "legendFormat": "transmit",
               "refId": "B"
             }

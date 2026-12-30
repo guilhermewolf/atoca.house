@@ -9,6 +9,7 @@ spec:
   namespaceSelector:
     matchNames:
       - kube-system
+      - paperclip
   podMetricsEndpoints:
     - port: metrics
       path: /stats/prometheus

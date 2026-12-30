@@ -44,6 +44,7 @@ luaScripts:
       r["node"] = nodes[ip] or ip or "unknown"
       r["source"] = "talos"
       r["service"] = r["talos-service"] or "kernel"
+      r["level"] = r["level"] or r["talos-level"] -- dashboards filter on level
       r["source_address"] = nil
       return 2, ts, r
     end

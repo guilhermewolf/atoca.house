@@ -100,7 +100,7 @@ dashboard:
     # opensearch_security.auth.type, so with openid alone the login page
     # redirects straight to Pocket ID. Only affects the dashboard: the indexer's
     # basic_internal_auth_domain stays on, so admin, wazuh-manager, kibanaserver and
-    # reporter (report CronJob, Grafana datasource) keep HTTP basic auth.
+    # reporter (Grafana datasource) keep HTTP basic auth.
     # Break-glass: set back to true, or curl the indexer API as admin.
     enabled: false
     challenge: false

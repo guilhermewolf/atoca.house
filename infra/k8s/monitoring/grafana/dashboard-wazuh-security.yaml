@@ -1,6 +1,6 @@
 ---
 # Wazuh indexer as Grafana datasources (read-only `reporter` user) and the
-# "Security (Wazuh)" dashboard: agents, alerts, CVEs, UniFi, Kubernetes, CIS.
+# "Security (Wazuh)" dashboard: agents, findings, CVEs, Kubernetes.
 # Ingress to the indexer: infra/k8s/security/wazuh/networkpolicy.yaml.
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/grafana.integreatly.org/grafanadatasource_v1beta1.json
 apiVersion: grafana.integreatly.org/v1beta1
@@ -31,8 +31,8 @@ spec:
     basicAuth: true
     basicAuthUser: reporter
     jsonData:
-      database: "wazuh-alerts-*"
-      timeField: timestamp
+      database: "wazuh-findings-v5-*"
+      timeField: "@timestamp"
       flavor: opensearch
       version: 2.19.0
       maxConcurrentShardRequests: 5
@@ -67,7 +67,7 @@ spec:
     basicAuth: true
     basicAuthUser: reporter
     jsonData:
-      database: "wazuh-states-vulnerabilities-*"
+      database: "wazuh-states-vulnerabilities*"
       timeField: vulnerability.detected_at
       flavor: opensearch
       version: 2.19.0
@@ -103,8 +103,8 @@ spec:
     basicAuth: true
     basicAuthUser: reporter
     jsonData:
-      database: "wazuh-monitoring-*"
-      timeField: timestamp
+      database: "wazuh-metrics-agents*"
+      timeField: "@timestamp"
       flavor: opensearch
       version: 2.19.0
       maxConcurrentShardRequests: 5
@@ -168,7 +168,7 @@ spec:
         {
           "id": 2,
           "type": "stat",
-          "title": "Critical alerts (lvl 12+)",
+          "title": "Critical findings",
           "gridPos": {
             "x": 0,
             "y": 1,
@@ -187,7 +187,7 @@ spec:
                 "uid": "wazuh-alerts"
               },
               "queryType": "lucene",
-              "query": "rule.level:>=12",
+              "query": "wazuh.rule.level:critical AND NOT (event.action:(instance\\-started OR instance\\-terminated) AND user.name:system\\:*)",
               "metrics": [
                 {
                   "type": "count",
@@ -198,14 +198,14 @@ spec:
                 {
                   "type": "date_histogram",
                   "id": "2",
-                  "field": "timestamp",
+                  "field": "@timestamp",
                   "settings": {
                     "interval": "auto",
                     "min_doc_count": "0"
                   }
                 }
               ],
-              "timeField": "timestamp"
+              "timeField": "@timestamp"
             }
           ],
           "description": "",
@@ -240,7 +240,7 @@ spec:
         {
           "id": 3,
           "type": "stat",
-          "title": "High alerts (lvl 10-11)",
+          "title": "High findings",
           "gridPos": {
             "x": 4,
             "y": 1,
@@ -259,7 +259,7 @@ spec:
                 "uid": "wazuh-alerts"
               },
               "queryType": "lucene",
-              "query": "rule.level:[10 TO 11]",
+              "query": "wazuh.rule.level:high AND NOT (event.action:(instance\\-started OR instance\\-terminated) AND user.name:system\\:*)",
               "metrics": [
                 {
                   "type": "count",
@@ -270,14 +270,14 @@ spec:
                 {
                   "type": "date_histogram",
                   "id": "2",
-                  "field": "timestamp",
+                  "field": "@timestamp",
                   "settings": {
                     "interval": "auto",
                     "min_doc_count": "0"
                   }
                 }
               ],
-              "timeField": "timestamp"
+              "timeField": "@timestamp"
             }
           ],
           "description": "",
@@ -312,7 +312,7 @@ spec:
         {
           "id": 4,
           "type": "stat",
-          "title": "UniFi threats",
+          "title": "Medium findings",
           "gridPos": {
             "x": 8,
             "y": 1,
@@ -331,7 +331,7 @@ spec:
                 "uid": "wazuh-alerts"
               },
               "queryType": "lucene",
-              "query": "rule.id:100201",
+              "query": "wazuh.rule.level:medium",
               "metrics": [
                 {
                   "type": "count",
@@ -342,17 +342,17 @@ spec:
                 {
                   "type": "date_histogram",
                   "id": "2",
-                  "field": "timestamp",
+                  "field": "@timestamp",
                   "settings": {
                     "interval": "auto",
                     "min_doc_count": "0"
                   }
                 }
               ],
-              "timeField": "timestamp"
+              "timeField": "@timestamp"
             }
           ],
-          "description": "IPS / threat management events from the UniFi gateway.",
+          "description": "",
           "options": {
             "reduceOptions": {
               "calcs": [
@@ -403,7 +403,7 @@ spec:
                 "uid": "wazuh-agents"
               },
               "queryType": "lucene",
-              "query": "NOT status:active",
+              "query": "NOT wazuh.agent.status:active",
               "metrics": [
                 {
                   "type": "count",
@@ -414,17 +414,17 @@ spec:
                 {
                   "type": "date_histogram",
                   "id": "2",
-                  "field": "timestamp",
+                  "field": "@timestamp",
                   "settings": {
                     "interval": "auto",
                     "min_doc_count": "0"
                   }
                 }
               ],
-              "timeField": "timestamp"
+              "timeField": "@timestamp"
             }
           ],
-          "description": "From the newest wazuh-monitoring snapshot (written every 15 min).",
+          "description": "Agent status over the last 15 minutes.",
           "options": {
             "reduceOptions": {
               "calcs": [
@@ -603,7 +603,7 @@ spec:
         {
           "id": 8,
           "type": "row",
-          "title": "Alerts",
+          "title": "Findings",
           "collapsed": false,
           "gridPos": {
             "x": 0,
@@ -615,7 +615,7 @@ spec:
         {
           "id": 9,
           "type": "timeseries",
-          "title": "Alerts by severity",
+          "title": "Findings by level",
           "gridPos": {
             "x": 0,
             "y": 6,
@@ -634,7 +634,7 @@ spec:
                 "uid": "wazuh-alerts"
               },
               "queryType": "lucene",
-              "query": "rule.level:>=12",
+              "query": "wazuh.rule.level:critical AND NOT (event.action:(instance\\-started OR instance\\-terminated) AND user.name:system\\:*)",
               "metrics": [
                 {
                   "type": "count",
@@ -645,15 +645,15 @@ spec:
                 {
                   "type": "date_histogram",
                   "id": "2",
-                  "field": "timestamp",
+                  "field": "@timestamp",
                   "settings": {
                     "interval": "auto",
                     "min_doc_count": "0"
                   }
                 }
               ],
-              "timeField": "timestamp",
-              "alias": "critical (12+)"
+              "timeField": "@timestamp",
+              "alias": "critical"
             },
             {
               "refId": "B",
@@ -662,7 +662,7 @@ spec:
                 "uid": "wazuh-alerts"
               },
               "queryType": "lucene",
-              "query": "rule.level:[10 TO 11]",
+              "query": "wazuh.rule.level:high AND NOT (event.action:(instance\\-started OR instance\\-terminated) AND user.name:system\\:*)",
               "metrics": [
                 {
                   "type": "count",
@@ -673,15 +673,15 @@ spec:
                 {
                   "type": "date_histogram",
                   "id": "2",
-                  "field": "timestamp",
+                  "field": "@timestamp",
                   "settings": {
                     "interval": "auto",
                     "min_doc_count": "0"
                   }
                 }
               ],
-              "timeField": "timestamp",
-              "alias": "high (10-11)"
+              "timeField": "@timestamp",
+              "alias": "high"
             },
             {
               "refId": "C",
@@ -690,7 +690,7 @@ spec:
                 "uid": "wazuh-alerts"
               },
               "queryType": "lucene",
-              "query": "rule.level:[7 TO 9]",
+              "query": "wazuh.rule.level:medium",
               "metrics": [
                 {
                   "type": "count",
@@ -701,15 +701,15 @@ spec:
                 {
                   "type": "date_histogram",
                   "id": "2",
-                  "field": "timestamp",
+                  "field": "@timestamp",
                   "settings": {
                     "interval": "auto",
                     "min_doc_count": "0"
                   }
                 }
               ],
-              "timeField": "timestamp",
-              "alias": "medium (7-9)"
+              "timeField": "@timestamp",
+              "alias": "medium"
             }
           ],
           "fieldConfig": {
@@ -726,7 +726,7 @@ spec:
               {
                 "matcher": {
                   "id": "byName",
-                  "options": "critical (12+)"
+                  "options": "critical"
                 },
                 "properties": [
                   {
@@ -741,7 +741,7 @@ spec:
               {
                 "matcher": {
                   "id": "byName",
-                  "options": "high (10-11)"
+                  "options": "high"
                 },
                 "properties": [
                   {
@@ -756,7 +756,7 @@ spec:
               {
                 "matcher": {
                   "id": "byName",
-                  "options": "medium (7-9)"
+                  "options": "medium"
                 },
                 "properties": [
                   {
@@ -804,7 +804,7 @@ spec:
                 }
               ],
               "bucketAggs": [],
-              "timeField": "timestamp"
+              "timeField": "@timestamp"
             }
           ],
           "timeFrom": "15m",
@@ -813,23 +813,23 @@ spec:
               "id": "organize",
               "options": {
                 "includeByName": {
-                  "name": true,
-                  "id": true,
-                  "status": true,
-                  "os.name": true,
-                  "lastKeepAlive": true
+                  "wazuh.agent.name": true,
+                  "wazuh.agent.id": true,
+                  "wazuh.agent.status": true,
+                  "wazuh.agent.host.os.name": true,
+                  "wazuh.agent.last_seen": true
                 },
                 "indexByName": {
-                  "name": 0,
-                  "id": 1,
-                  "status": 2,
-                  "os.name": 3,
-                  "lastKeepAlive": 4
+                  "wazuh.agent.name": 0,
+                  "wazuh.agent.id": 1,
+                  "wazuh.agent.status": 2,
+                  "wazuh.agent.host.os.name": 3,
+                  "wazuh.agent.last_seen": 4
                 },
                 "renameByName": {
-                  "name": "Agent",
-                  "os.name": "OS",
-                  "lastKeepAlive": "Last keepalive"
+                  "wazuh.agent.name": "Agent",
+                  "wazuh.agent.host.os.name": "OS",
+                  "wazuh.agent.last_seen": "Last keepalive"
                 }
               }
             }
@@ -840,7 +840,7 @@ spec:
               {
                 "matcher": {
                   "id": "byName",
-                  "options": "status"
+                  "options": "wazuh.agent.status"
                 },
                 "properties": [
                   {
@@ -883,7 +883,7 @@ spec:
         {
           "id": 11,
           "type": "table",
-          "title": "High and critical alerts",
+          "title": "High and critical findings",
           "gridPos": {
             "x": 0,
             "y": 14,
@@ -902,7 +902,7 @@ spec:
                 "uid": "wazuh-alerts"
               },
               "queryType": "lucene",
-              "query": "rule.level:>=10",
+              "query": "wazuh.rule.level:(critical OR high) AND NOT (event.action:(instance\\-started OR instance\\-terminated) AND user.name:system\\:*)",
               "metrics": [
                 {
                   "type": "raw_data",
@@ -913,7 +913,7 @@ spec:
                 }
               ],
               "bucketAggs": [],
-              "timeField": "timestamp"
+              "timeField": "@timestamp"
             }
           ],
           "transformations": [
@@ -921,25 +921,25 @@ spec:
               "id": "organize",
               "options": {
                 "includeByName": {
-                  "timestamp": true,
-                  "rule.level": true,
-                  "agent.name": true,
-                  "rule.id": true,
-                  "rule.description": true
+                  "@timestamp": true,
+                  "wazuh.rule.level": true,
+                  "wazuh.agent.name": true,
+                  "wazuh.rule.id": true,
+                  "wazuh.rule.title": true
                 },
                 "indexByName": {
-                  "timestamp": 0,
-                  "rule.level": 1,
-                  "agent.name": 2,
-                  "rule.id": 3,
-                  "rule.description": 4
+                  "@timestamp": 0,
+                  "wazuh.rule.level": 1,
+                  "wazuh.agent.name": 2,
+                  "wazuh.rule.id": 3,
+                  "wazuh.rule.title": 4
                 },
                 "renameByName": {
-                  "timestamp": "Time",
-                  "rule.level": "Lvl",
-                  "agent.name": "Agent",
-                  "rule.id": "Rule",
-                  "rule.description": "Description"
+                  "@timestamp": "Time",
+                  "wazuh.rule.level": "Lvl",
+                  "wazuh.agent.name": "Agent",
+                  "wazuh.rule.id": "Rule",
+                  "wazuh.rule.title": "Description"
                 }
               }
             }
@@ -948,7 +948,7 @@ spec:
         {
           "id": 12,
           "type": "table",
-          "title": "Noisiest rules (level 5+)",
+          "title": "Noisiest rules",
           "gridPos": {
             "x": 14,
             "y": 14,
@@ -967,7 +967,7 @@ spec:
                 "uid": "wazuh-alerts"
               },
               "queryType": "lucene",
-              "query": "rule.level:>=5",
+              "query": "*",
               "metrics": [
                 {
                   "type": "count",
@@ -978,7 +978,7 @@ spec:
                 {
                   "type": "terms",
                   "id": "3",
-                  "field": "rule.description",
+                  "field": "wazuh.rule.title",
                   "settings": {
                     "size": "20",
                     "order": "desc",
@@ -987,7 +987,7 @@ spec:
                   }
                 }
               ],
-              "timeField": "timestamp"
+              "timeField": "@timestamp"
             }
           ],
           "transformations": [
@@ -995,15 +995,15 @@ spec:
               "id": "organize",
               "options": {
                 "includeByName": {
-                  "rule.description": true,
+                  "wazuh.rule.title": true,
                   "Count": true
                 },
                 "indexByName": {
-                  "rule.description": 0,
+                  "wazuh.rule.title": 0,
                   "Count": 1
                 },
                 "renameByName": {
-                  "rule.description": "Rule"
+                  "wazuh.rule.title": "Rule"
                 }
               }
             }
@@ -1054,7 +1054,7 @@ spec:
                 {
                   "type": "terms",
                   "id": "2",
-                  "field": "agent.name",
+                  "field": "wazuh.agent.name",
                   "settings": {
                     "size": "50",
                     "order": "desc",
@@ -1074,7 +1074,7 @@ spec:
                   }
                 }
               ],
-              "timeField": "timestamp"
+              "timeField": "@timestamp"
             }
           ],
           "timeFrom": "10y",
@@ -1083,7 +1083,7 @@ spec:
               "id": "groupingToMatrix",
               "options": {
                 "columnField": "vulnerability.severity",
-                "rowField": "agent.name",
+                "rowField": "wazuh.agent.name",
                 "valueField": "Count"
               }
             }
@@ -1122,7 +1122,7 @@ spec:
                 }
               ],
               "bucketAggs": [],
-              "timeField": "timestamp"
+              "timeField": "@timestamp"
             }
           ],
           "timeFrom": "10y",
@@ -1131,7 +1131,7 @@ spec:
               "id": "organize",
               "options": {
                 "includeByName": {
-                  "agent.name": true,
+                  "wazuh.agent.name": true,
                   "vulnerability.id": true,
                   "vulnerability.severity": true,
                   "vulnerability.score.base": true,
@@ -1140,7 +1140,7 @@ spec:
                   "vulnerability.detected_at": true
                 },
                 "indexByName": {
-                  "agent.name": 0,
+                  "wazuh.agent.name": 0,
                   "vulnerability.id": 1,
                   "vulnerability.severity": 2,
                   "vulnerability.score.base": 3,
@@ -1149,7 +1149,7 @@ spec:
                   "vulnerability.detected_at": 6
                 },
                 "renameByName": {
-                  "agent.name": "Agent",
+                  "wazuh.agent.name": "Agent",
                   "vulnerability.id": "CVE",
                   "vulnerability.severity": "Severity",
                   "vulnerability.score.base": "Score",
@@ -1170,9 +1170,9 @@ spec:
           }
         },
         {
-          "id": 16,
+          "id": 21,
           "type": "row",
-          "title": "UniFi network",
+          "title": "Kubernetes",
           "collapsed": false,
           "gridPos": {
             "x": 0,
@@ -1182,288 +1182,13 @@ spec:
           }
         },
         {
-          "id": 17,
-          "type": "timeseries",
-          "title": "UniFi events by category",
-          "gridPos": {
-            "x": 0,
-            "y": 34,
-            "w": 12,
-            "h": 8
-          },
-          "datasource": {
-            "type": "grafana-opensearch-datasource",
-            "uid": "wazuh-alerts"
-          },
-          "targets": [
-            {
-              "refId": "A",
-              "datasource": {
-                "type": "grafana-opensearch-datasource",
-                "uid": "wazuh-alerts"
-              },
-              "queryType": "lucene",
-              "query": "rule.id:(100200 OR 100201 OR 100202 OR 100203)",
-              "metrics": [
-                {
-                  "type": "count",
-                  "id": "1"
-                }
-              ],
-              "bucketAggs": [
-                {
-                  "type": "terms",
-                  "id": "3",
-                  "field": "data.unifi.category",
-                  "settings": {
-                    "size": "10",
-                    "order": "desc",
-                    "orderBy": "_count",
-                    "min_doc_count": "1"
-                  }
-                },
-                {
-                  "type": "date_histogram",
-                  "id": "2",
-                  "field": "timestamp",
-                  "settings": {
-                    "interval": "auto",
-                    "min_doc_count": "0"
-                  }
-                }
-              ],
-              "timeField": "timestamp"
-            }
-          ],
-          "fieldConfig": {
-            "defaults": {
-              "custom": {
-                "drawStyle": "bars",
-                "fillOpacity": 80,
-                "stacking": {
-                  "mode": "normal"
-                }
-              }
-            },
-            "overrides": []
-          }
-        },
-        {
-          "id": 18,
-          "type": "table",
-          "title": "Top source IPs",
-          "gridPos": {
-            "x": 12,
-            "y": 34,
-            "w": 6,
-            "h": 8
-          },
-          "datasource": {
-            "type": "grafana-opensearch-datasource",
-            "uid": "wazuh-alerts"
-          },
-          "targets": [
-            {
-              "refId": "A",
-              "datasource": {
-                "type": "grafana-opensearch-datasource",
-                "uid": "wazuh-alerts"
-              },
-              "queryType": "lucene",
-              "query": "rule.id:(100200 OR 100201)",
-              "metrics": [
-                {
-                  "type": "count",
-                  "id": "1"
-                }
-              ],
-              "bucketAggs": [
-                {
-                  "type": "terms",
-                  "id": "3",
-                  "field": "data.srcip",
-                  "settings": {
-                    "size": "15",
-                    "order": "desc",
-                    "orderBy": "_count",
-                    "min_doc_count": "1"
-                  }
-                }
-              ],
-              "timeField": "timestamp"
-            }
-          ],
-          "transformations": [
-            {
-              "id": "organize",
-              "options": {
-                "includeByName": {
-                  "data.srcip": true,
-                  "Count": true
-                },
-                "indexByName": {
-                  "data.srcip": 0,
-                  "Count": 1
-                },
-                "renameByName": {
-                  "data.srcip": "Source"
-                }
-              }
-            }
-          ]
-        },
-        {
-          "id": 19,
-          "type": "table",
-          "title": "Top event types",
-          "gridPos": {
-            "x": 18,
-            "y": 34,
-            "w": 6,
-            "h": 8
-          },
-          "datasource": {
-            "type": "grafana-opensearch-datasource",
-            "uid": "wazuh-alerts"
-          },
-          "targets": [
-            {
-              "refId": "A",
-              "datasource": {
-                "type": "grafana-opensearch-datasource",
-                "uid": "wazuh-alerts"
-              },
-              "queryType": "lucene",
-              "query": "rule.id:(100200 OR 100201)",
-              "metrics": [
-                {
-                  "type": "count",
-                  "id": "1"
-                }
-              ],
-              "bucketAggs": [
-                {
-                  "type": "terms",
-                  "id": "3",
-                  "field": "data.unifi.name",
-                  "settings": {
-                    "size": "15",
-                    "order": "desc",
-                    "orderBy": "_count",
-                    "min_doc_count": "1"
-                  }
-                }
-              ],
-              "timeField": "timestamp"
-            }
-          ],
-          "transformations": [
-            {
-              "id": "organize",
-              "options": {
-                "includeByName": {
-                  "data.unifi.name": true,
-                  "Count": true
-                },
-                "indexByName": {
-                  "data.unifi.name": 0,
-                  "Count": 1
-                },
-                "renameByName": {
-                  "data.unifi.name": "Event"
-                }
-              }
-            }
-          ]
-        },
-        {
-          "id": 20,
-          "type": "table",
-          "title": "Threats, admin access and config changes",
-          "gridPos": {
-            "x": 0,
-            "y": 42,
-            "w": 24,
-            "h": 8
-          },
-          "datasource": {
-            "type": "grafana-opensearch-datasource",
-            "uid": "wazuh-alerts"
-          },
-          "targets": [
-            {
-              "refId": "A",
-              "datasource": {
-                "type": "grafana-opensearch-datasource",
-                "uid": "wazuh-alerts"
-              },
-              "queryType": "lucene",
-              "query": "rule.id:(100201 OR 100202 OR 100203) OR data.unifi.category:Audit",
-              "metrics": [
-                {
-                  "type": "raw_data",
-                  "id": "1",
-                  "settings": {
-                    "size": "200"
-                  }
-                }
-              ],
-              "bucketAggs": [],
-              "timeField": "timestamp"
-            }
-          ],
-          "transformations": [
-            {
-              "id": "organize",
-              "options": {
-                "includeByName": {
-                  "timestamp": true,
-                  "rule.level": true,
-                  "data.unifi.name": true,
-                  "data.unifi.category": true,
-                  "data.srcip": true,
-                  "data.dstip": true
-                },
-                "indexByName": {
-                  "timestamp": 0,
-                  "rule.level": 1,
-                  "data.unifi.name": 2,
-                  "data.unifi.category": 3,
-                  "data.srcip": 4,
-                  "data.dstip": 5
-                },
-                "renameByName": {
-                  "timestamp": "Time",
-                  "rule.level": "Lvl",
-                  "data.unifi.name": "Event",
-                  "data.unifi.category": "Category",
-                  "data.srcip": "Source",
-                  "data.dstip": "Destination"
-                }
-              }
-            }
-          ]
-        },
-        {
-          "id": 21,
-          "type": "row",
-          "title": "Kubernetes and hardening",
-          "collapsed": false,
-          "gridPos": {
-            "x": 0,
-            "y": 50,
-            "w": 24,
-            "h": 1
-          }
-        },
-        {
           "id": 22,
           "type": "table",
-          "title": "Sensitive Kubernetes actions",
+          "title": "Kubernetes actions by people",
           "gridPos": {
             "x": 0,
-            "y": 51,
-            "w": 14,
+            "y": 34,
+            "w": 24,
             "h": 9
           },
           "datasource": {
@@ -1478,7 +1203,7 @@ spec:
                 "uid": "wazuh-alerts"
               },
               "queryType": "lucene",
-              "query": "rule.id:(100101 OR 100102 OR 100103 OR 100104 OR 100107 OR 100108 OR 100109)",
+              "query": "wazuh.integration.name:kubernetes AND NOT user.name:system\\:*",
               "metrics": [
                 {
                   "type": "raw_data",
@@ -1489,7 +1214,7 @@ spec:
                 }
               ],
               "bucketAggs": [],
-              "timeField": "timestamp"
+              "timeField": "@timestamp"
             }
           ],
           "transformations": [
@@ -1497,99 +1222,22 @@ spec:
               "id": "organize",
               "options": {
                 "includeByName": {
-                  "timestamp": true,
-                  "rule.level": true,
-                  "data.user.username": true,
-                  "rule.description": true
+                  "@timestamp": true,
+                  "wazuh.rule.level": true,
+                  "user.name": true,
+                  "wazuh.rule.title": true
                 },
                 "indexByName": {
-                  "timestamp": 0,
-                  "rule.level": 1,
-                  "data.user.username": 2,
-                  "rule.description": 3
+                  "@timestamp": 0,
+                  "wazuh.rule.level": 1,
+                  "user.name": 2,
+                  "wazuh.rule.title": 3
                 },
                 "renameByName": {
-                  "timestamp": "Time",
-                  "rule.level": "Lvl",
-                  "data.user.username": "Who",
-                  "rule.description": "What"
-                }
-              }
-            }
-          ]
-        },
-        {
-          "id": 23,
-          "type": "table",
-          "title": "Failed CIS checks (last 7 days)",
-          "gridPos": {
-            "x": 14,
-            "y": 51,
-            "w": 10,
-            "h": 9
-          },
-          "datasource": {
-            "type": "grafana-opensearch-datasource",
-            "uid": "wazuh-alerts"
-          },
-          "targets": [
-            {
-              "refId": "A",
-              "datasource": {
-                "type": "grafana-opensearch-datasource",
-                "uid": "wazuh-alerts"
-              },
-              "queryType": "lucene",
-              "query": "rule.id:19007",
-              "metrics": [
-                {
-                  "type": "count",
-                  "id": "1"
-                }
-              ],
-              "bucketAggs": [
-                {
-                  "type": "terms",
-                  "id": "2",
-                  "field": "agent.name",
-                  "settings": {
-                    "size": "20",
-                    "order": "desc",
-                    "orderBy": "_count",
-                    "min_doc_count": "1"
-                  }
-                },
-                {
-                  "type": "terms",
-                  "id": "3",
-                  "field": "data.sca.check.title",
-                  "settings": {
-                    "size": "200",
-                    "order": "desc",
-                    "orderBy": "_count",
-                    "min_doc_count": "1"
-                  }
-                }
-              ],
-              "timeField": "timestamp"
-            }
-          ],
-          "timeFrom": "7d",
-          "transformations": [
-            {
-              "id": "organize",
-              "options": {
-                "includeByName": {
-                  "agent.name": true,
-                  "data.sca.check.title": true
-                },
-                "indexByName": {
-                  "agent.name": 0,
-                  "data.sca.check.title": 1
-                },
-                "renameByName": {
-                  "agent.name": "Agent",
-                  "data.sca.check.title": "Check"
+                  "@timestamp": "Time",
+                  "wazuh.rule.level": "Lvl",
+                  "user.name": "Who",
+                  "wazuh.rule.title": "What"
                 }
               }
             }

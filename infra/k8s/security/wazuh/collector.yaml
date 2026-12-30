@@ -134,11 +134,6 @@ spec:
     spec:
       automountServiceAccountToken: false
       enableServiceLinks: false
-      # DNS over TCP: with the ingress policy below, Cilium drops UDP replies when
-      # the agent's resolver sends its A and AAAA queries together.
-      dnsConfig:
-        options:
-          - name: use-vc
       containers:
         - name: receiver
           # renovate: datasource=docker depName=cr.fluentbit.io/fluent/fluent-bit
@@ -293,11 +288,22 @@ spec:
   policyTypes:
     - Ingress
   ingress:
-    # No ports on purpose: Cilium drops reply packets when every rule has both
-    # from and ports. The LoadBalancer only exposes 514 anyway.
+    # The LoadBalancer only exposes 514, so no ports needed.
     - from:
         - ipBlock:
             cidr: 192.168.0.0/16
+    # Cilium drops replies to the pod's own connections unless each peer has an
+    # ingress rule without ports: kube-dns and the managers.
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+        - podSelector:
+            matchLabels:
+              app: wazuh-manager
     - from:
         - namespaceSelector:
             matchLabels:

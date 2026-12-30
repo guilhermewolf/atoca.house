@@ -1,0 +1,302 @@
+---
+# Syslog collector. Wazuh 5 managers have no syslog listener, so logs that do not
+# come from an agent land here and a Wazuh agent forwards them:
+#   UniFi gateway  -> UDP 514 on 192.168.60.139 -> /logs/unifi.log
+#   k8s audit      -> fluent-bit DaemonSet (forward, 24224) -> /logs/kube-audit.log
+# Lines are written untouched: v5's `kubernetes` integration decodes the bare
+# audit JSON (it ships disabled, enable it once in the dashboard).
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: wazuh-collector
+  namespace: wazuh
+data:
+  fluent-bit.conf: |
+    [SERVICE]
+      flush 1
+      log_level info
+      parsers_file /fluent-bit/etc/collector/parsers.conf
+      http_server on
+      http_listen 0.0.0.0
+      http_port 2020
+
+    [INPUT]
+      name syslog
+      tag unifi
+      mode udp
+      listen 0.0.0.0
+      port 5140
+      parser line
+      buffer_chunk_size 64k
+
+    [INPUT]
+      name forward
+      listen 0.0.0.0
+      port 24224
+
+    [OUTPUT]
+      name file
+      match unifi
+      path /logs
+      file unifi.log
+      format template
+      template {log}
+      rotate on
+      rotate_max_size 50M
+      rotate_max_files 1
+      rotate_gzip off
+
+    [OUTPUT]
+      name file
+      match kube-audit
+      path /logs
+      file kube-audit.log
+      format template
+      template {log}
+      rotate on
+      rotate_max_size 50M
+      rotate_max_files 1
+      rotate_gzip off
+  parsers.conf: |
+    # Whole datagram minus the <PRI> header, as the 4.x listener did.
+    [PARSER]
+      name line
+      format regex
+      regex ^(?:<\d+>)?(?<log>[^\r\n]+)
+  # The CHANGE_* placeholders are filled in by the image on every start.
+  ossec.conf: |
+    <ossec_config>
+      <agent>
+        <enrollment>
+          <enabled>yes</enabled>
+          <agent_name>CHANGE_AGENT_NAME</agent_name>
+        </enrollment>
+        <manager>
+          <endpoint>CHANGE_MANAGER_ENDPOINT</endpoint>
+        </manager>
+      </agent>
+
+      <!-- A glob: files that appear later are read from the start. Rotated
+           files (*.log.<date>) do not match. -->
+      <localfile>
+        <log_format>syslog</log_format>
+        <location>/logs/*.log</location>
+      </localfile>
+
+      <!-- Forwarder only: the container itself is not worth monitoring. -->
+      <rootcheck>
+        <disabled>yes</disabled>
+      </rootcheck>
+      <syscheck>
+        <disabled>yes</disabled>
+      </syscheck>
+      <sca>
+        <enabled>no</enabled>
+      </sca>
+      <wodle name="syscollector">
+        <disabled>yes</disabled>
+      </wodle>
+    </ossec_config>
+---
+# Agent identity (client.keys, manager CA). Losing it means minting a new token
+# and deleting the old agent on the manager.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: wazuh-collector
+  namespace: wazuh
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: ceph-block
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: wazuh-collector
+  namespace: wazuh
+  labels: &labels
+    app: wazuh-collector
+  annotations:
+    reloader.stakater.com/auto: "true"
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate # RWO volume, one identity
+  selector:
+    matchLabels: *labels
+  template:
+    metadata:
+      labels: *labels
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      containers:
+        - name: receiver
+          # renovate: datasource=docker depName=cr.fluentbit.io/fluent/fluent-bit
+          image: cr.fluentbit.io/fluent/fluent-bit:5.2.2@sha256:eea52a2acac36efb36a1c19b14adce3b739ac2fe75aaa1a2cb6947a314db4caa
+          args: ["-c", "/fluent-bit/etc/collector/fluent-bit.conf"]
+          command: ["/fluent-bit/bin/fluent-bit"]
+          ports:
+            - name: syslog
+              containerPort: 5140
+              protocol: UDP
+            - name: forward
+              containerPort: 24224
+            - name: http
+              containerPort: 2020
+          readinessProbe: &probe
+            httpGet:
+              path: /
+              port: http
+          livenessProbe: *probe
+          securityContext:
+            runAsUser: 1000
+            runAsGroup: 1000
+            runAsNonRoot: true
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+            capabilities: { drop: ["ALL"] }
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 256Mi
+          volumeMounts:
+            - name: config
+              mountPath: /fluent-bit/etc/collector
+            - name: logs
+              mountPath: /logs
+        - name: agent
+          # renovate: datasource=docker depName=wazuh/wazuh-agent
+          image: docker.io/wazuh/wazuh-agent:5.0.0@sha256:d87b12ff626ac3719fa6a6d3b5773fa7120788b24f76b1c3c862a9eeab1d5ef6
+          env:
+            - name: WAZUH_AGENT_NAME
+              value: syslog-collector
+            - name: WAZUH_ENROLLMENT_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: wazuh-collector
+                  key: WAZUH_ENROLLMENT_TOKEN
+          # The image starts as root, writes all over /var/ossec and drops to
+          # its own user, so no runAsNonRoot / read-only root here.
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+              add: ["CHOWN", "DAC_OVERRIDE", "FOWNER", "KILL", "SETGID", "SETUID"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 128Mi
+            limits:
+              memory: 512Mi
+          volumeMounts:
+            - name: agent
+              mountPath: /var/ossec/etc
+              subPath: etc # not the volume root: lost+found would stop the image from seeding it
+            - name: config
+              mountPath: /wazuh-config-mount/etc/ossec.conf
+              subPath: ossec.conf
+            - name: logs
+              mountPath: /logs
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: wazuh-collector
+        - name: agent
+          persistentVolumeClaim:
+            claimName: wazuh-collector
+        - name: logs
+          emptyDir:
+            sizeLimit: 1Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: wazuh-collector
+  namespace: wazuh
+spec:
+  selector:
+    app: wazuh-collector
+  ports:
+    - name: forward
+      port: 24224
+      targetPort: forward
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: wazuh-collector-syslog
+  namespace: wazuh
+  annotations:
+    lbipam.cilium.io/ips: 192.168.60.139
+    external-dns.alpha.kubernetes.io/hostname: wazuh-syslog.atoca.house
+spec:
+  type: LoadBalancer
+  externalTrafficPolicy: Local # keep the sender's address for the policy below
+  loadBalancerSourceRanges:
+    - 192.168.0.0/16
+  selector:
+    app: wazuh-collector
+  ports:
+    - name: syslog
+      port: 514
+      targetPort: syslog
+      protocol: UDP
+---
+# Neither input has authentication: LAN and the fluent-bit DaemonSet only.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: wazuh-collector
+  namespace: wazuh
+spec:
+  podSelector:
+    matchLabels:
+      app: wazuh-collector
+  policyTypes:
+    - Ingress
+  ingress:
+    # No ports on purpose: Cilium drops reply packets when every rule has both
+    # from and ports. The LoadBalancer only exposes 514 anyway.
+    - from:
+        - ipBlock:
+            cidr: 192.168.0.0/16
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: fluent-bit
+      ports:
+        - protocol: TCP
+          port: 24224
+---
+# Single-use token, read only while the volume has no identity yet (a spent one
+# can stay). 1Password item "wazuh", field COLLECTOR_ENROLLMENT_TOKEN, minted with
+# wazuh-manager-authd --create-enrollment-token on the manager master.
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/external-secrets.io/externalsecret_v1.json
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: wazuh-collector
+  namespace: wazuh
+spec:
+  secretStoreRef:
+    kind: ClusterSecretStore
+    name: onepassword-connect
+  target:
+    name: wazuh-collector
+    template:
+      data:
+        WAZUH_ENROLLMENT_TOKEN: "{{ .COLLECTOR_ENROLLMENT_TOKEN }}"
+  dataFrom:
+    - extract:
+        key: wazuh
+        conversionStrategy: Default
+        decodingStrategy: None
+        metadataPolicy: None
+        nullBytePolicy: Ignore

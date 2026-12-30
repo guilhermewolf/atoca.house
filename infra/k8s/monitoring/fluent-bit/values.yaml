@@ -212,8 +212,14 @@ config:
       net.keepalive_idle_timeout 30
       net.connect_timeout 10
 
-    # kube-audit has no output for now: Wazuh 5 managers have no syslog
-    # listener. Point it at the Wazuh syslog collector once that exists.
+    # Audit events to the Wazuh collector (infra/k8s/security/wazuh/collector.yaml),
+    # which writes the `log` key back out as the original JSON line.
+    [OUTPUT]
+      name forward
+      match kube-audit
+      host wazuh-collector.wazuh.svc.cluster.local
+      port 24224
+      retry_limit 10
 
 dashboards:
   enabled: true

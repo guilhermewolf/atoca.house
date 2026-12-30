@@ -14,6 +14,12 @@
       enabled: false,
     },
     {
+      description: "DCGM dashboard >=4.9.0 queries renamed metrics that the gpu-operator counters config does not produce",
+      matchDatasources: ["github-tags"],
+      matchPackageNames: ["NVIDIA/dcgm-exporter"],
+      allowedVersions: "<4.9.0",
+    },
+    {
       description: "Pin Ceph to v20 (Tentacle) — Rook 1.20.x rejects v21 as unsupported",
       matchDatasources: ["docker"],
       matchPackageNames: ["quay.io/ceph/ceph"],

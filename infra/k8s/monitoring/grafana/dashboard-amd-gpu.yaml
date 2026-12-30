@@ -101,7 +101,7 @@ spec:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "node_hwmon_temp_celsius * on(instance, chip) group_left() node_hwmon_chip_names{chip_name=\"amdgpu\", job=\"node-exporter\", nodename=~\"$node\"}",
+              "expr": "max by (nodename, chip) (node_hwmon_temp_celsius) * on(nodename, chip) max by (nodename, chip) (node_hwmon_chip_names{chip_name=\"amdgpu\", job=\"node-exporter\", nodename=~\"$node\"})",
               "legendFormat": "{{nodename}}",
               "refId": "A"
             }
@@ -152,7 +152,7 @@ spec:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "node_hwmon_power_watt * on(instance, chip) group_left() node_hwmon_chip_names{chip_name=\"amdgpu\", job=\"node-exporter\", nodename=~\"$node\"}",
+              "expr": "max by (nodename, chip) (node_hwmon_power_watt) * on(nodename, chip) max by (nodename, chip) (node_hwmon_chip_names{chip_name=\"amdgpu\", job=\"node-exporter\", nodename=~\"$node\"})",
               "legendFormat": "{{nodename}}",
               "refId": "A"
             }
@@ -203,7 +203,7 @@ spec:
                 "type": "prometheus",
                 "uid": "prometheus"
               },
-              "expr": "node_hwmon_freq_freq_mhz{sensor=\"sclk\"} * on(instance, chip) group_left() node_hwmon_chip_names{chip_name=\"amdgpu\", job=\"node-exporter\", nodename=~\"$node\"}",
+              "expr": "max by (nodename, chip) (node_hwmon_freq_freq_mhz{sensor=\"sclk\"}) * on(nodename, chip) max by (nodename, chip) (node_hwmon_chip_names{chip_name=\"amdgpu\", job=\"node-exporter\", nodename=~\"$node\"})",
               "legendFormat": "{{nodename}}",
               "refId": "A"
             }

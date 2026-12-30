@@ -1,8 +1,9 @@
 ---
 # Syslog collector. Wazuh 5 managers have no syslog listener, so logs that do not
-# come from an agent land here and a Wazuh agent forwards them:
-#   UniFi gateway  -> UDP 514 on 192.168.60.139 -> /logs/unifi.log
-#   k8s audit      -> fluent-bit DaemonSet (forward, 24224) -> /logs/kube-audit.log
+# come from an agent land here and are forwarded by one Wazuh agent per source,
+# so each has its own entry in the dashboard:
+#   UniFi     -> UDP 514 on 192.168.60.139           -> agent "unifi"
+#   k8s audit -> fluent-bit DaemonSet (forward, 24224) -> agent "k8s-audit"
 # Lines are written untouched: v5's `kubernetes` integration decodes the bare
 # audit JSON (it ships disabled, enable it once in the dashboard).
 apiVersion: v1
@@ -37,7 +38,7 @@ data:
     [OUTPUT]
       name file
       match unifi
-      path /logs
+      path /logs/unifi
       file unifi.log
       format template
       template {log}
@@ -49,7 +50,7 @@ data:
     [OUTPUT]
       name file
       match kube-audit
-      path /logs
+      path /logs/k8s-audit
       file kube-audit.log
       format template
       template {log}
@@ -98,8 +99,8 @@ data:
       </wodle>
     </ossec_config>
 ---
-# Agent identity (client.keys, manager CA). Losing it means minting a new token
-# and deleting the old agent on the manager.
+# Identity of both agents (client.keys, manager CA). Losing it means a new token
+# and deleting the old agents on the manager.
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
@@ -168,27 +169,30 @@ spec:
           volumeMounts:
             - name: config
               mountPath: /fluent-bit/etc/collector
-            - name: logs
-              mountPath: /logs
-        - name: agent
+            - name: logs-unifi
+              mountPath: /logs/unifi
+            - name: logs-k8s-audit
+              mountPath: /logs/k8s-audit
+        - name: unifi
           # renovate: datasource=docker depName=wazuh/wazuh-agent
           image: docker.io/wazuh/wazuh-agent:5.0.0@sha256:d87b12ff626ac3719fa6a6d3b5773fa7120788b24f76b1c3c862a9eeab1d5ef6
           env:
             - name: WAZUH_AGENT_NAME
-              value: syslog-collector
-            - name: WAZUH_ENROLLMENT_TOKEN
+              value: unifi
+            - &token
+              name: WAZUH_ENROLLMENT_TOKEN
               valueFrom:
                 secretKeyRef:
                   name: wazuh-collector
                   key: WAZUH_ENROLLMENT_TOKEN
           # The image starts as root, writes all over /var/ossec and drops to
           # its own user, so no runAsNonRoot / read-only root here.
-          securityContext:
+          securityContext: &agentSecurity
             allowPrivilegeEscalation: false
             capabilities:
               drop: ["ALL"]
               add: ["CHOWN", "DAC_OVERRIDE", "FOWNER", "KILL", "SETGID", "SETUID"]
-          resources:
+          resources: &agentResources
             requests:
               cpu: 10m
               memory: 128Mi
@@ -197,11 +201,30 @@ spec:
           volumeMounts:
             - name: agent
               mountPath: /var/ossec/etc
-              subPath: etc # not the volume root: lost+found would stop the image from seeding it
+              subPath: unifi # not the volume root: lost+found would stop the image from seeding it
             - name: config
               mountPath: /wazuh-config-mount/etc/ossec.conf
               subPath: ossec.conf
-            - name: logs
+            - name: logs-unifi
+              mountPath: /logs
+              readOnly: true
+        - name: k8s-audit
+          # renovate: datasource=docker depName=wazuh/wazuh-agent
+          image: docker.io/wazuh/wazuh-agent:5.0.0@sha256:d87b12ff626ac3719fa6a6d3b5773fa7120788b24f76b1c3c862a9eeab1d5ef6
+          env:
+            - name: WAZUH_AGENT_NAME
+              value: k8s-audit
+            - *token
+          securityContext: *agentSecurity
+          resources: *agentResources
+          volumeMounts:
+            - name: agent
+              mountPath: /var/ossec/etc
+              subPath: k8s-audit
+            - name: config
+              mountPath: /wazuh-config-mount/etc/ossec.conf
+              subPath: ossec.conf
+            - name: logs-k8s-audit
               mountPath: /logs
               readOnly: true
       volumes:
@@ -211,7 +234,10 @@ spec:
         - name: agent
           persistentVolumeClaim:
             claimName: wazuh-collector
-        - name: logs
+        - name: logs-unifi
+          emptyDir:
+            sizeLimit: 1Gi
+        - name: logs-k8s-audit
           emptyDir:
             sizeLimit: 1Gi
 ---
@@ -275,7 +301,7 @@ spec:
         - protocol: TCP
           port: 24224
 ---
-# Single-use token, read only while the volume has no identity yet (a spent one
+# Token with two uses, one per agent. Read only while an agent has no identity yet (a spent one
 # can stay). 1Password item "wazuh", field COLLECTOR_ENROLLMENT_TOKEN, minted with
 # wazuh-manager-authd --create-enrollment-token on the manager master.
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/external-secrets.io/externalsecret_v1.json

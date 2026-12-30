@@ -89,7 +89,10 @@ securityContext:
 
 socketLB:
   enabled: true
-  hostNamespaceOnly: true
+  # Must stay false. With true, replies from a service backend on the same node
+  # arrive from the VIP, miss conntrack, and are dropped as "Policy denied" for
+  # every pod whose ingress policy has ports on all rules.
+  hostNamespaceOnly: false
 # Talos-specific configuration
 cgroup:
   autoMount:

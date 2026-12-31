@@ -97,7 +97,7 @@ releases:
   - name: argocd
     namespace: argocd
     chart: argo/argo-cd
-    version: 10.21.1
+    version: 10.21.2
     values:
       - ./templates/values.yaml.gotmpl
     hooks:

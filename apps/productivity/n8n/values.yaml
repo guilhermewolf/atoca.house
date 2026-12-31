@@ -7,7 +7,7 @@ controllers:
       n8n:
         image:
           repository: ghcr.io/n8n-io/n8n
-          tag: 3.8.3@sha256:9edb106b212c32d859ef19db424e0fbc6aeead1867e829e2acf044db4e0b3069
+          tag: 3.8.5@sha256:68e7eb2fa5957c179c9b5f75afa0c9b83e5f94e96d295df4ee22191af916b176
           pullPolicy: IfNotPresent
         env:
           N8N_PROTOCOL: https

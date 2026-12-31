@@ -31,6 +31,8 @@ spec:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: prowlarr
         - matchLabels:
+            k8s:io.kubernetes.pod.namespace: qui
+        - matchLabels:
             k8s:io.kubernetes.pod.namespace: recyclarr
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: seerr

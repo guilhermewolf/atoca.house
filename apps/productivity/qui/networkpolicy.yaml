@@ -31,6 +31,10 @@ spec:
             k8s:io.kubernetes.pod.namespace: prowlarr
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: qbittorrent
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: radarr
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: sonarr
       toPorts:
         - ports:
             - port: "80"

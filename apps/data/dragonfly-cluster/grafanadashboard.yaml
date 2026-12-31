@@ -13,4 +13,4 @@ spec:
   datasources:
     - datasourceName: prometheus
       inputName: DS_PROMETHEUS
-  url: https://raw.githubusercontent.com/dragonflydb/dragonfly/v2.2.1/tools/local/monitoring/grafana/provisioning/dashboards/dragonfly.json
+  url: https://raw.githubusercontent.com/dragonflydb/dragonfly/v2.2.3/tools/local/monitoring/grafana/provisioning/dashboards/dragonfly.json

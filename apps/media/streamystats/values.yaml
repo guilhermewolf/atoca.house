@@ -10,7 +10,7 @@ controllers:
       app:
         image:
           repository: ghcr.io/fredrikburmester/streamystats-nextjs
-          tag: v2.23.4@sha256:7cde9b1c7b0f8ed97c8413a9f90b919a474fa63ec1be18f478953d814667e404
+          tag: v2.23.9@sha256:2e92a8e0692d22bb816ce20393b69247c1b1e44d5f69f4697fb98201da69bbac
         env:
           HOSTNAME: 0.0.0.0
           PORT: &port 3000

@@ -33,6 +33,12 @@ drivers:
     controllerPlugin:
       hostNetwork: true
       replicas: 2
+      # A VolSync restore's first backup made ceph-csi flatten the snapshot image
+      # under the mounted volume, which then read zeros (ceph-csi#6839). Keep it
+      # until the cephcsi image has the DisableRBDFlatten gate (> v3.18.2).
+      containerExtraArgs:
+        csi-rbdplugin:
+          - --rbdsoftmaxclonedepth=8
       # ceph-csi-operator injects 512Mi/250m for plugins and 128Mi/100m for
       # sidecars when unset. 7d p99: plugin 70Mi, provisioner 63Mi, attacher
       # 57Mi, resizer 53Mi, snapshotter 51Mi; p95 cpu <=5m for all.

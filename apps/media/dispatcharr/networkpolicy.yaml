@@ -34,6 +34,13 @@ spec:
         - ports:
             - port: "6379"
               protocol: TCP
+    # Home Assistant webhook (client connect/disconnect events).
+    - toCIDR:
+        - 192.168.40.22/32
+      toPorts:
+        - ports:
+            - port: "443"
+              protocol: TCP
     - toCIDRSet:
         - cidr: 0.0.0.0/0
           except:

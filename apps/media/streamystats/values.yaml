@@ -55,7 +55,7 @@ controllers:
       jobs:
         image:
           repository: ghcr.io/fredrikburmester/streamystats-job-server
-          tag: v2.23.4@sha256:84c90c902fdade4b4fb130e3a872efba4b491aea4fbd2947d32e552010f26255
+          tag: v2.23.9@sha256:ec0ea48c71a41162a65c5b6a7b8eb46ec16b859368db65b2f02685868db68ce3
         env:
           HOST: 0.0.0.0
           PORT: &jobsPort 3005

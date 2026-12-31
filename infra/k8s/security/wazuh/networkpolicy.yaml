@@ -41,6 +41,8 @@ spec:
               protocol: UDP
     - fromCIDR:
         - 192.168.40.1/32
+        # Same UniFi gateway, on the LoadBalancer VLAN.
+        - 192.168.60.1/32
       toPorts:
         - ports:
             - port: "5140"

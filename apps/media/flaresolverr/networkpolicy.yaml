@@ -34,3 +34,8 @@ spec:
               protocol: TCP
             - port: "443"
               protocol: TCP
+            # Chrome: QUIC and Google push messaging.
+            - port: "443"
+              protocol: UDP
+            - port: "5228"
+              protocol: TCP

@@ -63,6 +63,9 @@ spec:
             - 192.168.0.0/16
       toPorts:
         - ports:
+            # Chrome's background requests use plain http.
+            - port: "80"
+              protocol: TCP
             - port: "443"
               protocol: TCP
   ingress:

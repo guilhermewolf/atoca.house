@@ -1,6 +1,7 @@
 ---
 controllers:
   shelfmark:
+    replicas: null # KEDA owns the count (scaleobject.yaml)
     containers:
       shelfmark:
         image: &image

@@ -1,6 +1,7 @@
 ---
 controllers:
   maintainerr:
+    replicas: null # KEDA owns the count (scaleobject.yaml)
     strategy: Recreate # SQLite on an RWO volume
     annotations:
       reloader.stakater.com/auto: "true"

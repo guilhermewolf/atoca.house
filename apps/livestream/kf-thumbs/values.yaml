@@ -16,7 +16,7 @@ controllers:
       reloader.stakater.com/auto: "true"
     # One replica, always. Jobs run on one in-process worker thread and write
     # JSON files on the NAS; a second pod would run a second queue on the same files.
-    replicas: 1
+    replicas: null # KEDA owns the count (scaleobject.yaml)
     strategy: Recreate
     containers:
       app:

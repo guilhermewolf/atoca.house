@@ -1,6 +1,6 @@
 controllers:
   filebrowser:
-    replicas: 1
+    replicas: null # KEDA owns the count (scaleobject.yaml)
     annotations:
       reloader.stakater.com/auto: "true"
     containers:

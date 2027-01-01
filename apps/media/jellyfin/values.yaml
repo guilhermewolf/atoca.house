@@ -1,6 +1,7 @@
 ---
 controllers:
   jellyfin:
+    replicas: null # KEDA owns the count (scaleobject.yaml)
     annotations:
       reloader.stakater.com/auto: "true"
     strategy: Recreate

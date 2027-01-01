@@ -1,6 +1,7 @@
 ---
 controllers:
   garage:
+    replicas: null # KEDA owns the count (scaleobject.yaml)
     annotations:
       reloader.stakater.com/auto: "true"
     # Single LMDB writer on an RWO volume - never run two pods at once.

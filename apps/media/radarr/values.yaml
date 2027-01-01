@@ -1,5 +1,6 @@
 controllers:
   radarr:
+    replicas: null # KEDA owns the count (scaleobject.yaml)
     annotations:
       reloader.stakater.com/auto: "true"
     containers:

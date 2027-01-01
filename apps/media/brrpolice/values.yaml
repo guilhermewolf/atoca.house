@@ -1,6 +1,7 @@
 ---
 controllers:
   brrpolice:
+    replicas: null # KEDA owns the count (scaleobject.yaml)
     containers:
       app:
         image:

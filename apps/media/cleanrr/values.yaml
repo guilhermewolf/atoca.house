@@ -1,6 +1,7 @@
 ---
 controllers:
   cleanrr:
+    replicas: null # KEDA owns the count (scaleobject.yaml)
     strategy: RollingUpdate
     annotations:
       reloader.stakater.com/auto: "true"

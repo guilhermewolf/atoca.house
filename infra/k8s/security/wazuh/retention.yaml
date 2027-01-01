@@ -1,0 +1,95 @@
+---
+# Wazuh's default policy keeps events until an index reaches 20 GB, then deletes it an hour
+# later: 80 days of events gone at once here. This one rolls over daily and keeps 30 days.
+# Findings (the alerts) keep the 90 days of the default, but counted from creation.
+# The defaults are rewritten at every indexer start, so these are separate, with a higher priority.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: wazuh-retention
+data:
+  events.json: |
+    {"policy": {
+      "description": "atoca.house: events, 30 days",
+      "default_state": "hot",
+      "ism_template": [{"index_patterns": [".ds-wazuh-events-v5-*", "wazuh-events-v5*"], "priority": 10}],
+      "states": [
+        {"name": "hot",
+         "actions": [{"rollover": {"min_index_age": "1d", "min_primary_shard_size": "5gb"}}],
+         "transitions": [{"state_name": "delete", "conditions": {"min_index_age": "30d"}}]},
+        {"name": "delete", "actions": [{"delete": {}}], "transitions": []}]}}
+  findings.json: |
+    {"policy": {
+      "description": "atoca.house: findings, 90 days",
+      "default_state": "hot",
+      "ism_template": [{"index_patterns": [".ds-wazuh-findings-v5-*", "wazuh-findings-v5*"], "priority": 10}],
+      "states": [
+        {"name": "hot",
+         "actions": [{"rollover": {"min_index_age": "7d", "min_primary_shard_size": "5gb"}}],
+         "transitions": [{"state_name": "delete", "conditions": {"min_index_age": "90d"}}]},
+        {"name": "delete", "actions": [{"delete": {}}], "transitions": []}]}}
+  apply.sh: |
+    set -eu
+    api() {
+      printf 'user = "admin:%s"\n' "$WAZUH_INDEXER_ADMIN_PASSWORD" |
+        curl -sS --fail-with-body --retry 10 --retry-delay 10 --retry-connrefused -m 30 \
+          --cacert /tls/ca.crt -K - -H 'Content-Type: application/json' "$@"
+    }
+    I=https://wazuh-indexer.wazuh.svc.cluster.local:9200
+    for kind in events findings; do
+      id="atoca-$kind"
+      # An update must name the version it replaces.
+      old=$(api "$I/_plugins/_ism/policies/$id" 2>/dev/null || true)
+      seq=$(echo "$old" | sed -n 's/.*"_seq_no":\([0-9]*\).*/\1/p')
+      term=$(echo "$old" | sed -n 's/.*"_primary_term":\([0-9]*\).*/\1/p')
+      api -X PUT "$I/_plugins/_ism/policies/$id${seq:+?if_seq_no=$seq&if_primary_term=$term}" -d "@/retention/$kind.json" -o /dev/null
+      # New indices pick the policy up by pattern; existing ones are moved over.
+      api -X POST "$I/_plugins/_ism/change_policy/.ds-wazuh-$kind-v5-*" -d "{\"policy_id\":\"$id\"}"
+      echo " $id applied"
+    done
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: wazuh-retention
+  annotations:
+    argocd.argoproj.io/hook: PostSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation
+spec:
+  backoffLimit: 2
+  activeDeadlineSeconds: 300
+  template:
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile: { type: RuntimeDefault }
+      containers:
+        - name: apply
+          # renovate: datasource=docker depName=docker.io/curlimages/curl
+          image: docker.io/curlimages/curl:8.24.0@sha256:7e4453d5b75226300a567e6b7b865d8c0da503d1550bbf5cd57849d69c8d9d4c
+          command: ["sh", "/retention/apply.sh"]
+          env:
+            - name: WAZUH_INDEXER_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: wazuh-credentials, key: WAZUH_INDEXER_ADMIN_PASSWORD }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: { drop: ["ALL"] }
+          resources:
+            requests: { cpu: 10m, memory: 32Mi }
+            limits: { memory: 64Mi }
+          volumeMounts:
+            - { name: retention, mountPath: /retention, readOnly: true }
+            - { name: tls, mountPath: /tls, readOnly: true }
+      volumes:
+        - name: retention
+          configMap: { name: wazuh-retention }
+        - name: tls
+          secret:
+            secretName: wazuh-root-secret
+            items: [{ key: ca.crt, path: ca.crt }]

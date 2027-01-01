@@ -113,3 +113,8 @@ jobs:
                 body: output
               })
             }
+
+      # fmt and plan continue on error so the comment above is always posted.
+      - name: Fail if fmt or plan failed
+        if: steps.fmt.outcome == 'failure' || steps.plan.outcome == 'failure'
+        run: exit 1

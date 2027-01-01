@@ -5,6 +5,7 @@
   extends: [
     "config:recommended",
     "docker:enableMajor",
+    "docker:pinDigests",
     "helpers:pinGitHubActionDigests",
     "github>guilhermewolf/atoca.house//.renovate/autoMerge.json5",
     "github>guilhermewolf/atoca.house//.renovate/changelogs.json5",

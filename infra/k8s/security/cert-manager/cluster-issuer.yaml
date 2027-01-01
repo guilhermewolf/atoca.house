@@ -14,10 +14,9 @@ spec:
     solvers:
     - dns01:
         cloudflare:
-          email: guilhermewolf@outlook.com
-          apiKeySecretRef:
-            name: cloudflare-cm-key
-            key: credential  
+          apiTokenSecretRef:
+            name: cloudflare-cm-token
+            key: credential
 ---
 apiVersion: cert-manager.io/v1
 kind: ClusterIssuer
@@ -33,8 +32,6 @@ spec:
     solvers:
     - dns01:
         cloudflare:
-          email: guilhermewolf@outlook.com
-
-          apiKeySecretRef:
-            name: cloudflare-cm-key
-            key: credential   
+          apiTokenSecretRef:
+            name: cloudflare-cm-token
+            key: credential

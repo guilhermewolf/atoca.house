@@ -24,6 +24,8 @@ spec:
               memory: 96Mi
             limits:
               memory: 1Gi
+      envoyPDB:
+        maxUnavailable: 1
       envoyService:
         externalTrafficPolicy: Local
   shutdown:
@@ -138,13 +140,17 @@ spec:
     numRetries: 2
     retryOn:
       triggers:
-        - reset
+        # Not `reset`: that also replays requests the backend already received.
+        - reset-before-request
   targetSelectors:
     - group: gateway.networking.k8s.io
       kind: Gateway
   tcpKeepalive: {}
   timeout:
     http:
+      # Below the 5s keep-alive of Node.js backends, so Envoy never reuses a
+      # connection the backend is closing. Active requests are not affected.
+      connectionIdleTimeout: 4s
       requestTimeout: 0s
   # Custom error page redirects
   responseOverride:

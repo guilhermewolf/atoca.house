@@ -11,6 +11,9 @@ spec:
   # A CLI can't keep a client secret; PKCE protects the login instead.
   isPublic: true
   pkceEnabled: true
+  # A public client has no secret, so anyone could start a device login and talk
+  # an admin into approving it.
+  deviceCodeEnabled: false
   # One passkey login per working day.
   refreshTokenDurationMinutes: 720
   callbackUrls:

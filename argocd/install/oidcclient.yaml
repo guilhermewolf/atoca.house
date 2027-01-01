@@ -31,6 +31,7 @@ spec:
   clientID: argocd-cli
   isPublic: true
   pkceEnabled: true
+  deviceCodeEnabled: false # see apps/auth/pocket-id/kubectl.yaml
   secret:
     enabled: false
   callbackUrls:

@@ -15,6 +15,10 @@ controllers:
           CRAWLER_ENABLE_ADBLOCKER: true
           CRAWLER_STORE_SCREENSHOT: true
           CRAWLER_FULL_PAGE_SCREENSHOT: true
+          # Self-contained HTML copy of every page. Capped because media-heavy
+          # pages can produce 1GB+ files; larger archives are discarded.
+          CRAWLER_FULL_PAGE_ARCHIVE: true
+          CRAWLER_FULL_PAGE_ARCHIVE_MAX_SIZE_MB: 25
           # Full-page screenshots of long pages overrun the 5s default; the job
           # budget also has to cover the 15s anti-bot challenge wait + 30s navigate.
           CRAWLER_SCREENSHOT_TIMEOUT_SEC: 20

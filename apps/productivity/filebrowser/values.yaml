@@ -158,7 +158,7 @@ configMaps:
               disableVerifyTLS: false
               logoutRedirectUrl: ''
               createUser: true  # Auto-create users who pass Pocket ID authentication + access control
-              adminGroup: 'household'
+              adminGroup: 'admins'
               groupsClaim: 'groups'
         userDefaults:
           account:

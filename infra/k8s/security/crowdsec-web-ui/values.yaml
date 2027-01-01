@@ -13,6 +13,8 @@ controllers:
           CONFIG_UPDATES_ENABLED: "false"
           # Show all alerts the LAPI keeps (30 days); the default is 7.
           CONFIG_CROWDSEC_SYNC_LOOKBACK: 720h
+          # Off by default on installs older than this feature.
+          CONFIG_STATISTICS_ENABLED: "true"
           # LAPI watcher login. The machine is registered once by hand:
           #   cscli machines add crowdsec-web-ui --password <pw> -f /dev/null
           # (the UI does not use the LAPI auto_registration token).

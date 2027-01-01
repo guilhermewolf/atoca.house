@@ -19,14 +19,16 @@ spec:
     routes:
       # Wazuh alerts are events, not states: one message per rule per hour max,
       # never a "RESOLVED" follow-up (the integration auto-expires them after 1h).
+      # CrowdSec bans are events too: LAPI sends each one once and never resolves it.
       - receiver: wazuh-events
         matchers:
           - name: alertname
-            value: WazuhAlert
-            matchType: =
+            value: WazuhAlert|CrowdSecLocalBan
+            matchType: =~
         groupBy:
           - alertname
           - rule_id
+          - scenario
         groupWait: 30s
         groupInterval: 1h
         repeatInterval: 24h

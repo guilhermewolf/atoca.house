@@ -23,7 +23,8 @@ server:
     enabled: true
     storageClassName: ceph-block
     size: 40Gi
-  retentionPeriod: 10d
+  # 10 days take about 3 GB. Same 30 days as CrowdSec alerts and Prometheus.
+  retentionPeriod: 30d
   route:
     enabled: true
     hostnames:

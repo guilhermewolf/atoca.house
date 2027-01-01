@@ -3,6 +3,30 @@
 # job_name, node, source). They overwrite same-named keys an app may log via
 # merge_log, so the plugin never matches on stray app fields.
 luaScripts:
+  # Envoy logs the full query string: hide keys, tokens and login codes before they
+  # are stored. CrowdSec reads the pod logs directly and still sees everything.
+  redact_query.lua: |
+    local secret = { apikey = true, api_key = true, code = true, secret = true, password = true, code_verifier = true }
+    local function hide(s)
+      return (string.gsub(s, "([%w_]+)=[^&%s\"\\]+", function(key)
+        -- in JSON, & can be written as \u0026
+        local k = string.gsub(string.lower(key), "^u0026", "")
+        if secret[k] or string.find(k, "token", 1, true) then
+          return key .. "=***"
+        end
+      end))
+    end
+    function redact_query(tag, ts, r)
+      if r["k_container_name"] ~= "envoy" then
+        return 0, ts, r
+      end
+      for _, f in ipairs({ "log", "x-envoy-origin-path" }) do
+        if type(r[f]) == "string" then
+          r[f] = hide(r[f])
+        end
+      end
+      return 2, ts, r
+    end
   headlamp_fields.lua: |
     function headlamp_fields(tag, ts, r)
       r["namespace"] = r["k_namespace_name"]
@@ -131,6 +155,12 @@ config:
       match kubernetes.*
       script /fluent-bit/scripts/headlamp_fields.lua
       call headlamp_fields
+
+    [FILTER]
+      name lua
+      match kubernetes.*
+      script /fluent-bit/scripts/redact_query.lua
+      call redact_query
 
     [FILTER]
       name nest

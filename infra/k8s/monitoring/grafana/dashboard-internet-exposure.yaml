@@ -1,0 +1,2409 @@
+---
+# One page for everything reachable from the internet: is protection on, who is
+# attacking, what was blocked and what got through.
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/grafana.integreatly.org/grafanadashboard_v1beta1.json
+apiVersion: grafana.integreatly.org/v1beta1
+kind: GrafanaDashboard
+metadata:
+  name: internet-exposure
+  namespace: grafana
+spec:
+  allowCrossNamespaceImport: true
+  folder: Security
+  instanceSelector:
+    matchLabels:
+      grafana.internal/instance: grafana
+  json: |
+    {
+      "uid": "internet-exposure",
+      "title": "Internet Exposure",
+      "tags": [
+        "homelab",
+        "security"
+      ],
+      "editable": true,
+      "graphTooltip": 1,
+      "refresh": "1m",
+      "schemaVersion": 39,
+      "time": {
+        "from": "now-24h",
+        "to": "now"
+      },
+      "links": [
+        {
+          "title": "CrowdSec web UI",
+          "type": "link",
+          "url": "https://crowdsec.atoca.house",
+          "icon": "external link",
+          "targetBlank": true
+        },
+        {
+          "title": "Cloudflare security events",
+          "type": "link",
+          "url": "https://dash.cloudflare.com/?to=/:account/atoca.house/security/events",
+          "icon": "external link",
+          "targetBlank": true
+        },
+        {
+          "title": "CrowdSec Console",
+          "type": "link",
+          "url": "https://app.crowdsec.net/security-engines",
+          "icon": "external link",
+          "targetBlank": true
+        }
+      ],
+      "annotations": {
+        "list": []
+      },
+      "templating": {
+        "list": [
+          {
+            "name": "host",
+            "label": "Host",
+            "type": "query",
+            "datasource": {
+              "type": "victoriametrics-logs-datasource",
+              "uid": "victoria-logs"
+            },
+            "query": {
+              "type": "fieldValue",
+              "field": ":authority",
+              "query": "{k_namespace_name=\"kube-system\",app=\"envoy\"} workload:=\"atoca-house-external\"",
+              "limit": 100,
+              "refId": "A"
+            },
+            "definition": ":authority | external gateway",
+            "refresh": 2,
+            "multi": true,
+            "includeAll": true,
+            "allValue": ".*",
+            "current": {
+              "selected": true,
+              "text": [
+                "All"
+              ],
+              "value": [
+                "$__all"
+              ]
+            },
+            "sort": 1,
+            "regex": "/^[a-z0-9-]+\\.atoca\\.house$/"
+          },
+          {
+            "name": "search",
+            "label": "Search (LogsQL)",
+            "type": "textbox",
+            "query": "*",
+            "current": {
+              "text": "*",
+              "value": "*"
+            },
+            "description": "Example: downstream_remote_address:\"203.0.113.7\""
+          }
+        ]
+      },
+      "panels": [
+        {
+          "id": 1,
+          "type": "row",
+          "title": "Is protection on?",
+          "description": "",
+          "gridPos": {
+            "x": 0,
+            "y": 0,
+            "w": 24,
+            "h": 1
+          },
+          "targets": [],
+          "collapsed": false,
+          "panels": []
+        },
+        {
+          "id": 2,
+          "type": "stat",
+          "title": "Tunnel",
+          "description": "Connections from the cloudflared pods to Cloudflare. Normal is 8 (2 pods, 4 each). 0 means every external app is offline.",
+          "gridPos": {
+            "x": 0,
+            "y": 1,
+            "w": 3,
+            "h": 4
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum(cloudflared_tunnel_ha_connections{namespace=\"cloudflare-tunnel\"}) or vector(0)",
+              "legendFormat": "",
+              "refId": "A",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "decimals": 0,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "#dc3c3d",
+                    "value": null
+                  },
+                  {
+                    "color": "#fbb315",
+                    "value": 1
+                  },
+                  {
+                    "color": "#0aac23",
+                    "value": 8
+                  }
+                ]
+              },
+              "color": {
+                "mode": "thresholds"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "auto",
+            "textMode": "value",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            }
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        },
+        {
+          "id": 3,
+          "type": "stat",
+          "title": "Bouncers",
+          "description": "Bouncer pods that got ban updates from CrowdSec in the last 5 minutes. Normal is 2. At 0, Envoy lets everything through (failOpen).",
+          "gridPos": {
+            "x": 3,
+            "y": 1,
+            "w": 3,
+            "h": 4
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "count((bouncer_lapi_stream_connected{namespace=\"envoy-bouncer\"} == 1) and on (pod) (time() - bouncer_lapi_last_sync_timestamp_seconds{namespace=\"envoy-bouncer\"} < 300)) or vector(0)",
+              "legendFormat": "",
+              "refId": "A",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "decimals": 0,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "#dc3c3d",
+                    "value": null
+                  },
+                  {
+                    "color": "#fbb315",
+                    "value": 1
+                  },
+                  {
+                    "color": "#0aac23",
+                    "value": 2
+                  }
+                ]
+              },
+              "color": {
+                "mode": "thresholds"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "auto",
+            "textMode": "value",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            }
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        },
+        {
+          "id": 4,
+          "type": "stat",
+          "title": "WAF",
+          "description": "AppSec pods that answer. Normal is 2. At 0, requests pass without WAF inspection.",
+          "gridPos": {
+            "x": 6,
+            "y": 1,
+            "w": 3,
+            "h": 4
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum(up{namespace=\"crowdsec\", service=\"crowdsec-appsec-service\"}) or vector(0)",
+              "legendFormat": "",
+              "refId": "A",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "decimals": 0,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "#dc3c3d",
+                    "value": null
+                  },
+                  {
+                    "color": "#fbb315",
+                    "value": 1
+                  },
+                  {
+                    "color": "#0aac23",
+                    "value": 2
+                  }
+                ]
+              },
+              "color": {
+                "mode": "thresholds"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "auto",
+            "textMode": "value",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            }
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        },
+        {
+          "id": 5,
+          "type": "stat",
+          "title": "Logs / min",
+          "description": "External gateway access log lines the CrowdSec agent reads. Uptime checks keep this above 0, so 0 means detection is blind.",
+          "gridPos": {
+            "x": 9,
+            "y": 1,
+            "w": 3,
+            "h": 4
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "60 * sum(rate(cs_kubernetessource_hits_total{namespace=\"crowdsec\", acquis_type=\"envoy\"}[10m])) or vector(0)",
+              "legendFormat": "",
+              "refId": "A",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "decimals": 0,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "#dc3c3d",
+                    "value": null
+                  },
+                  {
+                    "color": "#0aac23",
+                    "value": 1
+                  }
+                ]
+              },
+              "color": {
+                "mode": "thresholds"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "auto",
+            "textMode": "value",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            }
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        },
+        {
+          "id": 6,
+          "type": "stat",
+          "title": "Ban list",
+          "description": "Ban list entries loaded in the bouncer pod that has the fewest.",
+          "gridPos": {
+            "x": 12,
+            "y": 1,
+            "w": 3,
+            "h": 4
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "min(sum by (pod) (bouncer_decision_cache_size{namespace=\"envoy-bouncer\"})) or vector(0)",
+              "legendFormat": "",
+              "refId": "A",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "decimals": 0,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "#dc3c3d",
+                    "value": null
+                  },
+                  {
+                    "color": "#0aac23",
+                    "value": 1000
+                  }
+                ]
+              },
+              "color": {
+                "mode": "thresholds"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "auto",
+            "textMode": "value",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            }
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        },
+        {
+          "id": 7,
+          "type": "stat",
+          "title": "Unchecked",
+          "description": "Requests in the time range that passed without a full check: the WAF did not answer, or Envoy could not reach the bouncer. A few during pod restarts are normal.",
+          "gridPos": {
+            "x": 15,
+            "y": 1,
+            "w": 3,
+            "h": 4
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "round((sum(increase(bouncer_waf_errors_total{namespace=\"envoy-bouncer\"}[$__range])) or vector(0)) + (sum(increase(envoy_http_ext_authz_failure_mode_allowed{pod=~\"atoca-house-external-.+\"}[$__range])) or vector(0)))",
+              "legendFormat": "",
+              "refId": "A",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "decimals": 0,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "#0aac23",
+                    "value": null
+                  },
+                  {
+                    "color": "#fbb315",
+                    "value": 1
+                  },
+                  {
+                    "color": "#dc3c3d",
+                    "value": 100
+                  }
+                ]
+              },
+              "color": {
+                "mode": "thresholds"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "auto",
+            "textMode": "value",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            }
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        },
+        {
+          "id": 8,
+          "type": "stat",
+          "title": "Blocked",
+          "description": "Requests in the time range denied by the ban list or the WAF. Cloudflare blocks come before this and are not counted: see the Cloudflare link.",
+          "gridPos": {
+            "x": 18,
+            "y": 1,
+            "w": 3,
+            "h": 4
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "round(sum(increase(bouncer_requests_total{namespace=\"envoy-bouncer\", action=\"ban\"}[$__range])) or vector(0))",
+              "legendFormat": "",
+              "refId": "A",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "decimals": 0,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "#338ced",
+                    "value": null
+                  }
+                ]
+              },
+              "color": {
+                "mode": "thresholds"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "auto",
+            "textMode": "value",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            }
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        },
+        {
+          "id": 9,
+          "type": "stat",
+          "title": "Alerts",
+          "description": "Firing alerts about the gateway, tunnel, CrowdSec and public endpoints.",
+          "gridPos": {
+            "x": 21,
+            "y": 1,
+            "w": 3,
+            "h": 4
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "count(ALERTS{alertstate=\"firing\", alertname=~\"CrowdSec.*|EnvoyBouncer.*|EnvoyGateway.*|CloudflareTunnel.*|InternetExposure.*|GatusEndpoint.*\"}) or vector(0)",
+              "legendFormat": "",
+              "refId": "A",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "decimals": 0,
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "#0aac23",
+                    "value": null
+                  },
+                  {
+                    "color": "#dc3c3d",
+                    "value": 1
+                  }
+                ]
+              },
+              "color": {
+                "mode": "thresholds"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "auto",
+            "textMode": "value",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            }
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        },
+        {
+          "id": 10,
+          "type": "row",
+          "title": "Who is attacking, and what got through",
+          "description": "",
+          "gridPos": {
+            "x": 0,
+            "y": 5,
+            "w": 24,
+            "h": 1
+          },
+          "targets": [],
+          "collapsed": false,
+          "panels": []
+        },
+        {
+          "id": 11,
+          "type": "timeseries",
+          "title": "Blocked requests by layer",
+          "description": "Ban list: the address was already banned (community list, blocklists or a local ban). WAF: the request matched an AppSec rule. Includes all hosts; the Host filter does not apply.",
+          "gridPos": {
+            "x": 0,
+            "y": 6,
+            "w": 12,
+            "h": 8
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "round(clamp_min(sum(increase(bouncer_requests_total{namespace=\"envoy-bouncer\", action=\"ban\"}[$__interval])) - sum(increase(bouncer_waf_requests_total{namespace=\"envoy-bouncer\", action=\"ban\"}[$__interval])), 0))",
+              "legendFormat": "Ban list",
+              "refId": "A",
+              "instant": false,
+              "range": true
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "round(sum(increase(bouncer_waf_requests_total{namespace=\"envoy-bouncer\", action=\"ban\"}[$__interval])))",
+              "legendFormat": "WAF",
+              "refId": "B",
+              "instant": false,
+              "range": true
+            }
+          ],
+          "interval": "5m",
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "min": 0,
+              "custom": {
+                "lineWidth": 0,
+                "fillOpacity": 100,
+                "drawStyle": "bars",
+                "showPoints": "never",
+                "spanNulls": false,
+                "stacking": {
+                  "mode": "normal",
+                  "group": "A"
+                }
+              },
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "#338ced"
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Ban list"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#338ced"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "WAF"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#e76624"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        },
+        {
+          "id": 12,
+          "type": "timeseries",
+          "title": "Error responses (4xx) that were not blocked",
+          "description": "Requests from the internet that reached an app or the gateway and got a 4xx. A spike here with nothing blocked is a scan that CrowdSec did not catch.",
+          "gridPos": {
+            "x": 12,
+            "y": 6,
+            "w": 12,
+            "h": 8
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "victoriametrics-logs-datasource",
+                "uid": "victoria-logs"
+              },
+              "editorMode": "code",
+              "expr": "{k_namespace_name=\"kube-system\",app=\"envoy\"} workload:=\"atoca-house-external\" \":authority\":* \":authority\":in($host) $search | extract_regexp \"^\\\\[?(?P<ip>[0-9A-Fa-f.:]+)\\\\]?:[0-9]+$\" from downstream_remote_address | filter -ip:ipv4_range(\"10.0.0.0/8\") -ip:ipv4_range(\"172.16.0.0/12\") -ip:ipv4_range(\"192.168.0.0/16\") -ip:in({k_namespace_name=\"crowdsec\",app=\"crowdsec\"} \"is allowlisted by\" \"home\" | extract_regexp \"msg=\\\"(?P<ip>[0-9A-Fa-f.:]+) is allowlisted\" from _msg | uniq by (ip) | fields ip) | filter response_code:~\"^4\" -response_code:=\"418\" | stats count() requests",
+              "queryType": "statsRange",
+              "refId": "A",
+              "legendFormat": "4xx not blocked"
+            }
+          ],
+          "interval": "5m",
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "min": 0,
+              "custom": {
+                "lineWidth": 0,
+                "fillOpacity": 100,
+                "drawStyle": "bars",
+                "showPoints": "never",
+                "spanNulls": false,
+                "stacking": {
+                  "mode": "normal",
+                  "group": "A"
+                }
+              },
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "#338ced"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": false
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "datasource": {
+            "type": "victoriametrics-logs-datasource",
+            "uid": "victoria-logs"
+          }
+        },
+        {
+          "id": 13,
+          "type": "table",
+          "title": "Suspicious sources",
+          "description": "Internet addresses with a blocked request or at least 5 error responses. Blocked = 0 with many errors means it got through. Home and LAN clients are left out. Click an address to filter the dashboard.",
+          "gridPos": {
+            "x": 0,
+            "y": 14,
+            "w": 24,
+            "h": 10
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "victoriametrics-logs-datasource",
+                "uid": "victoria-logs"
+              },
+              "editorMode": "code",
+              "expr": "{k_namespace_name=\"kube-system\",app=\"envoy\"} workload:=\"atoca-house-external\" \":authority\":* \":authority\":in($host) $search | extract_regexp \"^\\\\[?(?P<ip>[0-9A-Fa-f.:]+)\\\\]?:[0-9]+$\" from downstream_remote_address | filter -ip:ipv4_range(\"10.0.0.0/8\") -ip:ipv4_range(\"172.16.0.0/12\") -ip:ipv4_range(\"192.168.0.0/16\") -ip:in({k_namespace_name=\"crowdsec\",app=\"crowdsec\"} \"is allowlisted by\" \"home\" | extract_regexp \"msg=\\\"(?P<ip>[0-9A-Fa-f.:]+) is allowlisted\" from _msg | uniq by (ip) | fields ip) | stats by (ip) count() if (response_code:=\"418\") blocked, count() if (response_code:~\"^4\" -response_code:=\"418\") errors, count() requests, count_uniq(\":authority\") hosts, count_uniq(\"x-envoy-origin-path\") paths, max(_time) last_seen, any(\"user-agent\") user_agent | filter blocked:>0 or errors:>4 | sort by (errors desc, blocked desc) | limit 100",
+              "queryType": "instant",
+              "refId": "A"
+            }
+          ],
+          "transformations": [
+            {
+              "id": "extractFields",
+              "options": {
+                "source": "labels",
+                "format": "json",
+                "replace": true,
+                "keepTime": false
+              }
+            },
+            {
+              "id": "convertFieldType",
+              "options": {
+                "conversions": [
+                  {
+                    "targetField": "blocked",
+                    "destinationType": "number"
+                  },
+                  {
+                    "targetField": "errors",
+                    "destinationType": "number"
+                  },
+                  {
+                    "targetField": "requests",
+                    "destinationType": "number"
+                  },
+                  {
+                    "targetField": "hosts",
+                    "destinationType": "number"
+                  },
+                  {
+                    "targetField": "paths",
+                    "destinationType": "number"
+                  },
+                  {
+                    "targetField": "last_seen",
+                    "destinationType": "time"
+                  }
+                ],
+                "fields": {}
+              }
+            },
+            {
+              "id": "organize",
+              "options": {
+                "includeByName": {
+                  "ip": true,
+                  "blocked": true,
+                  "errors": true,
+                  "requests": true,
+                  "hosts": true,
+                  "paths": true,
+                  "last_seen": true,
+                  "user_agent": true
+                },
+                "indexByName": {
+                  "ip": 0,
+                  "blocked": 1,
+                  "errors": 2,
+                  "requests": 3,
+                  "hosts": 4,
+                  "paths": 5,
+                  "last_seen": 6,
+                  "user_agent": 7
+                },
+                "renameByName": {
+                  "ip": "Source IP",
+                  "blocked": "Blocked",
+                  "errors": "4xx not blocked",
+                  "requests": "Requests",
+                  "hosts": "Hosts",
+                  "paths": "Paths",
+                  "last_seen": "Last seen",
+                  "user_agent": "User agent (sent by the client)"
+                }
+              }
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "filterable": true,
+                "cellOptions": {
+                  "type": "auto"
+                }
+              },
+              "noValue": "-"
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Source IP"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 190
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Blocked"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 90
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "4xx not blocked"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 150
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Requests"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 95
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Hosts"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 75
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Paths"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 75
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Last seen"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 170
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Source IP"
+                },
+                "properties": [
+                  {
+                    "id": "links",
+                    "value": [
+                      {
+                        "title": "Show only this address",
+                        "url": "/d/internet-exposure?${__url_time_range}&var-search=downstream_remote_address:%22${__value.text:percentencode}%22"
+                      },
+                      {
+                        "title": "CrowdSec CTI",
+                        "url": "https://app.crowdsec.net/cti/${__value.text:percentencode}",
+                        "targetBlank": true
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "showHeader": true,
+            "cellHeight": "sm"
+          },
+          "datasource": {
+            "type": "victoriametrics-logs-datasource",
+            "uid": "victoria-logs"
+          }
+        },
+        {
+          "id": 14,
+          "type": "table",
+          "title": "Hosts",
+          "description": "error-pages.atoca.house stands for any app: Envoy replaces the host and path of 403, 404 and 5xx answers to browsers with the error page.",
+          "gridPos": {
+            "x": 0,
+            "y": 24,
+            "w": 12,
+            "h": 9
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "victoriametrics-logs-datasource",
+                "uid": "victoria-logs"
+              },
+              "editorMode": "code",
+              "expr": "{k_namespace_name=\"kube-system\",app=\"envoy\"} workload:=\"atoca-house-external\" \":authority\":* \":authority\":in($host) $search | extract_regexp \"^\\\\[?(?P<ip>[0-9A-Fa-f.:]+)\\\\]?:[0-9]+$\" from downstream_remote_address | filter -ip:ipv4_range(\"10.0.0.0/8\") -ip:ipv4_range(\"172.16.0.0/12\") -ip:ipv4_range(\"192.168.0.0/16\") -ip:in({k_namespace_name=\"crowdsec\",app=\"crowdsec\"} \"is allowlisted by\" \"home\" | extract_regexp \"msg=\\\"(?P<ip>[0-9A-Fa-f.:]+) is allowlisted\" from _msg | uniq by (ip) | fields ip) | stats by (\":authority\") count() requests, count() if (response_code:=\"418\") blocked, count() if (response_code:~\"^4\" -response_code:=\"418\") errors, count() if (response_code:~\"^5\") server_errors, count_uniq(ip) sources | rename \":authority\" as host | sort by (blocked desc, errors desc)",
+              "queryType": "instant",
+              "refId": "A"
+            }
+          ],
+          "transformations": [
+            {
+              "id": "extractFields",
+              "options": {
+                "source": "labels",
+                "format": "json",
+                "replace": true,
+                "keepTime": false
+              }
+            },
+            {
+              "id": "convertFieldType",
+              "options": {
+                "conversions": [
+                  {
+                    "targetField": "requests",
+                    "destinationType": "number"
+                  },
+                  {
+                    "targetField": "blocked",
+                    "destinationType": "number"
+                  },
+                  {
+                    "targetField": "errors",
+                    "destinationType": "number"
+                  },
+                  {
+                    "targetField": "server_errors",
+                    "destinationType": "number"
+                  },
+                  {
+                    "targetField": "sources",
+                    "destinationType": "number"
+                  }
+                ],
+                "fields": {}
+              }
+            },
+            {
+              "id": "organize",
+              "options": {
+                "includeByName": {
+                  "host": true,
+                  "requests": true,
+                  "blocked": true,
+                  "errors": true,
+                  "server_errors": true,
+                  "sources": true
+                },
+                "indexByName": {
+                  "host": 0,
+                  "requests": 1,
+                  "blocked": 2,
+                  "errors": 3,
+                  "server_errors": 4,
+                  "sources": 5
+                },
+                "renameByName": {
+                  "host": "Host",
+                  "requests": "Requests",
+                  "blocked": "Blocked",
+                  "errors": "4xx not blocked",
+                  "server_errors": "5xx",
+                  "sources": "Source IPs"
+                }
+              }
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "filterable": true,
+                "cellOptions": {
+                  "type": "auto"
+                }
+              },
+              "noValue": "-"
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Host"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 180
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Requests"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 95
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Blocked"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 95
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "4xx not blocked"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 150
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "5xx"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 65
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "showHeader": true,
+            "cellHeight": "sm"
+          },
+          "datasource": {
+            "type": "victoriametrics-logs-datasource",
+            "uid": "victoria-logs"
+          }
+        },
+        {
+          "id": 15,
+          "type": "table",
+          "title": "Paths they tried",
+          "description": "Paths of blocked and 4xx requests, without the query string.",
+          "gridPos": {
+            "x": 12,
+            "y": 24,
+            "w": 12,
+            "h": 9
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "victoriametrics-logs-datasource",
+                "uid": "victoria-logs"
+              },
+              "editorMode": "code",
+              "expr": "{k_namespace_name=\"kube-system\",app=\"envoy\"} workload:=\"atoca-house-external\" \":authority\":* \":authority\":in($host) $search | extract_regexp \"^\\\\[?(?P<ip>[0-9A-Fa-f.:]+)\\\\]?:[0-9]+$\" from downstream_remote_address | filter -ip:ipv4_range(\"10.0.0.0/8\") -ip:ipv4_range(\"172.16.0.0/12\") -ip:ipv4_range(\"192.168.0.0/16\") -ip:in({k_namespace_name=\"crowdsec\",app=\"crowdsec\"} \"is allowlisted by\" \"home\" | extract_regexp \"msg=\\\"(?P<ip>[0-9A-Fa-f.:]+) is allowlisted\" from _msg | uniq by (ip) | fields ip) | filter response_code:~\"^4\" | extract_regexp \"^(?P<path>[^?]{1,120})\" from \"x-envoy-origin-path\" | stats by (\":authority\", path) count() if (response_code:=\"418\") blocked, count() if (-response_code:=\"418\") errors, count_uniq(ip) sources | rename \":authority\" as host | sort by (sources desc, blocked desc) | limit 100",
+              "queryType": "instant",
+              "refId": "A"
+            }
+          ],
+          "transformations": [
+            {
+              "id": "extractFields",
+              "options": {
+                "source": "labels",
+                "format": "json",
+                "replace": true,
+                "keepTime": false
+              }
+            },
+            {
+              "id": "convertFieldType",
+              "options": {
+                "conversions": [
+                  {
+                    "targetField": "sources",
+                    "destinationType": "number"
+                  },
+                  {
+                    "targetField": "blocked",
+                    "destinationType": "number"
+                  },
+                  {
+                    "targetField": "errors",
+                    "destinationType": "number"
+                  }
+                ],
+                "fields": {}
+              }
+            },
+            {
+              "id": "organize",
+              "options": {
+                "includeByName": {
+                  "host": true,
+                  "path": true,
+                  "sources": true,
+                  "blocked": true,
+                  "errors": true
+                },
+                "indexByName": {
+                  "host": 0,
+                  "path": 1,
+                  "sources": 2,
+                  "blocked": 3,
+                  "errors": 4
+                },
+                "renameByName": {
+                  "host": "Host",
+                  "path": "Path (sent by the client)",
+                  "sources": "Source IPs",
+                  "blocked": "Blocked",
+                  "errors": "4xx not blocked"
+                }
+              }
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "filterable": true,
+                "cellOptions": {
+                  "type": "auto"
+                }
+              },
+              "noValue": "-"
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Host"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 190
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Source IPs"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 110
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Blocked"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 95
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "4xx not blocked"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 150
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "showHeader": true,
+            "cellHeight": "sm"
+          },
+          "datasource": {
+            "type": "victoriametrics-logs-datasource",
+            "uid": "victoria-logs"
+          }
+        },
+        {
+          "id": 16,
+          "type": "row",
+          "title": "What CrowdSec did",
+          "description": "",
+          "gridPos": {
+            "x": 0,
+            "y": 33,
+            "w": 24,
+            "h": 1
+          },
+          "targets": [],
+          "collapsed": false,
+          "panels": []
+        },
+        {
+          "id": 17,
+          "type": "table",
+          "title": "Bans",
+          "description": "Bans made here, from the CrowdSec API log. Empty when nobody was banned in the time range.",
+          "gridPos": {
+            "x": 0,
+            "y": 34,
+            "w": 12,
+            "h": 8
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "victoriametrics-logs-datasource",
+                "uid": "victoria-logs"
+              },
+              "editorMode": "code",
+              "expr": "{k_namespace_name=\"crowdsec\",app=\"crowdsec\"} \" ban on Ip \" | extract_regexp \"crowdsec\\\\) (?P<scenario>[^ ]+) by ip (?P<ip>[0-9A-Fa-f.:]+) \\\\((?P<country>[A-Z]*)/(?P<asn>[0-9]+)\\\\) : (?P<duration>[0-9a-z]+) ban\" from _msg | fields _time, ip, country, asn, scenario, duration | sort by (_time desc) | limit 200",
+              "queryType": "instant",
+              "refId": "A"
+            }
+          ],
+          "transformations": [
+            {
+              "id": "extractFields",
+              "options": {
+                "source": "labels",
+                "format": "json",
+                "replace": true,
+                "keepTime": true
+              }
+            },
+            {
+              "id": "organize",
+              "options": {
+                "includeByName": {
+                  "Time": true,
+                  "ip": true,
+                  "country": true,
+                  "asn": true,
+                  "scenario": true,
+                  "duration": true
+                },
+                "indexByName": {
+                  "Time": 0,
+                  "ip": 1,
+                  "country": 2,
+                  "asn": 3,
+                  "scenario": 4,
+                  "duration": 5
+                },
+                "renameByName": {
+                  "Time": "When",
+                  "ip": "Source IP",
+                  "country": "Country",
+                  "asn": "AS",
+                  "scenario": "Reason",
+                  "duration": "Length"
+                }
+              }
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "filterable": true,
+                "cellOptions": {
+                  "type": "auto"
+                }
+              },
+              "noValue": "-"
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "When"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 170
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Source IP"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 160
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Country"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 80
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "AS"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 80
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Length"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 75
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Source IP"
+                },
+                "properties": [
+                  {
+                    "id": "links",
+                    "value": [
+                      {
+                        "title": "Show only this address",
+                        "url": "/d/internet-exposure?${__url_time_range}&var-search=downstream_remote_address:%22${__value.text:percentencode}%22"
+                      },
+                      {
+                        "title": "CrowdSec CTI",
+                        "url": "https://app.crowdsec.net/cti/${__value.text:percentencode}",
+                        "targetBlank": true
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "showHeader": true,
+            "cellHeight": "sm"
+          },
+          "datasource": {
+            "type": "victoriametrics-logs-datasource",
+            "uid": "victoria-logs"
+          }
+        },
+        {
+          "id": 18,
+          "type": "table",
+          "title": "WAF blocks",
+          "description": "Requests the WAF blocked, by rule and address. Empty when no rule matched in the time range.",
+          "gridPos": {
+            "x": 12,
+            "y": 34,
+            "w": 12,
+            "h": 8
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "victoriametrics-logs-datasource",
+                "uid": "victoria-logs"
+              },
+              "editorMode": "code",
+              "expr": "{k_namespace_name=\"crowdsec\",app=\"crowdsec\"} \"WAF block:\" | extract_regexp \"WAF block: (?P<rule>[^ ]+) from (?P<ip>[0-9A-Fa-f.:]+)\" from _msg | stats by (rule, ip) count() hits, max(_time) last_seen | sort by (last_seen desc) | limit 200",
+              "queryType": "instant",
+              "refId": "A"
+            }
+          ],
+          "transformations": [
+            {
+              "id": "extractFields",
+              "options": {
+                "source": "labels",
+                "format": "json",
+                "replace": true,
+                "keepTime": false
+              }
+            },
+            {
+              "id": "convertFieldType",
+              "options": {
+                "conversions": [
+                  {
+                    "targetField": "hits",
+                    "destinationType": "number"
+                  },
+                  {
+                    "targetField": "last_seen",
+                    "destinationType": "time"
+                  }
+                ],
+                "fields": {}
+              }
+            },
+            {
+              "id": "organize",
+              "options": {
+                "includeByName": {
+                  "last_seen": true,
+                  "ip": true,
+                  "rule": true,
+                  "hits": true
+                },
+                "indexByName": {
+                  "last_seen": 0,
+                  "ip": 1,
+                  "rule": 2,
+                  "hits": 3
+                },
+                "renameByName": {
+                  "last_seen": "Last seen",
+                  "ip": "Source IP",
+                  "rule": "Rule",
+                  "hits": "Hits"
+                }
+              }
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "filterable": true,
+                "cellOptions": {
+                  "type": "auto"
+                }
+              },
+              "noValue": "-"
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Last seen"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 170
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Source IP"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 160
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Hits"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 75
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Source IP"
+                },
+                "properties": [
+                  {
+                    "id": "links",
+                    "value": [
+                      {
+                        "title": "Show only this address",
+                        "url": "/d/internet-exposure?${__url_time_range}&var-search=downstream_remote_address:%22${__value.text:percentencode}%22"
+                      },
+                      {
+                        "title": "CrowdSec CTI",
+                        "url": "https://app.crowdsec.net/cti/${__value.text:percentencode}",
+                        "targetBlank": true
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "showHeader": true,
+            "cellHeight": "sm"
+          },
+          "datasource": {
+            "type": "victoriametrics-logs-datasource",
+            "uid": "victoria-logs"
+          }
+        },
+        {
+          "id": 19,
+          "type": "bargauge",
+          "title": "Alerts stored by CrowdSec, by reason",
+          "description": "All alerts still in the CrowdSec database (30 days). Not affected by the time range.",
+          "gridPos": {
+            "x": 0,
+            "y": 42,
+            "w": 12,
+            "h": 9
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sort_desc(max by (reason) (cs_alerts{namespace=\"crowdsec\"}))",
+              "legendFormat": "{{reason}}",
+              "refId": "A",
+              "instant": true,
+              "range": false
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "min": 0,
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "#338ced"
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "orientation": "horizontal",
+            "displayMode": "basic",
+            "showUnfilled": false,
+            "valueMode": "text",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            }
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        },
+        {
+          "id": 20,
+          "type": "timeseries",
+          "title": "Ban list size by source",
+          "description": "Active bans in CrowdSec. CAPI is the community list, lists are the subscribed blocklists, crowdsec is bans made here. Blocks per list are in the CrowdSec web UI under Metrics.",
+          "gridPos": {
+            "x": 12,
+            "y": 42,
+            "w": 12,
+            "h": 9
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum by (origin) (max by (origin, reason) (cs_active_decisions{namespace=\"crowdsec\"}))",
+              "legendFormat": "{{origin}}",
+              "refId": "A",
+              "instant": false,
+              "range": true
+            }
+          ],
+          "interval": "5m",
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "min": 0,
+              "custom": {
+                "lineWidth": 2,
+                "fillOpacity": 0,
+                "drawStyle": "line",
+                "showPoints": "never",
+                "spanNulls": true
+              },
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "#338ced"
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "CAPI"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#338ced"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "lists"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#e76624"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "crowdsec"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#00a888"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        },
+        {
+          "id": 21,
+          "type": "row",
+          "title": "Logins",
+          "description": "",
+          "gridPos": {
+            "x": 0,
+            "y": 51,
+            "w": 24,
+            "h": 1
+          },
+          "targets": [],
+          "collapsed": false,
+          "panels": []
+        },
+        {
+          "id": 22,
+          "type": "table",
+          "title": "Failed logins at the gateway",
+          "description": "Login, token and passkey calls that were refused, home included. Some are expired sessions, not attacks: look at Source IPs and the count.",
+          "gridPos": {
+            "x": 0,
+            "y": 52,
+            "w": 15,
+            "h": 8
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "victoriametrics-logs-datasource",
+                "uid": "victoria-logs"
+              },
+              "editorMode": "code",
+              "expr": "{k_namespace_name=\"kube-system\",app=\"envoy\"} workload:=\"atoca-house-external\" \":authority\":* \":authority\":in($host) $search | extract_regexp \"^\\\\[?(?P<ip>[0-9A-Fa-f.:]+)\\\\]?:[0-9]+$\" from downstream_remote_address | filter \"x-envoy-origin-path\":~\"(?i)^/(api/firstfactor|api/secondfactor|api/reset-password|Users/AuthenticateByName|QuickConnect/|api/v1/auth/(jellyfin|local|plex)|api/webauthn/|api/one-time-access-token|api/auth/login|api/oidc/token|token|oauth/token)\" response_code:in(400,401,403,429) | extract_regexp \"^(?P<path>[^?]{1,120})\" from \"x-envoy-origin-path\" | stats by (\":authority\", path, method, response_code) count() failed, count_uniq(ip) sources, max(_time) last_seen | rename \":authority\" as host | sort by (failed desc) | limit 50",
+              "queryType": "instant",
+              "refId": "A"
+            }
+          ],
+          "transformations": [
+            {
+              "id": "extractFields",
+              "options": {
+                "source": "labels",
+                "format": "json",
+                "replace": true,
+                "keepTime": false
+              }
+            },
+            {
+              "id": "convertFieldType",
+              "options": {
+                "conversions": [
+                  {
+                    "targetField": "failed",
+                    "destinationType": "number"
+                  },
+                  {
+                    "targetField": "sources",
+                    "destinationType": "number"
+                  },
+                  {
+                    "targetField": "last_seen",
+                    "destinationType": "time"
+                  }
+                ],
+                "fields": {}
+              }
+            },
+            {
+              "id": "organize",
+              "options": {
+                "includeByName": {
+                  "host": true,
+                  "path": true,
+                  "method": true,
+                  "response_code": true,
+                  "failed": true,
+                  "sources": true,
+                  "last_seen": true
+                },
+                "indexByName": {
+                  "host": 0,
+                  "path": 1,
+                  "method": 2,
+                  "response_code": 3,
+                  "failed": 4,
+                  "sources": 5,
+                  "last_seen": 6
+                },
+                "renameByName": {
+                  "host": "Host",
+                  "path": "Path",
+                  "method": "Method",
+                  "response_code": "Status",
+                  "failed": "Failed",
+                  "sources": "Source IPs",
+                  "last_seen": "Last seen"
+                }
+              }
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "filterable": true,
+                "cellOptions": {
+                  "type": "auto"
+                }
+              },
+              "noValue": "-"
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Host"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 150
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Method"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 85
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Status"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 80
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Failed"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 80
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Source IPs"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 110
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Last seen"
+                },
+                "properties": [
+                  {
+                    "id": "custom.width",
+                    "value": 170
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "showHeader": true,
+            "cellHeight": "sm"
+          },
+          "datasource": {
+            "type": "victoriametrics-logs-datasource",
+            "uid": "victoria-logs"
+          }
+        },
+        {
+          "id": 23,
+          "type": "logs",
+          "title": "Failed logins reported by the apps",
+          "description": "Authelia, Jellyfin and Seerr. Names in these lines were typed by whoever tried to log in. Pocket ID and the MCP gateway only show up in the table on the left.",
+          "gridPos": {
+            "x": 15,
+            "y": 52,
+            "w": 9,
+            "h": 8
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "victoriametrics-logs-datasource",
+                "uid": "victoria-logs"
+              },
+              "editorMode": "code",
+              "expr": "(({k_namespace_name=\"authelia\"} \"Unsuccessful\") or ({k_namespace_name=\"jellyfin\"} \"has been denied\") or ({k_namespace_name=\"seerr\"} \"Failed sign-in\")) | fields _time, _msg, namespace | sort by (_time) desc | limit 200",
+              "queryType": "instant",
+              "refId": "A"
+            }
+          ],
+          "options": {
+            "showTime": true,
+            "wrapLogMessage": true,
+            "enableLogDetails": true,
+            "sortOrder": "Descending",
+            "dedupStrategy": "none"
+          },
+          "datasource": {
+            "type": "victoriametrics-logs-datasource",
+            "uid": "victoria-logs"
+          }
+        },
+        {
+          "id": 24,
+          "type": "row",
+          "title": "Is the WAF healthy?",
+          "description": "",
+          "gridPos": {
+            "x": 0,
+            "y": 60,
+            "w": 24,
+            "h": 1
+          },
+          "targets": [],
+          "collapsed": false,
+          "panels": []
+        },
+        {
+          "id": 25,
+          "type": "timeseries",
+          "title": "WAF response time",
+          "description": "Time the bouncer waits for AppSec. It gives up after 1 second and lets the request through. The smallest bucket is 5 ms, so lower values are estimates.",
+          "gridPos": {
+            "x": 0,
+            "y": 61,
+            "w": 12,
+            "h": 8
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "histogram_quantile(0.5, sum by (le) (rate(bouncer_component_duration_seconds_bucket{namespace=\"envoy-bouncer\", component=\"waf\"}[$__rate_interval])))",
+              "legendFormat": "p50",
+              "refId": "A",
+              "instant": false,
+              "range": true
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "histogram_quantile(0.95, sum by (le) (rate(bouncer_component_duration_seconds_bucket{namespace=\"envoy-bouncer\", component=\"waf\"}[$__rate_interval])))",
+              "legendFormat": "p95",
+              "refId": "B",
+              "instant": false,
+              "range": true
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "histogram_quantile(0.99, sum by (le) (rate(bouncer_component_duration_seconds_bucket{namespace=\"envoy-bouncer\", component=\"waf\"}[$__rate_interval])))",
+              "legendFormat": "p99",
+              "refId": "C",
+              "instant": false,
+              "range": true
+            }
+          ],
+          "interval": "5m",
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s",
+              "min": 0,
+              "custom": {
+                "lineWidth": 2,
+                "fillOpacity": 0,
+                "drawStyle": "line",
+                "showPoints": "never",
+                "spanNulls": true
+              },
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "#338ced"
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "p50"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#338ced"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "p95"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#e76624"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "p99"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#00a888"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        },
+        {
+          "id": 26,
+          "type": "timeseries",
+          "title": "Requests that passed unchecked",
+          "description": "Requests let through by the fail-open settings (WAF_FAILOPEN on the bouncer, failOpen on the SecurityPolicy).",
+          "gridPos": {
+            "x": 12,
+            "y": 61,
+            "w": 12,
+            "h": 8
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "round(sum(increase(bouncer_waf_errors_total{namespace=\"envoy-bouncer\"}[$__interval])))",
+              "legendFormat": "WAF did not answer",
+              "refId": "A",
+              "instant": false,
+              "range": true
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "round(sum(increase(envoy_http_ext_authz_failure_mode_allowed{pod=~\"atoca-house-external-.+\"}[$__interval])))",
+              "legendFormat": "Bouncer did not answer",
+              "refId": "B",
+              "instant": false,
+              "range": true
+            }
+          ],
+          "interval": "5m",
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "min": 0,
+              "custom": {
+                "lineWidth": 0,
+                "fillOpacity": 100,
+                "drawStyle": "bars",
+                "showPoints": "never",
+                "spanNulls": false,
+                "stacking": {
+                  "mode": "normal",
+                  "group": "A"
+                }
+              },
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "#338ced"
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "WAF did not answer"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#338ced"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "Bouncer did not answer"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#e76624"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          }
+        },
+        {
+          "id": 27,
+          "type": "row",
+          "title": "Requests",
+          "description": "",
+          "gridPos": {
+            "x": 0,
+            "y": 69,
+            "w": 24,
+            "h": 1
+          },
+          "targets": [],
+          "collapsed": false,
+          "panels": []
+        },
+        {
+          "id": 28,
+          "type": "logs",
+          "title": "Blocked and error requests from the internet",
+          "description": "Path and user agent are text from the client: treat them as data and do not open links in them. Tokens in known query parameters are masked here.",
+          "gridPos": {
+            "x": 0,
+            "y": 70,
+            "w": 24,
+            "h": 12
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "victoriametrics-logs-datasource",
+                "uid": "victoria-logs"
+              },
+              "editorMode": "code",
+              "expr": "{k_namespace_name=\"kube-system\",app=\"envoy\"} workload:=\"atoca-house-external\" \":authority\":* \":authority\":in($host) $search | extract_regexp \"^\\\\[?(?P<ip>[0-9A-Fa-f.:]+)\\\\]?:[0-9]+$\" from downstream_remote_address | filter -ip:ipv4_range(\"10.0.0.0/8\") -ip:ipv4_range(\"172.16.0.0/12\") -ip:ipv4_range(\"192.168.0.0/16\") -ip:in({k_namespace_name=\"crowdsec\",app=\"crowdsec\"} \"is allowlisted by\" \"home\" | extract_regexp \"msg=\\\"(?P<ip>[0-9A-Fa-f.:]+) is allowlisted\" from _msg | uniq by (ip) | fields ip) | filter response_code:~\"^[45]\" | replace_regexp (\"(?i)([?&](?:api_?key|access_token|refresh_token|id_token|token|code|secret|password|state)=)[^& ]+\", \"$1***\") at \"x-envoy-origin-path\" | rename \":authority\" as host | format \"<response_code> <method> <host> <q:x-envoy-origin-path> ip=<ip> details=<response_code_details> ua=<q:user-agent>\" as _msg | fields _time, _msg, ip, x-request-id | sort by (_time) desc | limit 500",
+              "queryType": "instant",
+              "refId": "A"
+            }
+          ],
+          "options": {
+            "showTime": true,
+            "wrapLogMessage": true,
+            "enableLogDetails": true,
+            "sortOrder": "Descending",
+            "dedupStrategy": "none"
+          },
+          "datasource": {
+            "type": "victoriametrics-logs-datasource",
+            "uid": "victoria-logs"
+          }
+        }
+      ]
+    }

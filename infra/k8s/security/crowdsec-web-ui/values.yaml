@@ -10,8 +10,9 @@ controllers:
           repository: ghcr.io/theduffman85/crowdsec-web-ui
           tag: 2026.12.17@sha256:e9b14b374bff2ca652b4966660a0103932968abbada46fdc72eac3dd06819007
         env:
-          TZ: Europe/Amsterdam
           CONFIG_UPDATES_ENABLED: "false"
+          # Show all alerts the LAPI keeps (30 days); the default is 7.
+          CONFIG_CROWDSEC_SYNC_LOOKBACK: 720h
           # LAPI watcher login. The machine is registered once by hand:
           #   cscli machines add crowdsec-web-ui --password <pw> -f /dev/null
           # (the UI does not use the LAPI auto_registration token).

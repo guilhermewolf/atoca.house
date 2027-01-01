@@ -68,6 +68,12 @@ spec:
             - /spec/dataSourceRef
 
       syncPolicy:
+        retry:
+          limit: 3
+          backoff:
+            duration: 30s
+            factor: 2
+            maxDuration: 5m
         # Surface Pod Security "restricted" violations (kubectl warnings + audit
         # log) without blocking anything; enforce stays at the cluster default.
         managedNamespaceMetadata:
@@ -82,8 +88,14 @@ spec:
   # Apps without a chart (e.g. operator CRs like LiteLLMProxy) deploy as a plain
   # manifest directory. Recursive so CRs can be grouped in subdirectories.
   templatePatch: |
-    {{- if not (hasKey .app "chart") }}
     spec:
+      syncPolicy:
+        # Opt out per app with `app.disableAutoSync: true` in app-config.yaml.
+        automated:
+          enabled: {{ not (dig "app" "disableAutoSync" false .) }}
+          prune: false
+          selfHeal: false
+      {{- if not (hasKey .app "chart") }}
       sources:
         - repoURL: https://github.com/guilhermewolf/atoca.house
           targetRevision: HEAD
@@ -91,4 +103,4 @@ spec:
           directory:
             recurse: true
             exclude: '{app-config.yaml}'
-    {{- end }}
+      {{- end }}

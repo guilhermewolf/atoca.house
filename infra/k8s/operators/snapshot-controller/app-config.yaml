@@ -6,3 +6,4 @@ app:
   chart: snapshot-controller
   chartRepo: ghcr.io/piraeusdatastore/helm-charts
   chartVersion: 5.4.1
+  disableAutoSync: true # CRDs behind every backup

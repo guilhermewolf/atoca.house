@@ -6,3 +6,4 @@ app:
   chart: tuppr
   chartRepo: ghcr.io/home-operations/charts
   chartVersion: 0.5.18
+  disableAutoSync: true # TalosUpgrade CRs reboot nodes

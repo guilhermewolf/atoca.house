@@ -7,3 +7,4 @@ app:
   chartRepo: ghcr.io/home-operations/charts-mirror
   chartVersion: 2.21.2
   useVaultPlugin: false
+  disableAutoSync: true # CRDs and the scaler for 22 apps

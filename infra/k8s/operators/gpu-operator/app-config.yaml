@@ -4,3 +4,4 @@ app:
   chart: gpu-operator
   chartRepo: https://helm.ngc.nvidia.com/nvidia
   chartVersion: v26.7.3
+  disableAutoSync: true # driver and CRD upgrades

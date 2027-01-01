@@ -26,10 +26,10 @@
     {
       addLabels: ["renovate/grafana-dashboard"],
       automerge: true,
-      automergeType: "branch",
+      automergeType: "pr",
       commitMessageExtra: "({{currentVersion}} ➔ {{newVersion}})",
       commitMessageTopic: "dashboard {{sourceDirectory}}",
-      ignoreTests: true,
+      ignoreTests: false,
       matchDatasources: ["custom.grafana-dashboards"],
       matchUpdateTypes: ["major"],
       semanticCommitScope: "grafana-dashboards",

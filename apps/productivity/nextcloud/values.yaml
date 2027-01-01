@@ -3,7 +3,7 @@
 # SQLite (chart default internalDatabase) + shared Dragonfly for cache/locking/sessions.
 image:
   flavor: fpm-alpine
-  # renovate: datasource=docker depName=docker.io/library/nextcloud
+  repository: library/nextcloud # Renovate needs repository next to tag
   tag: 35.0.2-fpm-alpine@sha256:ee5b5612f24984941cdfaeeccb073e048370fd1e44104719149820eae3e28419
 
 deploymentAnnotations:
@@ -14,10 +14,16 @@ phpClientHttpsFix:
   enabled: true
   protocol: https
 
+# Upgrades run occ in the entrypoint; without this, liveness kills them after ~40s.
+startupProbe:
+  enabled: true
+  initialDelaySeconds: 10
+  failureThreshold: 90 # 15 min
+
 nginx:
   enabled: true
   image:
-    # renovate: datasource=docker depName=docker.io/library/nginx
+    repository: library/nginx
     tag: 1.31.8-alpine@sha256:1ef7ca94d7879df82421428ce13bd1eaa412404953859cf7a5b6512c25e67a60
 
 externalRedis:

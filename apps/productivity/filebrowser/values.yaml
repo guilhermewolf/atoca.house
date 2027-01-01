@@ -179,6 +179,11 @@ persistence:
     storageClass: ceph-block
     accessMode: ReadWriteOnce
     size: 2Gi
+    # Restore gate, used only when the PVC is created - see restore.yaml.
+    dataSourceRef:
+      apiGroup: volsync.backube
+      kind: ReplicationDestination
+      name: filebrowser-restore
     globalMounts:
       - path: /home/filebrowser/database
 

@@ -1,6 +1,9 @@
 
 ---
 # yaml-language-server: $schema=https://k8s-schemas.home-operations.com/volsync.backube/replicationdestination_v1alpha1.json
+# Restores into a snapshot, never into the live PVC. New PVCs are filled from it
+# through dataSourceRef (values.yaml). Before recreating a PVC in a running cluster,
+# change `manual:` and wait for the sync: the snapshot is as old as the last one.
 apiVersion: volsync.backube/v1alpha1
 kind: ReplicationDestination
 metadata:
@@ -20,7 +23,7 @@ spec:
     enableFileDeletion: true
     repository: filebrowser-r2-secret
     copyMethod: Snapshot
-    destinationPVC: filebrowser
+    capacity: 2Gi
     storageClassName: ceph-block
     volumeSnapshotClassName: csi-ceph-blockpool
     moverSecurityContext:

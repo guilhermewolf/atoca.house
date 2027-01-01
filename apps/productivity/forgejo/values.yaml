@@ -181,6 +181,11 @@ persistence:
     type: persistentVolumeClaim
     accessMode: ReadWriteOnce
     size: 50Gi
+    # Restore gate, used only when the PVC is created - see restore.yaml.
+    dataSourceRef:
+      apiGroup: volsync.backube
+      kind: ReplicationDestination
+      name: forgejo-restore
     storageClass: ceph-block
     globalMounts:
       - path: /var/lib/gitea

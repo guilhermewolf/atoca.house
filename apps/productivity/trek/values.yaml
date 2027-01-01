@@ -124,6 +124,11 @@ persistence:
     storageClass: ceph-block
     accessMode: ReadWriteOnce
     size: 5Gi
+    # Restore gate, used only when the PVC is created - see restore.yaml.
+    dataSourceRef:
+      apiGroup: volsync.backube
+      kind: ReplicationDestination
+      name: trek-restore
     globalMounts:
       - path: /app/data
 
@@ -133,6 +138,11 @@ persistence:
     storageClass: ceph-block
     accessMode: ReadWriteOnce
     size: 20Gi
+    # Restore gate, used only when the PVC is created - see restore.yaml.
+    dataSourceRef:
+      apiGroup: volsync.backube
+      kind: ReplicationDestination
+      name: trek-uploads-restore
     globalMounts:
       - path: /app/uploads
 

@@ -10,7 +10,7 @@ controllers:
           allowPrivilegeEscalation: false
         image:
           repository: ghcr.io/open-webui/open-webui
-          tag: v0.14.3
+          tag: v0.14.3@sha256:49abb55aed2a250949a39c37078a997b8ab3df6a4dee1affc3e52f706349d076
         env:
           # Open-webui settings
           # Env is the source of truth: without this, ConfigVars (provider,
@@ -76,10 +76,9 @@ controllers:
                 key: LITELLM_API_KEY
           # Tools: in-cluster ToolHive MCP proxies (streamable HTTP at /mcp, no
           # auth for in-cluster callers). With access_grants: every user; without:
-          # admin-only (memory, kubesearch, ha, arr are homelab/admin tools).
+          # admin-only (kubesearch, ha, arr are homelab/admin tools).
           TOOL_SERVER_CONNECTIONS: >-
             [
-            {"type":"mcp","url":"http://mcp-memory-mcp-proxy.mcp.svc.cluster.local:8080/mcp","auth_type":"none","key":"","config":{"enable":true},"info":{"id":"memory","name":"Memory","description":"atoca-memory knowledge graph"}},
             {"type":"mcp","url":"http://mcp-kubesearch-mcp-proxy.mcp.svc.cluster.local:8080/mcp","auth_type":"none","key":"","config":{"enable":true},"info":{"id":"kubesearch","name":"Kubesearch","description":"Community homelab HelmReleases"}},
             {"type":"mcp","url":"http://mcp-context7-mcp-proxy.mcp.svc.cluster.local:8080/mcp","auth_type":"none","key":"","config":{"enable":true,"access_grants":[{"principal_type":"user","principal_id":"*","permission":"read"}]},"info":{"id":"context7","name":"Context7","description":"Library documentation"}},
             {"type":"mcp","url":"http://mcp-ha-mcp-proxy.mcp.svc.cluster.local:8080/mcp","auth_type":"none","key":"","config":{"enable":true},"info":{"id":"ha","name":"Home Assistant","description":"Home Assistant control"}},
@@ -142,6 +141,36 @@ controllers:
               name: open-webui-secret
           - secretRef:
               name: open-webui-db-secret
+        probes:
+          liveness:
+            enabled: true
+            custom: true
+            spec:
+              tcpSocket:
+                port: 8080
+              periodSeconds: 30
+              timeoutSeconds: 10
+              failureThreshold: 5
+          readiness:
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /health
+                port: 8080
+              periodSeconds: 10
+              timeoutSeconds: 10
+              failureThreshold: 3
+          startup:
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /health
+                port: 8080
+              periodSeconds: 10
+              timeoutSeconds: 10
+              failureThreshold: 60
         resources:
           requests:
             cpu: 10m
@@ -152,12 +181,25 @@ controllers:
       tika:
         securityContext:
           allowPrivilegeEscalation: false
+          capabilities: { drop: ["ALL"] }
         image:
           repository: docker.io/apache/tika
-          tag: 3.4.0.0-full
+          tag: 3.4.0.0-full@sha256:33d96e4c936b4bc716e9ca310a2e8d93f609be55571e9f777ae247e85462306f
           pullPolicy: IfNotPresent
         ports:
           - containerPort: 9998
+        # Liveness only: a tika outage must not take the chat UI out of service.
+        probes:
+          liveness:
+            enabled: true
+            custom: true
+            spec:
+              tcpSocket:
+                port: 9998
+              initialDelaySeconds: 60
+              periodSeconds: 30
+              timeoutSeconds: 10
+              failureThreshold: 10
         resources:
           requests:
             cpu: 10m

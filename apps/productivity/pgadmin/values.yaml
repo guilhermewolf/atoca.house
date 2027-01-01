@@ -90,9 +90,35 @@ controllers:
                 name: pgadmin-secret-auth
                 key: PGADMIN_PASSWORD
         probes:
-          liveness: &probes
-            enabled: false
-          readiness: *probes
+          liveness:
+            enabled: true
+            custom: true
+            spec:
+              tcpSocket:
+                port: *port
+              periodSeconds: 30
+              timeoutSeconds: 10
+              failureThreshold: 5
+          readiness:
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /misc/ping
+                port: *port
+              periodSeconds: 10
+              timeoutSeconds: 10
+              failureThreshold: 3
+          startup:
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /misc/ping
+                port: *port
+              periodSeconds: 10
+              timeoutSeconds: 10
+              failureThreshold: 60
         resources:
           requests:
             cpu: 10m

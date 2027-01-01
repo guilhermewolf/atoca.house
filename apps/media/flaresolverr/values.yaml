@@ -5,6 +5,7 @@ controllers:
       flaresolverr:
         securityContext:
           allowPrivilegeEscalation: false
+          capabilities: { drop: ["ALL"] }
         image:
           repository: flaresolverr/flaresolverr
           tag: v3.5.2@sha256:c80ae007ce2ccdcd217a12426e4f039ef763ff90738c808d38810c3e59323767
@@ -12,6 +13,36 @@ controllers:
         env:
           - name: LOG_LEVEL
             value: "info"
+        probes:
+          liveness:
+            enabled: true
+            custom: true
+            spec:
+              tcpSocket:
+                port: 8191
+              periodSeconds: 30
+              timeoutSeconds: 10
+              failureThreshold: 5
+          readiness:
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /health
+                port: 8191
+              periodSeconds: 10
+              timeoutSeconds: 10
+              failureThreshold: 3
+          startup:
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /health
+                port: 8191
+              periodSeconds: 10
+              timeoutSeconds: 10
+              failureThreshold: 60
         resources:
           requests:
             cpu: 400m

@@ -7,7 +7,7 @@ controllers:
       app:
         image:
           repository: ghcr.io/karakeep-app/karakeep
-          tag: 0.36.0
+          tag: 0.36.0@sha256:b6edd18580d4db13093fcddc6cd1fafc9787524a265c4060352f34c91ca8c9d2
         env:
           BROWSER_WEB_URL: http://karakeep-chrome.karakeep.svc.cluster.local:9222
           COREPACK_INTEGRITY_KEYS: "0"
@@ -89,6 +89,27 @@ controllers:
           capabilities:
             drop:
               - ALL
+        probes:
+          liveness:
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /json/version
+                port: 9222
+              periodSeconds: 30
+              timeoutSeconds: 10
+              failureThreshold: 10
+          startup:
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /json/version
+                port: 9222
+              periodSeconds: 10
+              timeoutSeconds: 10
+              failureThreshold: 60
         resources:
           requests:
             cpu: 10m
@@ -103,9 +124,11 @@ controllers:
       app:
         securityContext:
           allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities: { drop: ["ALL"] }
         image:
           repository: docker.io/getmeili/meilisearch
-          tag: v1.60.2
+          tag: v1.60.2@sha256:b157ba34b1b66bd0a9bfe88a67b50bcd75048a33eea23d5b3a421b42de9fcc64
         env:
           MEILI_NO_ANALYTICS: true
           # Migrate the on-disk DB in place when the engine version bumps
@@ -116,6 +139,37 @@ controllers:
               secretKeyRef:
                 name: karakeep
                 key: MEILI_MASTER_KEY
+        probes:
+          liveness:
+            enabled: true
+            custom: true
+            spec:
+              tcpSocket:
+                port: 7700
+              periodSeconds: 30
+              timeoutSeconds: 10
+              failureThreshold: 5
+          readiness:
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /health
+                port: 7700
+              periodSeconds: 10
+              timeoutSeconds: 10
+              failureThreshold: 3
+          # MEILI_UPGRADE_DB can take long after a version bump.
+          startup:
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /health
+                port: 7700
+              periodSeconds: 10
+              timeoutSeconds: 10
+              failureThreshold: 180
         resources:
           requests:
             cpu: 10m
@@ -192,3 +246,9 @@ persistence:
         app:
           - path: /meili_data
             subPath: meilisearch
+  meilisearch-tmp:
+    type: emptyDir
+    advancedMounts:
+      meilisearch:
+        app:
+          - path: /tmp

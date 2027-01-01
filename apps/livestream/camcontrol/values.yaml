@@ -59,7 +59,6 @@ controllers:
           - --port
           - "8710"
         env:
-          TZ: Europe/Amsterdam
           CAMCONTROL_CONFIG: /config/config.yaml
           # libgphoto2 writes its PTP/IP GUID under $HOME — must be the PVC,
           # the zero-GUID pin the Sony pairing depends on has to persist.

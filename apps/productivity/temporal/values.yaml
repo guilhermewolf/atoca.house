@@ -52,12 +52,16 @@ controllers:
           capabilities: { drop: ["ALL"] }
         probes:
           liveness:
-            enabled: false
+            enabled: true
+            type: TCP
+            spec: { periodSeconds: 30, timeoutSeconds: 10, failureThreshold: 10 }
           readiness:
             enabled: true
             type: TCP
           startup:
-            enabled: false
+            enabled: true
+            type: TCP
+            spec: { periodSeconds: 10, timeoutSeconds: 10, failureThreshold: 60 }
         resources:
           requests:
             cpu: 100m
@@ -87,12 +91,16 @@ controllers:
           capabilities: { drop: ["ALL"] }
         probes:
           liveness:
-            enabled: false
+            enabled: true
+            type: TCP
+            spec: { periodSeconds: 30, timeoutSeconds: 10, failureThreshold: 10 }
           readiness:
             enabled: true
             type: TCP
           startup:
-            enabled: false
+            enabled: true
+            type: TCP
+            spec: { periodSeconds: 10, timeoutSeconds: 10, failureThreshold: 60 }
         resources:
           requests:
             cpu: 15m

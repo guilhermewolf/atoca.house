@@ -14,7 +14,6 @@ controllers:
         env:
           NODE_ENV: production
           PORT: &port 3000
-          TZ: Europe/Amsterdam
           APP_URL: https://trek.atoca.house
           ALLOWED_ORIGINS: https://trek.atoca.house
           FORCE_HTTPS: "true"

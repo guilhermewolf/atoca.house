@@ -50,6 +50,36 @@ controllers:
           allowPrivilegeEscalation: false
           readOnlyRootFilesystem: true
           capabilities: { drop: [ "ALL" ] }
+        probes:
+          liveness:
+            enabled: true
+            custom: true
+            spec:
+              tcpSocket:
+                port: *port
+              periodSeconds: 30
+              timeoutSeconds: 10
+              failureThreshold: 5
+          # /_health also checks Postgres and Redis, so it only gates traffic.
+          readiness:
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /_health
+                port: *port
+              periodSeconds: 10
+              timeoutSeconds: 10
+              failureThreshold: 3
+          startup:
+            enabled: true
+            custom: true
+            spec:
+              tcpSocket:
+                port: *port
+              periodSeconds: 10
+              timeoutSeconds: 10
+              failureThreshold: 60
         resources:
           requests:
             cpu: 25m

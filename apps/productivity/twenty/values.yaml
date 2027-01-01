@@ -11,9 +11,10 @@ controllers:
       server:
         securityContext:
           allowPrivilegeEscalation: false
+          capabilities: { drop: ["ALL"] }
         image:
           repository: docker.io/twentycrm/twenty
-          tag: v2.77
+          tag: v2.77@sha256:a41e681d7ecc958840122b70c026d0e2708f82680a6c8ca509418a44cb585765
           pullPolicy: Always
         env:
           NODE_PORT: &port 3000
@@ -77,9 +78,10 @@ controllers:
       worker:
         securityContext:
           allowPrivilegeEscalation: false
+          capabilities: { drop: ["ALL"] }
         image:
           repository: docker.io/twentycrm/twenty
-          tag: v2.77
+          tag: v2.77@sha256:a41e681d7ecc958840122b70c026d0e2708f82680a6c8ca509418a44cb585765
           pullPolicy: Always
         command:
           - yarn

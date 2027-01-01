@@ -8,7 +8,7 @@ controllers:
       app:
         image:
           repository: ghcr.io/paperclipai/paperclip
-          tag: 2026.1221.0
+          tag: 2026.1221.0@sha256:44a97d91f39f463c365e251a331a5a0f31e69c098ecebaeda621f3494bb52470
         env:
           NODE_ENV: production
           PORT: &port 3100
@@ -84,6 +84,15 @@ controllers:
               periodSeconds: 10
               timeoutSeconds: 5
               failureThreshold: 3
+          # Upgrades run DB migrations before the server answers.
+          startup:
+            enabled: true
+            custom: true
+            spec:
+              httpGet: *health
+              periodSeconds: 10
+              timeoutSeconds: 10
+              failureThreshold: 60
         securityContext:
           runAsUser: 1000
           runAsGroup: 1000

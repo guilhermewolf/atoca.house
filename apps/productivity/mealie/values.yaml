@@ -101,6 +101,36 @@ controllers:
         envFrom:
           - secretRef:
               name: social-to-mealie-secret
+        probes:
+          liveness:
+            enabled: true
+            custom: true
+            spec:
+              tcpSocket:
+                port: 3000
+              periodSeconds: 30
+              timeoutSeconds: 10
+              failureThreshold: 5
+          readiness:
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /
+                port: 3000
+              periodSeconds: 10
+              timeoutSeconds: 10
+              failureThreshold: 3
+          startup:
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /
+                port: 3000
+              periodSeconds: 10
+              timeoutSeconds: 10
+              failureThreshold: 60
         securityContext:
           allowPrivilegeEscalation: false
           readOnlyRootFilesystem: true

@@ -10,7 +10,7 @@ controllers:
           allowPrivilegeEscalation: false
         image:
           repository: ghcr.io/dgtlmoon/changedetection.io
-          tag: 0.71.5
+          tag: 0.71.5@sha256:ec6510a6f983c9e472f88ab063c2b74b50d498b39ca57d0a1dd9c6051222b9be
         env:
           PORT: &port 5000
           USE_X_SETTINGS: 1
@@ -39,6 +39,7 @@ controllers:
       browser:
         securityContext:
           allowPrivilegeEscalation: false
+          capabilities: { drop: ["ALL"] }
         # browserless v1 (browserless/chrome) is unmaintained; its CVE report
         # outgrew etcd's request limit and broke trivy scans. v2 moved stealth
         # and ad-blocking to PLAYWRIGHT_DRIVER_URL query params.
@@ -59,6 +60,18 @@ controllers:
           # Default logs :trace, which echoes every failed page sub-resource
           # ("error: Failed to load resource") into the hourly error alert.
           - { name: DEBUG, value: "browserless*,-**:trace,-**:verbose" }
+        # Liveness only: browser trouble must not take the app out of service.
+        probes:
+          liveness:
+            enabled: true
+            custom: true
+            spec:
+              tcpSocket:
+                port: 3000
+              initialDelaySeconds: 60
+              periodSeconds: 30
+              timeoutSeconds: 10
+              failureThreshold: 10
         resources:
           requests:
             cpu: 25m

@@ -32,7 +32,6 @@ controllers:
           repository: forge.atoca.house/guilherme/kf-render
           tag: 0.1.0
         env:
-          TZ: Europe/Amsterdam
           KF_ASSET_ROOT: /tmp/kf-render
           # Rendered artefacts are handed straight to Postiz and are worthless
           # afterwards. A day is long enough to re-fetch one while debugging a

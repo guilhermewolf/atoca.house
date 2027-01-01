@@ -10,7 +10,7 @@ metadata:
   namespace: postiz
 spec:
   trigger:
-    manual: restore-once
+    manual: restore-2027-01-01
   restic:
     repository: postiz-r2-secret
     copyMethod: Snapshot

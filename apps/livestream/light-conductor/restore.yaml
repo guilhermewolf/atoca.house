@@ -10,7 +10,7 @@ metadata:
   namespace: light-conductor
 spec:
   trigger:
-    manual: restore-once
+    manual: restore-2027-01-01
   restic:
     repository: light-conductor-r2-secret
     copyMethod: Snapshot

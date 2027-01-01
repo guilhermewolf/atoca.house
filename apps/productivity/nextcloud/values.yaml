@@ -4,7 +4,7 @@
 image:
   flavor: fpm-alpine
   repository: library/nextcloud # Renovate needs repository next to tag
-  tag: 35.0.2-fpm-alpine@sha256:ee5b5612f24984941cdfaeeccb073e048370fd1e44104719149820eae3e28419
+  tag: 35.0.2-fpm-alpine@sha256:94ac3e2b538dbf165e7c1751c7287107e2b93c4c8cd8335cfccb88aaae4d739d
 
 deploymentAnnotations:
   reloader.stakater.com/auto: "true"

@@ -348,3 +348,34 @@ spec:
   secretName: atoca-house-tls
   usages:
     - digital signature
+---
+# LAN and pods reach the https listener directly, so their
+# X-Forwarded-For and X-Real-IP are never trusted.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: ClientTrafficPolicy
+metadata:
+  name: external-https
+  namespace: kube-system
+spec:
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: Gateway
+      name: atoca-house-external
+      sectionName: https
+  headers:
+    earlyRequestHeaders:
+      remove:
+        - x-forwarded-for
+        - x-real-ip
+  http2:
+    onInvalidMessage: TerminateStream
+  http3: {}
+  tcpKeepalive: {}
+  timeout:
+    http:
+      requestHeadersReceivedTimeout: 15s
+  tls:
+    minVersion: "1.2"
+    alpnProtocols:
+      - h2
+      - http/1.1

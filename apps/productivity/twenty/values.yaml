@@ -10,6 +10,8 @@ controllers:
     containers:
       server:
         securityContext:
+          runAsNonRoot: true
+          runAsUser: 1000
           allowPrivilegeEscalation: false
           capabilities: { drop: ["ALL"] }
         image:
@@ -70,13 +72,11 @@ controllers:
             cpu: 1000m
             memory: 2Gi
 
-  worker:
-    replicas: 1
-    annotations:
-      reloader.stakater.com/auto: "true"
-    containers:
+      # Same pod as the server: both read and write the files on the `storage` volume.
       worker:
         securityContext:
+          runAsNonRoot: true
+          runAsUser: 1000
           allowPrivilegeEscalation: false
           capabilities: { drop: ["ALL"] }
         image:
@@ -167,6 +167,8 @@ persistence:
     advancedMounts:
       server:
         server:
+          - path: /app/packages/twenty-server/.local-storage
+        worker:
           - path: /app/packages/twenty-server/.local-storage
   docker-data:
     enabled: true

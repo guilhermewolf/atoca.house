@@ -4,6 +4,8 @@
 apiVersion: v1
 kind: Namespace
 metadata:
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
   name: light-conductor
   labels:
     forgejo-registry: "true"

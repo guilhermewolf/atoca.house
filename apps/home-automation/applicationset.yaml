@@ -25,8 +25,10 @@ spec:
       annotations:
         argocd-diff-preview/watch-pattern: 'apps/home-automation/{{.app.name}}/.*'
         # Server-side diff dry-runs the immutable PVC dataSourceRef before the ignore
-        # rule below applies, and the whole app then goes Unknown.
-        argocd.argoproj.io/compare-options: ServerSideDiff=false
+        # rule below applies, and an app whose PVC is older than its restore.yaml goes
+        # Unknown. Those set `app.clientSideDiff: true` in app-config.yaml. The client-side
+        # diff does not notice fields removed from git: sync such a change by hand.
+        argocd.argoproj.io/compare-options: 'ServerSideDiff={{ not (dig "app" "clientSideDiff" false .) }}'
       namespace: argocd
     spec:
       project: applications

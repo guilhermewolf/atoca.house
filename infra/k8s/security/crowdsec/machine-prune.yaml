@@ -1,0 +1,77 @@
+---
+# Every agent/appsec pod registers a LAPI machine under its own pod name. Remove
+# the ones that have been silent for two hours, or the Console keeps reporting
+# them as broken log processors. Only these names: lapi-cscli and the hand-made
+# crowdsec-web-ui login must survive an outage.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: crowdsec-machine-prune
+  namespace: crowdsec
+spec:
+  schedule: "17 * * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 1
+  failedJobsHistoryLimit: 1
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 300
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          securityContext:
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: prune
+              # renovate: datasource=docker depName=mirror.gcr.io/crowdsecurity/crowdsec
+              image: mirror.gcr.io/crowdsecurity/crowdsec:v1.8.3@sha256:37c8e8120838a18e1e27e1cd175764018143121972f3934ae801129fcc3c3c42
+              command: ["/bin/bash", "-c"]
+              args:
+                - |
+                  set -euo pipefail
+                  ln -s /staging/etc/crowdsec /etc/crowdsec
+                  since() { date -u -d "@$(( $(date +%s) - $1 ))" +%Y-%m-%dT%H:%M:%SZ; }
+                  pods='.[] | select(.machineId | test("^crowdsec-(agent|appsec|lapi)-"))'
+                  seen='(.last_heartbeat // .created_at)'
+                  machines=$(cscli machines list -o json)
+                  # Nobody checked in lately: LAPI is down, not the pods.
+                  live=$(T=$(since 900) yq -p json "$pods | select($seen > strenv(T)) | .machineId" <<< "$machines")
+                  [ -n "$live" ] || { echo "no live machine, not pruning"; exit 1; }
+                  T=$(since 7200) yq -p json "$pods | select($seen < strenv(T)) | .machineId" <<< "$machines" |
+                    xargs -r cscli machines delete
+              env:
+                - name: REGISTRATION_TOKEN
+                  valueFrom:
+                    secretKeyRef:
+                      name: crowdsec-secrets
+                      key: REGISTRATION_TOKEN
+              envFrom:
+                - secretRef:
+                    name: crowdsec-db-secrets
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 64Mi
+                limits:
+                  memory: 256Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: [ALL]
+              volumeMounts:
+                - name: config-local
+                  mountPath: /staging/etc/crowdsec/config.yaml.local
+                  subPath: config.yaml.local
+                - name: postgres-ca
+                  mountPath: /etc/postgres-ca
+                  readOnly: true
+          volumes:
+            - name: config-local
+              configMap:
+                name: crowdsec-config-local
+            - name: postgres-ca
+              configMap:
+                name: postgres-ca

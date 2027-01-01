@@ -28,8 +28,14 @@ config:
             expression: Trim(Join(Split(string(evt.Unmarshaled.envoy["downstream_remote_address"]), ":")[:-1], ":"), "[]")
           - parsed: verb
             expression: evt.Unmarshaled.envoy["method"]
+          # responseOverride (envoy-gateway/gateway.yaml) turns browser 403/404s
+          # into an internal redirect to error-pages, and Envoy then logs every
+          # one of them as /404.html. http-probing counts distinct paths, so a
+          # scanner sending `Accept: text/html` never tripped it (2026-12-29:
+          # 5761 requests in 4 minutes, no alert). The request ID keeps them apart.
           - parsed: request
-            expression: evt.Unmarshaled.envoy["x-envoy-origin-path"]
+            expression: |-
+              evt.Unmarshaled.envoy["response_code_details"] == "internal_redirect" ? Sprintf("%s/%s", evt.Unmarshaled.envoy["x-envoy-origin-path"], evt.Unmarshaled.envoy["x-request-id"]) : evt.Unmarshaled.envoy["x-envoy-origin-path"]
           # Envoy logs "HTTP/2" / "HTTP/3"; nginx-style consumers (e.g.
           # http-dos-invalid-http-versions) expect "2.0" / "3.0".
           - parsed: http_version
@@ -59,35 +65,6 @@ config:
             expression: evt.Parsed.http_user_agent
           - meta: target_fqdn
             expression: evt.Parsed.target_fqdn
-      seerr-logs.yaml: |-
-        onsuccess: next_stage
-        filter: "evt.Parsed.program == 'jellyseerr'"
-        name: hydaz/seerr-logs
-        description: "Parse seerr (jellyseerr) failed sign-in attempts"
-        pattern_syntax:
-          SEERR_USER: "(%{EMAILADDRESS}|%{USERNAME})"
-        nodes:
-          - grok:
-              pattern: '%{RFC3339:timestamp}.*Failed (sign-in|login) attempt from user with incorrect.*credentials \{"account":\{"ip":"(::ffff:)?%{IP:source_ip}","email":"%{SEERR_USER:username}"'
-              apply_on: message
-              statics:
-                - meta: log_type
-                  value: jellyseerr_failed_auth
-          - grok:
-              pattern: '%{RFC3339:timestamp}.*Failed (sign-in|login) attempt using invalid .* password.*\{"ip":"(::ffff:)?%{IP:source_ip}","email":"%{SEERR_USER:username}"'
-              apply_on: message
-              statics:
-                - meta: log_type
-                  value: jellyseerr_failed_auth
-        statics:
-          - meta: service
-            value: jellyseerr
-          - meta: source_ip
-            expression: "evt.Parsed.source_ip"
-          - meta: user
-            expression: "evt.Parsed.username"
-          - target: evt.StrTime
-            expression: evt.Parsed.timestamp
     s02-enrich:
       envoy-418-whitelist.yaml: |-
         name: hydaz/envoy-418-whitelist
@@ -108,6 +85,33 @@ config:
           expression:
             # Only 2xx/3xx; 4xx/5xx still feed probing/bruteforce scenarios.
             - "evt.Meta.target_fqdn == 'jellyfin.atoca.house' && evt.Meta.http_status matches '^[23]'"
+            # Clients ask for artwork that does not exist (avatars, chapter
+            # thumbnails). http-probing has banned a real viewer for it.
+            - "evt.Meta.target_fqdn == 'jellyfin.atoca.house' && evt.Meta.http_verb == 'GET' && evt.Meta.http_status == '404' && evt.Meta.http_path matches '(?i)^/(items|users)/[0-9a-f-]{32,36}/images/[a-z]+(/[0-9]+)?([?]|$)'"
+  scenarios:
+    # Login failures as the gateway sees them, for every exposed login. The
+    # client IP comes from Envoy, not from an app log line that repeats
+    # attacker input. The hub scenarios leak one attempt per 10-20s and some
+    # group by full path, so slow guessing or a changing query string stays
+    # under them; this one allows about 6 failures an hour plus a burst of 10.
+    login-bf.yaml: |-
+      type: leaky
+      name: atoca/login-bf
+      description: "Password guessing on an exposed login, slow or fast"
+      filter: "evt.Meta.log_type == 'http_access-log' && evt.Meta.http_verb == 'POST' && evt.Meta.http_status in ['400', '401', '403'] && evt.Meta.http_path matches '(?i)/(twofactorauth/(authenticate|verify)|users/(authenticatebyname|authenticatewithquickconnect|[0-9a-f-]{32,36}/authenticate)|api/v1/auth/(local|jellyfin|plex)|api/(firstfactor|secondfactor/[a-z]+|one-time-access-token|webauthn/login/finish|auth/login))'"
+      groupby: evt.Meta.source_ip
+      capacity: 10
+      leakspeed: 10m
+      blackhole: 5m
+      labels:
+        service: http
+        confidence: 3
+        spoofable: 0
+        classification:
+          - attack.T1110
+        label: "Login brute force"
+        behavior: "http:bruteforce"
+        remediation: true
   config.yaml.local: |-
     api:
       server:
@@ -126,13 +130,15 @@ config:
       db_name: "${DB_NAME}"
       sslmode: verify-full
       ssl_ca_cert: /etc/postgres-ca/ca.crt
-      # Agent/appsec pods auto-register a machine per pod name; drop the ones
-      # that stop logging in so they don't pile up as stale LPs in the Console.
+      # Every bouncer pod IP becomes its own `envoy_bouncer@<ip>` row. Dead
+      # machines are removed by machine-prune.yaml instead of
+      # agents_autodelete, which skips any machine that ever raised an alert
+      # and would delete the hand-made crowdsec-web-ui login after an outage.
       flush:
         max_items: 20000
         max_age: 30d
-        agents_autodelete:
-          login_password: 60m
+        bouncers_autodelete:
+          api_key: 7d
   agent_config.yaml.local: |-
     api:
       client:
@@ -169,23 +175,37 @@ config:
       headers:
         Content-Type: application/json
   profiles.yaml: |-
-    # AppSec/WAF hits: short first ban (30m) since CRS and virtual-patching
-    # can false-positive on SPAs and API clients, escalating by 30m for every
-    # prior decision on the IP so repeat scanners don't return every few
-    # minutes. GetDecisionsCount counts decisions still in the DB.
+    # WAF: an IP that tripped virtual patches repeatedly sent known exploits,
+    # so start at 4h and add 4h per earlier decision (GetDecisionsCount counts
+    # decisions still in the DB, 30 days).
     name: appsec_remediation
     filters:
       - Alert.Remediation == true && Alert.GetScope() == "Ip" && Alert.GetScenario() contains "appsec"
     decisions:
       - type: ban
-        duration: 30m
-    duration_expr: Sprintf('%dm', min((GetDecisionsCount(Alert.GetValue()) + 1) * 30, 10080))
+        duration: 4h
+    duration_expr: Sprintf('%dh', min((GetDecisionsCount(Alert.GetValue()) + 1) * 4, 168))
+    notifications:
+      - http_default
     on_success: break
     ---
-    # Default IP ban for all other scenarios: 24h (CrowdSec recommended
-    # default), +24h for every prior decision on the IP.
+    # Behaviour that a broken app, a stale password or a shared mobile IP can
+    # also cause. One hour is enough to stop a scan; 1h, 4h, 16h, 64h, 168h
+    # for an IP that keeps coming back.
+    name: soft_ip_remediation
+    filters:
+      - Alert.Remediation == true && Alert.GetScope() == "Ip" && Alert.GetScenario() matches "^(crowdsecurity/http-(probing|crawl-non_statics|dos-.+|generic-bf)|LePresidente/.+-bf(_user-enum)?|atoca/login-bf)$"
+    decisions:
+      - type: ban
+        duration: 1h
+    duration_expr: Sprintf('%dh', int(min(4 ** GetDecisionsCount(Alert.GetValue()), 168)))
+    notifications:
+      - http_default
+    on_success: break
+    ---
+    # Everything else is an exploit or a scanner signature: 24h, +24h for every
+    # earlier decision on the IP.
     name: default_ip_remediation
-    debug: false
     filters:
       - Alert.Remediation == true && Alert.GetScope() == "Ip"
     decisions:
@@ -234,7 +254,8 @@ lapi:
     rollingUpdate:
       maxSurge: 1
       maxUnavailable: 0
-  # Console context is enabled by a one-time human-run `cscli console enable context`.
+  # Console options set with `cscli console enable` live in the pod and are lost
+  # on restart; to change one for good, set config."console.yaml" above.
   # Console enrollment is NOT done on startup: the chart's start script runs
   # `cscli console enroll` under `set -e`, so any CAPI 403 (free-tier 1h ban
   # on login bursts) crashloops LAPI, which keeps the ban alive. The engine
@@ -266,6 +287,26 @@ agent:
   isDeployment: true
   hostVarLog: false
   serviceAccountName: crowdsec-agent
+  # Start the new agent before stopping the old one: log lines written while no
+  # agent runs are never inspected (the source reads new lines only).
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  extraVolumes: &hubVolumes
+    - name: hub
+      emptyDir: {}
+    - name: hub-data
+      emptyDir: {}
+  # The image's start script only updates the hub when these two paths are
+  # volumes. Without them every pod runs the rules baked into the image,
+  # however old that is, and a restart does not help.
+  extraVolumeMounts: &hubVolumeMounts
+    - name: hub
+      mountPath: /etc/crowdsec/hub
+    - name: hub-data
+      mountPath: /var/lib/crowdsec/data
   podSecurityContext:
     seccompProfile:
       type: RuntimeDefault
@@ -299,36 +340,14 @@ agent:
       selector: app.kubernetes.io/name=envoy,gateway.envoyproxy.io/owning-gateway-name=atoca-house-external
       labels:
         type: envoy
-    # Authelia access/auth logs for brute-force detection.
-    - source: kubernetes
-      namespace: authelia
-      selector: app.kubernetes.io/name=authelia
-      labels:
-        type: authelia
-    # Jellyfin auth logs. jellyfin.atoca.house is on the external Gateway
-    # and Jellyfin has no 2FA, so the login endpoint is the exposed surface.
-    # Authentication is delegated to LLDAP, but that is transparent here:
-    # the LDAP plugin rejects the bind and Jellyfin's own UserManager still
-    # emits `Authentication request for <user> has been denied (IP: <ip>)`,
-    # which is the line `LePresidente/jellyfin-logs` greps for. Verified
-    # against 10.11.11. The IP in that line is the real client (Jellyfin
-    # `KnownProxies: 10.244.0.0/16` + the Gateway's xForwardedFor
-    # trustedCIDRs), so bans land on the attacker, not on Envoy.
-    - source: kubernetes
-      namespace: jellyfin
-      selector: app.kubernetes.io/name=jellyfin
-      labels:
-        type: jellyfin
-    # Seerr auth logs. seerr.atoca.house is on the external Gateway and its
-    # /api/v1/auth/jellyfin endpoint proxies straight through to Jellyfin,
-    # so it is a second front door onto the same LLDAP directory. `type`
-    # is `jellyseerr`, not `seerr`, because that is what the hub parser and
-    # scenarios filter on.
-    - source: kubernetes
-      namespace: seerr
-      selector: app.kubernetes.io/name=seerr
-      labels:
-        type: jellyseerr
+    # No Authelia source: it logs the leftmost X-Forwarded-For entry, which the
+    # client controls, so a failed login could ban any IP. Covered by login-bf.
+    # No Jellyfin source: it writes the submitted username unescaped into
+    # `Authentication request for <user> has been denied (IP: <ip>)`, so a
+    # username containing that text makes the hub parser ban any IP an
+    # attacker picks. Failed logins are detected at the gateway (login-bf).
+    # No Seerr source either: it logs the leftmost X-Forwarded-For entry, which
+    # the client controls, so its failed logins could ban any IP (see login-bf).
     # No filebrowser source: it runs gtsteffaniak/filebrowser with password
     # login disabled (OIDC via Authelia only), so brute force lands on
     # Authelia. MrShippeR/filebrowser parses the upstream filebrowser format
@@ -340,15 +359,17 @@ agent:
         crowdsecurity/base-http-scenarios
         crowdsecurity/http-dos
         crowdsecurity/http-cve
-        LePresidente/authelia
-        LePresidente/jellyfin
-        LePresidente/jellyseerr
+    - name: PARSERS
+      value: crowdsecurity/jellyfin-whitelist
   metrics:
     enabled: true
     serviceMonitor:
       enabled: true
 appsec:
   enabled: true
+  # Fresh virtual patches at every start; the descheduler restarts these pods every 12h.
+  extraVolumes: *hubVolumes
+  extraVolumeMounts: *hubVolumeMounts
   podSecurityContext:
     seccompProfile:
       type: RuntimeDefault

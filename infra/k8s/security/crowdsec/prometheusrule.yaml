@@ -11,56 +11,42 @@ spec:
       rules:
         - alert: CrowdSecLAPIDown
           expr: |-
-            up{service="crowdsec-service", namespace="crowdsec"} == 0
+            (sum(up{service="crowdsec-service", namespace="crowdsec"}) or vector(0)) == 0
           for: 5m
           labels:
             severity: critical
           annotations:
-            summary: CrowdSec LAPI pod {{ $labels.pod }} is unreachable
+            summary: CrowdSec LAPI is down
             description: >-
-              The CrowdSec Local API has been unreachable for 5 minutes.
-              Bouncers will continue serving stale decisions but no new
-              signals will be processed. Check `kubectl -n crowdsec logs
-              deployment/crowdsec-lapi` and external PostgreSQL reachability.
+              No Local API pod has answered for 5 minutes. Bouncers keep the bans
+              they have but get no new ones. Check the crowdsec-lapi logs and
+              PostgreSQL.
 
         - alert: CrowdSecAppSecDown
           expr: |-
-            up{service="crowdsec-appsec-service", namespace="crowdsec"} == 0
+            (sum(up{service="crowdsec-appsec-service", namespace="crowdsec"}) or vector(0)) == 0
           for: 5m
           labels:
-            severity: warning
+            severity: critical
           annotations:
-            summary: CrowdSec AppSec (WAF) pod {{ $labels.pod }} is unreachable
+            summary: CrowdSec WAF is down
             description: >-
-              The CrowdSec AppSec engine has been unreachable for 5 minutes.
-              With WAF_FAILOVERHTTP=true the bouncer will fall back to plain
-              IP checks (no WAF inspection). Check the appsec pod logs.
-
-        - alert: CrowdSecAgentDown
-          expr: up{service="crowdsec-agent-service", namespace="crowdsec"} == 0
-          for: 10m
-          labels:
-            severity: warning
-          annotations:
-            summary: CrowdSec agent {{ $labels.pod }} is unreachable
-            description: >-
-              The CrowdSec agent scrape target has been unreachable for 10 minutes.
-              It is a single Deployment, so log-based detection is down; the
-              bouncer still enforces existing decisions.
+              No AppSec pod has answered for 5 minutes. WAF_FAILOPEN=true, so
+              requests pass without WAF inspection. Bans still work. Check the
+              crowdsec-appsec logs.
 
         - alert: CrowdSecAgentNoLogs
           expr: |-
-            sum by (pod) (rate(cs_parser_hits_total{namespace="crowdsec", pod=~"crowdsec-agent-.*"}[30m])) == 0
-          for: 1h
+            (sum(rate(cs_kubernetessource_hits_total{namespace="crowdsec", acquis_type="envoy"}[15m])) or vector(0)) == 0
+          for: 15m
           labels:
-            severity: warning
+            severity: critical
           annotations:
-            summary: CrowdSec agent {{ $labels.pod }} has read zero lines for 1h
+            summary: CrowdSec reads no gateway logs
             description: >-
-              The agent streams pod logs from the Kubernetes API; none of its
-              selectors matched a pod or the stream is stuck. Verify
-              `cscli metrics show acquisition` on the pod and the
-              crowdsec-agent RBAC in rbac.yaml.
+              The agent has read no external gateway log line for 30 minutes. Uptime
+              checks always create some, so the agent is down or its log stream is
+              stuck, and attacks in the logs are not detected. Check `cscli metrics show acquisition` on the agent.
 
         - alert: CrowdSecParsingErrors
           expr: |-
@@ -107,24 +93,17 @@ spec:
 
         - alert: CrowdSecAgentHeartbeatMissing
           expr: |-
-            (
-              count(up{namespace="crowdsec", service="crowdsec-agent-service"} == 1)
-              -
-              count(
-                max by (exported_machine) (
-                  cs_machines_last_heartbeat_timestamp{namespace="crowdsec", exported_machine=~"crowdsec-agent-.*"}
-                ) > 0
-              )
-            ) > 0
+            time() - max(cs_machines_last_heartbeat_timestamp{namespace="crowdsec", exported_machine=~"crowdsec-agent-.*"}) > 600
+            and on ()
+            sum(up{service="crowdsec-agent-service", namespace="crowdsec"}) > 0
           for: 15m
           labels:
             severity: warning
           annotations:
-            summary: One or more CrowdSec agents have stopped heartbeating
+            summary: CrowdSec agent has stopped sending heartbeats
             description: >-
-              Fewer registered agent heartbeats are fresh than the number of
-              healthy agent scrape targets. Check LAPI connectivity and stale
-              machine registrations.
+              No agent has sent a heartbeat to the LAPI for more than 10 minutes, so
+              its alerts may not arrive either. Check the agent logs.
 
         - alert: CrowdSecCommunityBlocklistEmpty
           expr: (sum(cs_active_decisions{namespace="crowdsec", origin="CAPI"}) or vector(0)) == 0
@@ -136,6 +115,18 @@ spec:
             description: >-
               No community blocklist decisions have been active for 6 hours.
               Check CAPI enrollment and LAPI pull health.
+
+        - alert: CrowdSecCommunityListStale
+          expr: |-
+            time() - max(cs_capi_last_pull_timestamp{namespace="crowdsec"} > 0) > 12 * 3600
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: CrowdSec community blocklist is not updating
+            description: >-
+              The last pull is more than 12 hours ago; normal is every 2 hours. This
+              list stops most attacks. Check `cscli capi status` on the LAPI.
 
         - alert: CrowdSecEnvoyParserYieldZero
           expr: |-
@@ -151,52 +142,40 @@ spec:
               Envoy logs are being read but the Envoy-specific parser has no
               successful matches. Check acquisition and parser configuration.
 
-        - alert: CrowdSecAlertFlood
-          expr: sum(rate(cs_lapi_route_requests_total{namespace="crowdsec", route="/v1/alerts", method="POST"}[10m])) > 0.2
-          for: 30m
+        - alert: InternetExposureFailingOpen
+          expr: |-
+            sum(rate(envoy_http_ext_authz_failure_mode_allowed{pod=~"atoca-house-external-.+"}[5m]))
+            /
+            (
+              sum(rate(envoy_http_ext_authz_failure_mode_allowed{pod=~"atoca-house-external-.+"}[5m]))
+              + sum(rate(envoy_http_ext_authz_ok{pod=~"atoca-house-external-.+"}[5m]))
+              + sum(rate(envoy_http_ext_authz_denied{pod=~"atoca-house-external-.+"}[5m]))
+            ) > 0.2
+          for: 5m
           labels:
-            severity: warning
+            severity: critical
           annotations:
-            summary: CrowdSec LAPI alert ingestion is unusually high
+            summary: The gateway lets requests through without checking them
             description: >-
-              LAPI has received more than 0.2 alert submissions per second for
-              30 minutes. Investigate noisy scenarios and incoming logs.
+              Envoy could not reach the bouncer for more than 20% of requests, for 5
+              minutes. Those requests passed without bans and without WAF. Check the
+              envoy-bouncer pods and network policies.
 
-        - alert: EnvoyBouncerErrors
+        - alert: InternetExposureUncheckedRequests
           expr: |-
             (
-              sum(rate(bouncer_requests_total{namespace="envoy-bouncer", action="error"}[5m]))
-              /
-              sum(rate(bouncer_requests_total{namespace="envoy-bouncer"}[5m]))
-            ) > 0.01
-            and on ()
-            sum(rate(bouncer_requests_total{namespace="envoy-bouncer"}[5m])) > 0
-          for: 10m
+              (sum(increase(bouncer_waf_errors_total{namespace="envoy-bouncer"}[10m])) or vector(0))
+              +
+              (sum(increase(envoy_http_ext_authz_failure_mode_allowed{pod=~"atoca-house-external-.+"}[10m])) or vector(0))
+            ) > 20
           labels:
             severity: warning
           annotations:
-            summary: Envoy bouncer request error ratio is high
+            summary: Requests passed without a full security check
             description: >-
-              More than 1% of bouncer requests have failed for 10 minutes.
-              Check bouncer logs and its LAPI and AppSec connectivity.
-
-        - alert: EnvoyBouncerWAFErrors
-          expr: |-
-            (
-              sum(rate(bouncer_waf_errors_total{namespace="envoy-bouncer"}[10m]))
-              /
-              sum(rate(bouncer_waf_requests_total{namespace="envoy-bouncer"}[10m]))
-            ) > 0.05
-            and on ()
-            sum(rate(bouncer_waf_requests_total{namespace="envoy-bouncer"}[10m])) > 0
-          for: 15m
-          labels:
-            severity: warning
-          annotations:
-            summary: Envoy bouncer WAF error ratio is high
-            description: >-
-              More than 5% of WAF inspections have failed for 15 minutes.
-              WAF fail-open may silently bypass inspection during these errors.
+              More than 20 requests in 10 minutes passed unchecked: the WAF did not
+              answer, or Envoy could not reach the bouncer. Once, during a restart, is
+              harmless. See https://grafana.atoca.house/d/internet-exposure.
 
         - alert: EnvoyBouncerHighLatency
           expr: histogram_quantile(0.99, sum by (le) (rate(bouncer_request_duration_seconds_bucket{namespace="envoy-bouncer"}[10m]))) > 0.5
@@ -209,24 +188,39 @@ spec:
               The 99th percentile bouncer request duration has exceeded 500ms
               for 15 minutes.
 
-        - alert: CrowdSecAttackSpike
-          expr: sum(increase(cs_bucket_overflowed_total{namespace="crowdsec"}[15m])) > 50
+        - alert: InternetExposureAttackSurge
+          expr: |-
+            sum(increase(envoy_http_downstream_rq_xx{pod=~"atoca-house-external-.+", envoy_http_conn_manager_prefix=~"https-.+", envoy_response_code_class="4"}[30m])) > 200
           labels:
-            severity: info
+            severity: warning
           annotations:
-            summary: CrowdSec scenario overflow spike
-            description: More than 50 scenario overflows occurred in 15 minutes.
+            summary: Many refused or failed requests from the internet
+            description: >-
+              More than 200 requests got a 4xx in 30 minutes: a scan, an attack, or a
+              broken client. See who, and whether CrowdSec blocked them, at
+              https://grafana.atoca.house/d/internet-exposure.
 
         - alert: EnvoyBouncerDown
           expr: |-
-            up{service="envoy-bouncer", namespace="envoy-bouncer"} == 0
+            (sum(up{service="envoy-bouncer", namespace="envoy-bouncer"}) or vector(0)) == 0
           for: 3m
           labels:
             severity: critical
           annotations:
-            summary: Envoy-proxy-bouncer is down
+            summary: CrowdSec bouncer is down
             description: >-
-              All bouncer replicas are unreachable. The SecurityPolicy has
-              extAuth.failOpen=true, so gateway traffic still flows — but
-              with no CrowdSec enforcement and no WAF. Check
+              No bouncer pod has answered for 3 minutes. The SecurityPolicy has
+              failOpen=true, so traffic passes without bans and without WAF. Check
               `kubectl -n envoy-bouncer describe deployment envoy-bouncer`.
+
+        - alert: InternetExposureLoginFailures
+          expr: |-
+            sum(increase(cs_bucket_poured_total{namespace="crowdsec", name=~"atoca/login-bf|LePresidente/http-generic-401-bf"}[1h])) > 20
+          labels:
+            severity: warning
+          annotations:
+            summary: Many failed logins from the internet
+            description: >-
+              CrowdSec counted more than 20 failed logins in 1 hour. An address that
+              tries often is banned; many addresses that try a little are not. See
+              https://grafana.atoca.house/d/internet-exposure.

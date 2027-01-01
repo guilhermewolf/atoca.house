@@ -158,6 +158,10 @@ kubectl get storageclass,volumesnapshotclass          # ceph-block, openebs-host
 
 ## 6. Postgres [UNTESTED]
 
+Tested on 2027-01-01: a throwaway Cluster with the same `origin` restored all databases from
+R2 in about 4 minutes, with row counts matching the live ones. Not tested: the full rebuild,
+archiving under a new `serverName`, and the role passwords.
+
 It needs, in this order: `ceph-block`, cert-manager with the `postgres-ca` issuer, the
 `onepassword-connect` store (R2 keys), the operator, the Barman plugin. Then the cluster:
 

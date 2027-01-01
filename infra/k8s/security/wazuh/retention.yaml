@@ -43,8 +43,14 @@ data:
       seq=$(echo "$old" | sed -n 's/.*"_seq_no":\([0-9]*\).*/\1/p')
       term=$(echo "$old" | sed -n 's/.*"_primary_term":\([0-9]*\).*/\1/p')
       api -X PUT "$I/_plugins/_ism/policies/$id${seq:+?if_seq_no=$seq&if_primary_term=$term}" -d "@/retention/$kind.json" -o /dev/null
-      # New indices pick the policy up by pattern; existing ones are moved over.
-      api -X POST "$I/_plugins/_ism/change_policy/.ds-wazuh-$kind-v5-*" -d "{\"policy_id\":\"$id\"}"
+      # New indices pick the policy up by pattern. Existing ones are moved over with remove + add:
+      # change_policy would wait for the 20 GB rollover of the old policy.
+      for index in $(api "$I/_cat/indices/.ds-wazuh-$kind-v5-*?h=index&expand_wildcards=all"); do
+        case $(api "$I/_plugins/_ism/explain/$index") in *"\"policy_id\":\"$id\""*) continue ;; esac
+        api -X POST "$I/_plugins/_ism/remove/$index" -o /dev/null
+        api -X POST "$I/_plugins/_ism/add/$index" -d "{\"policy_id\":\"$id\"}"
+        echo " $index"
+      done
       echo " $id applied"
     done
 ---

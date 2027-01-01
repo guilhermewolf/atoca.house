@@ -20,6 +20,9 @@ spec:
     - toEndpoints:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: dragonfly-cluster
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: mcp
+            app: mcp-dragonfly
       toPorts:
         - ports:
             - port: "9999"

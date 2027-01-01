@@ -283,6 +283,9 @@ spec:
   egress:
     - toEndpoints:
         - matchLabels:
+            k8s:io.kubernetes.pod.namespace: mcp
+            app: mcp-dragonfly
+        - matchLabels:
             k8s:io.kubernetes.pod.namespace: dragonfly-cluster
       toPorts:
         - ports:
@@ -469,3 +472,39 @@ spec:
         - ports:
             - port: "9428"
               protocol: TCP
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumnetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumNetworkPolicy
+metadata:
+  name: mcp-dragonfly
+  namespace: mcp
+spec:
+  endpointSelector:
+    matchLabels:
+      app: mcp-dragonfly
+  ingress:
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: mcp
+            app: mcp-dragonfly
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: mcp
+            toolhive-name: mcp-gateway
+      toPorts:
+        - ports:
+            - port: "6379"
+              protocol: TCP
+    - fromEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: dragonfly-operator
+      toPorts:
+        - ports:
+            - port: "9999"
+              protocol: TCP
+  egress:
+    - toEndpoints:
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: mcp
+            app: mcp-dragonfly

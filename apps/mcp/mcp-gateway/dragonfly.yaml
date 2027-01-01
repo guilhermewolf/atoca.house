@@ -1,0 +1,66 @@
+---
+# Login tokens of the MCP gateway only, including each user's Outline, Kaneo and
+# Penpot tokens. Not on the shared Dragonfly: that has no password and many apps
+# reach it. No volume: if all pods go at once, everyone signs in again.
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/dragonflydb.io/dragonfly_v1alpha1.json
+apiVersion: dragonflydb.io/v1alpha1
+kind: Dragonfly
+metadata:
+  name: mcp-dragonfly
+spec:
+  # renovate: datasource=docker depName=ghcr.io/dragonflydb/dragonfly
+  image: ghcr.io/dragonflydb/dragonfly:v2.2.3@sha256:1f5c74618ca66f2ea4fe132ea3e4921ca704ac21b85f917cb5488924b948bafc
+  replicas: 2
+  authentication:
+    passwordFromSecret:
+      name: mcp-dragonfly-secret
+      key: REDIS_PASSWORD
+  args:
+    - --maxmemory=256Mi
+    - --proactor_threads=1
+    - --default_lua_flags=allow-undeclared-keys
+  resources:
+    requests:
+      cpu: 10m
+      memory: 64Mi
+    limits:
+      memory: 384Mi
+  topologySpreadConstraints:
+    - maxSkew: 1
+      topologyKey: kubernetes.io/hostname
+      whenUnsatisfiable: DoNotSchedule
+      labelSelector:
+        matchLabels:
+          app: mcp-dragonfly
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/generators.external-secrets.io/password_v1alpha1.json
+apiVersion: generators.external-secrets.io/v1alpha1
+kind: Password
+metadata:
+  name: mcp-dragonfly
+spec:
+  length: 48
+  digits: 12
+  symbols: 0
+  noUpper: false
+  allowRepeat: true
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/external-secrets.io/externalsecret_v1.json
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: mcp-dragonfly
+spec:
+  refreshPolicy: CreatedOnce
+  target:
+    name: mcp-dragonfly-secret
+  dataFrom:
+    - sourceRef:
+        generatorRef:
+          apiVersion: generators.external-secrets.io/v1alpha1
+          kind: Password
+          name: mcp-dragonfly
+      rewrite:
+        - regexp:
+            source: "^password$"
+            target: REDIS_PASSWORD

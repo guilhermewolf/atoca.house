@@ -22,7 +22,21 @@ spec:
     - backendRefs:
         - name: vmcp-mcp-gateway
           port: 4483
+      # Not every path: /status and /api/backends/health list every backend without
+      # a login. The claude.ai connector posts to `/` itself.
       matches:
         - path:
-            type: PathPrefix
+            type: Exact
             value: /
+        - path:
+            type: PathPrefix
+            value: /mcp
+        - path:
+            type: PathPrefix
+            value: /oauth
+        - path:
+            type: PathPrefix
+            value: /.well-known
+        - path:
+            type: Exact
+            value: /health

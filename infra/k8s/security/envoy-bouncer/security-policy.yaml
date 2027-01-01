@@ -15,7 +15,12 @@ spec:
     # them and IP reputation is a no-op there. Binding it only put the WAF on
     # every admin-UI request (latency + false positives) for no ban value.
   extAuth:
+    # Fail open: an unreachable bouncer must not take every app down. The
+    # InternetExposureUncheckedRequests alert reports requests that passed unchecked.
     failOpen: true
+    # Envoy waits 10s by default before failing open. The bouncer itself gives
+    # up on AppSec after 1s (WAF_HTTPTIMEOUT), so 2s covers every real answer.
+    timeout: 2s
     grpc:
       backendRefs:
         - group: ""
@@ -24,3 +29,15 @@ spec:
           namespace: envoy-bouncer
           port: 8080
           weight: 1
+      backendSettings:
+        # Ask the other replica before failing open.
+        retry:
+          numRetries: 1
+          retryOn:
+            triggers:
+              - connect-failure
+              - unavailable
+              - reset-before-request
+        timeout:
+          tcp:
+            connectTimeout: 500ms

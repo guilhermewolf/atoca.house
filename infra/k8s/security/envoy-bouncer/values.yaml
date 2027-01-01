@@ -45,6 +45,12 @@ controllers:
         envFrom:
           - secretRef:
               name: envoy-bouncer-secrets
+        # Keep serving while Envoy learns this pod is going away; the bouncer
+        # closes its port as soon as it gets SIGTERM.
+        lifecycle:
+          preStop:
+            sleep:
+              seconds: 10
         probes:
           liveness:
             enabled: true

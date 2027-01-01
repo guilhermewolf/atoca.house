@@ -4,11 +4,22 @@ apiVersion: gateway.networking.k8s.io/v1beta1
 kind: ReferenceGrant
 metadata:
   name: envoy-bouncer
+  namespace: envoy-bouncer
 spec:
   from:
     - group: gateway.envoyproxy.io
       kind: SecurityPolicy
       namespace: kube-system
+    # Route-level policies that send request bodies to the WAF.
+    - group: gateway.envoyproxy.io
+      kind: SecurityPolicy
+      namespace: authelia
+    - group: gateway.envoyproxy.io
+      kind: SecurityPolicy
+      namespace: jellyfin
+    - group: gateway.envoyproxy.io
+      kind: SecurityPolicy
+      namespace: seerr
   to:
     - group: ""
       kind: Service

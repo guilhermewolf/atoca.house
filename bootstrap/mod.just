@@ -4,9 +4,13 @@ set shell := ['bash', '-euo', 'pipefail', '-c']
 
 bootstrap_dir := justfile_dir() + '/bootstrap'
 kubernetes_dir := justfile_dir() + '/infra/k8s'
+# The file the kubeconfig recipe writes. Without this every kubectl and helmfile
+# call below goes to whatever context happens to be current.
+export KUBECONFIG := justfile_dir() + '/kubeconfig'
 controller := `talosctl config info -o yaml | yq -e '.endpoints[0]'`
 nodes := `talosctl config info -o yaml | yq -e '.nodes | join (" ")'`
 
+[confirm('Bootstrap a NEW cluster? Never run this against the live one. [y/N]')]
 [private]
 default: talos kube (kubeconfig "node") wait namespaces resources crds apps kubeconfig
 
@@ -15,7 +19,7 @@ talos:
     just log info "Running stage..." "stage" "$0"
     for n in {{ nodes }}; do \
         if ! op=$(just talos apply-node "$n" --insecure 2>&1); then \
-            if [[ "$op" == *"certificate required"]]; then \
+            if [[ "$op" == *"certificate required"* ]]; then \
                 just log info "Talos already configured, skipping apply of config" "stage" "$0" "node" "$n"; \
                 continue; \
             fi; \
@@ -26,7 +30,7 @@ talos:
 [doc('Install Kubernetes')]
 kube:
     just log info "Running stage..." "stage" "$0"
-    until op=$(talosctl -n "{{ controller }}" bootstrap 2>&1 || true) && [[ "$op" == *"AlreadyExists"]]; do \
+    until op=$(talosctl -n "{{ controller }}" bootstrap 2>&1 || true) && [[ "$op" == *"AlreadyExists"* ]]; do \
         just log info "Kubernetes bootstrap in progress. Retrying in 5 seconds..." "stage" "$0"; \
         sleep 5; \
     done
@@ -38,7 +42,7 @@ kubeconfig lb="cilium":
         just log fatal "Failed to fetch kubeconfig" "stage" "$0"; \
     fi
     if [[ "{{ lb }}" != "cilium" ]]; then \
-        if ! kubectl config set-cluster main --server "https://{{ controller }}:6443"; then \
+        if ! kubectl config set-cluster "$(kubectl config view --minify -o jsonpath='{.clusters[0].name}')" --server "https://{{ controller }}:6443"; then \
             just log fatal "Failed to set kubectl cluster server address" "stage" "$0"; \
         fi; \
     fi
@@ -85,4 +89,14 @@ apps:
     just log info "Running stage..." "stage" "$0"
     if ! helmfile -f "{{ bootstrap_dir }}/helmfile.d/01-apps.yaml" sync --hide-notes; then \
         just log fatal "Failed to sync helmfile" "stage" "$0"; \
+    fi
+
+# Not part of the default chain: once ArgoCD runs, a cnpg-cluster that still says
+# `initdb` comes up empty. See docs/disaster-recovery.md.
+[confirm('Is apps/data/cnpg-cluster/cluster.yaml on main switched to recovery (docs/disaster-recovery.md)? [y/N]')]
+[doc('Hand the cluster over to ArgoCD (root app and projects)')]
+gitops:
+    just log info "Running stage..." "stage" "$0"
+    if ! kubectl apply --server-side --field-manager bootstrap --force-conflicts -k "{{ justfile_dir() }}/argocd/applications"; then \
+        just log fatal "Failed to apply ArgoCD root application" "stage" "$0"; \
     fi

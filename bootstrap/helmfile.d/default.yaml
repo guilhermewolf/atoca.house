@@ -1,0 +1,26 @@
+---
+# yaml-language-server: $schema=https://json.schemastore.org/helmfile
+
+# Chart, version and values of every release come from the files ArgoCD uses, so
+# bootstrap cannot drift from the running cluster. Each release sets a `path`
+# label: the app directory, relative to the repo root.
+templates:
+  default:
+    chart: '{{ (fromYaml (tpl (readFile "./templates/release.yaml.gotmpl") .)).chart }}'
+    version: '{{ (fromYaml (tpl (readFile "./templates/release.yaml.gotmpl") .)).version }}'
+    values:
+      - ./templates/values.yaml.gotmpl
+
+# Only for apps whose chartRepo is an https:// Helm repo. The repository name must
+# equal the release name (see templates/release.yaml.gotmpl).
+repositories:
+  - name: argocd
+    url: https://argoproj.github.io/argo-helm
+  - name: cert-manager
+    url: https://charts.jetstack.io
+  - name: cilium
+    url: https://helm.cilium.io/
+  - name: external-secrets
+    url: https://charts.external-secrets.io/
+  - name: kube-prometheus-stack
+    url: https://prometheus-community.github.io/helm-charts

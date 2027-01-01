@@ -1,0 +1,14 @@
+{{- $path := .Release.Labels | get "path" -}}
+{{- if eq $path "argocd/install" -}}
+{{- $chart := index (fromYaml (readFile "../../argocd/install/kustomization.yaml")).helmCharts 0 -}}
+chart: {{ .Release.Name }}/{{ $chart.name }}
+version: {{ $chart.version }}
+{{- else -}}
+{{- $app := (fromYaml (readFile (printf "../../%s/app-config.yaml" $path))).app -}}
+{{- if hasPrefix "https://" $app.chartRepo -}}
+chart: {{ .Release.Name }}/{{ $app.chart }}
+{{- else -}}
+chart: oci://{{ $app.chartRepo }}/{{ $app.chart }}
+{{- end }}
+version: {{ $app.chartVersion }}
+{{- end }}

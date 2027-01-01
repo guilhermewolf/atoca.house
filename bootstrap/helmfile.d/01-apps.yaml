@@ -1,22 +1,33 @@
 ---
 # yaml-language-server: $schema=https://json.schemastore.org/helmfile
 
+# Release names and namespaces must match the ArgoCD Applications, so ArgoCD
+# adopts these resources instead of creating a second copy.
+
 helmDefaults:
   cleanupOnFail: true
   wait: true
   waitForJobs: true
 
-repositories:
-  - name: argo
-    url: https://argoproj.github.io/argo-helm
+bases:
+  - default.yaml
+
+defaultInherit: default
 
 releases:
   - name: cilium
     namespace: kube-system
-    chart: oci://quay.io/cilium/charts/cilium
-    version: 1.20.6
-    values:
-      - ./templates/values.yaml.gotmpl
+    labels:
+      path: infra/k8s/networking/cilium
+    # Hubble certificates come from cert-manager and the relay needs DNS; neither
+    # exists yet. ArgoCD turns Hubble on when it first syncs the cilium app.
+    set:
+      - name: hubble.enabled
+        value: false
+      - name: hubble.relay.enabled
+        value: false
+      - name: hubble.ui.enabled
+        value: false
     hooks:
       - # Wait for Cilium CRDs to be available
         command: bash
@@ -38,40 +49,39 @@ releases:
           - postsync
         showlogs: true
 
-
-  - name: spegel
-    namespace: spegel
-    chart: oci://ghcr.io/spegel-org/helm-charts/spegel
-    version: 0.8.3
-    values:
-      - ./templates/values.yaml.gotmpl
+  # Talos has coreDNS.disabled, so this is the only cluster DNS.
+  - name: coredns
+    namespace: kube-system
+    labels:
+      path: infra/k8s/networking/coredns
     needs:
       - kube-system/cilium
 
+  - name: spegel
+    namespace: spegel
+    labels:
+      path: infra/k8s/cluster-management/spegel
+    needs:
+      - kube-system/coredns
+
   - name: cert-manager
     namespace: cert-manager
-    chart: oci://quay.io/jetstack/charts/cert-manager
-    version: v1.22.0
-    values:
-      - ./templates/values.yaml.gotmpl
+    labels:
+      path: infra/k8s/security/cert-manager
     needs:
       - spegel/spegel
 
   - name: external-secrets
     namespace: external-secrets
-    chart: oci://ghcr.io/external-secrets/charts/external-secrets
-    version: 3.0.0
-    values:
-      - ./templates/values.yaml.gotmpl
+    labels:
+      path: infra/k8s/security/external-secrets
     needs:
       - cert-manager/cert-manager
 
   - name: one-password
     namespace: one-password
-    chart: oci://ghcr.io/bjw-s-labs/helm/app-template
-    version: 5.5.2
-    values:
-      - ./templates/values.yaml.gotmpl
+    labels:
+      path: infra/k8s/security/one-password
     hooks:
       - # Wait for ExternalSecrets CRDs to be available
         command: bash
@@ -96,28 +106,32 @@ releases:
 
   - name: argocd
     namespace: argocd
-    chart: argo/argo-cd
-    version: 10.21.2
-    values:
-      - ./templates/values.yaml.gotmpl
+    labels:
+      path: argocd/install
     hooks:
-      - # Wait for ExternalSecrets CRDs to be available
-        command: bash
-        args:
-          - -c
-          - until kubectl get crd clustersecretstores.external-secrets.io &>/dev/null; do sleep 5; done
-        events:
-          - postsync
-        showlogs: true
-      - # Apply ExternalSecret Resources
-        command: kubectl
+      # Before the install, not after: redis cannot start without the argocd-redis
+      # Secret, so `wait` would never finish and a postsync hook would never run.
+      - command: kubectl
         args:
           - apply
           - --server-side
           - --field-manager=kustomize-controller
+          - --filename=../../argocd/install/namespace.yaml
           - --filename=../../argocd/install/secrets.yaml
         events:
-          - postsync
+          - presync
+        showlogs: true
+      - command: kubectl
+        args:
+          - wait
+          - --namespace=argocd
+          - --for=condition=Ready
+          - --timeout=5m
+          - externalsecret/argocd-avp-token
+          - externalsecret/argocd-redis
+          - externalsecret/argocd-notifications-secret
+        events:
+          - presync
         showlogs: true
     needs:
       - one-password/one-password

@@ -9,23 +9,38 @@ helmDefaults:
     - --include-crds
     - --no-hooks
 
+bases:
+  - default.yaml
+
+defaultInherit: default
+
 releases:
   - name: cloudflare-dns
     namespace: cloudflare-dns
-    chart: oci://ghcr.io/home-operations/charts-mirror/external-dns
-    version: 1.24.0
+    labels:
+      path: infra/k8s/networking/cloudflare-dns
 
+  # Also carries the Gateway API CRDs (ArgoCD's HTTPRoute needs them).
   - name: envoy-gateway
-    namespace: envoy-gateway
-    chart: oci://mirror.gcr.io/envoyproxy/gateway-helm
-    version: v1.10.1
+    namespace: envoy-gateway-system
+    labels:
+      path: infra/k8s/networking/envoy-gateway
 
   - name: grafana-operator
     namespace: grafana
-    chart: oci://ghcr.io/grafana/helm-charts/grafana-operator
-    version: 5.25.0
+    labels:
+      path: infra/k8s/monitoring/grafana
 
   - name: kube-prometheus-stack
     namespace: monitoring
-    chart: oci://ghcr.io/prometheus-community/charts/kube-prometheus-stack
-    version: 97.3.1
+    labels:
+      path: infra/k8s/monitoring/kube-prometheus-stack
+
+  # argocd/install/values.yaml sets crds.install: false, so nothing else installs these.
+  - name: argocd
+    namespace: argocd
+    labels:
+      path: argocd/install
+    set:
+      - name: crds.install
+        value: true

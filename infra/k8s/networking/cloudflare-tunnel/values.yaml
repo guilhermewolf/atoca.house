@@ -75,14 +75,50 @@ configMaps:
   config:
     data:
       config.yaml: |-
+        # Only these names leave the cluster: an HTTPRoute on the external Gateway
+        # is not public until its hostname is listed here.
+        originRequest:
+          http2Origin: true
+          keepAliveTimeout: 3600s
+          originServerName: external.atoca.house
+          tcpKeepAlive: 7200s
         ingress:
-          - hostname: "*.atoca.house"
+          # n8n webhooks: also check the Access token here, so they stay closed if the
+          # Access application (infra/terraform/access.tf) is ever removed or loosened.
+          # Only this path: the Kaneo webhook is an Access bypass and carries no token.
+          - hostname: hooks.atoca.house
+            path: ^/webhook(/|$)
             originRequest:
               http2Origin: true
               keepAliveTimeout: 3600s
               originServerName: external.atoca.house
               tcpKeepAlive: 7200s
-            service: https://atoca-house-external.kube-system.svc.cluster.local:443
+              access:
+                required: true
+                teamName: atoca-house
+                audTag:
+                  - 66e09eb4b70ba0209f264a45f98e3ecaa024e923bbf2acf02cee5b13a9c410a5
+            service: &gateway https://atoca-house-external.kube-system.svc.cluster.local:8443
+          - hostname: auth.atoca.house
+            service: *gateway
+          - hostname: error-pages.atoca.house
+            service: *gateway
+          - hostname: filebrowser.atoca.house
+            service: *gateway
+          - hostname: hooks.atoca.house
+            service: *gateway
+          - hostname: id.atoca.house
+            service: *gateway
+          - hostname: jellyfin.atoca.house
+            service: *gateway
+          - hostname: kromgo.atoca.house
+            service: *gateway
+          - hostname: mcp.atoca.house
+            service: *gateway
+          - hostname: seerr.atoca.house
+            service: *gateway
+          - hostname: status.atoca.house
+            service: *gateway
           - service: http_status:404
 persistence:
   config-file:

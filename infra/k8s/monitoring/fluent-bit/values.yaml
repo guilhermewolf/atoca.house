@@ -79,6 +79,10 @@ config:
       tag kubernetes.*
       skip_empty_lines on
       skip_long_lines on
+      # Remember the read position, so a restart loses no lines. Buffer on disk while
+      # VictoriaLogs is down.
+      db /var/log/flb-storage/kubernetes.db
+      storage.type filesystem
 
     [INPUT]
       name tcp
@@ -98,6 +102,7 @@ config:
       tag kube-audit
       buffer_max_size 1M
       mem_buf_limit 16M
+      db /var/log/flb-storage/kube-audit.db
 
   filters: |-
     [FILTER]
@@ -192,6 +197,7 @@ config:
       compress gzip
       log_response_payload false
       retry_limit false
+      storage.total_limit_size 2G
       net.keepalive on
       net.keepalive_idle_timeout 30
       net.connect_timeout 10
@@ -225,4 +231,10 @@ dashboards:
   enabled: true
 serviceMonitor:
   enabled: true
+resources:
+  requests:
+    cpu: 25m
+    memory: 64Mi
+  limits:
+    memory: 512Mi
 logLevel: warn

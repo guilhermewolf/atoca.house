@@ -1,0 +1,37 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: external-secrets
+spec:
+  groups:
+    - name: external-secrets.rules
+      rules:
+        - alert: ExternalSecretNotReady
+          expr: |-
+            max by (exported_namespace, name) (
+              externalsecret_status_condition{condition="Ready", status="False"}
+            ) == 1
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: >-
+              ExternalSecret {{ $labels.exported_namespace }}/{{ $labels.name }} is not syncing
+            description: >-
+              The Secret keeps its old value, so nothing breaks until a rotation or a rebuild. Check
+              `kubectl -n {{ $labels.exported_namespace }} describe externalsecret {{ $labels.name }}`.
+              If many fire at once, 1Password Connect is the likely cause.
+
+        - alert: ExternalSecretsMetricsAbsent
+          expr: |-
+            absent(externalsecret_status_condition{condition="Ready"})
+          for: 15m
+          labels:
+            severity: critical
+          annotations:
+            summary: >-
+              External Secrets Operator reports no secrets
+            description: >-
+              The controller is down or not scraped, so no Secret is being refreshed and ExternalSecretNotReady cannot fire.

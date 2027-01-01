@@ -1,0 +1,59 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: envoy-gateway
+spec:
+  groups:
+    - name: envoy-gateway.rules
+      rules:
+        - alert: EnvoyGatewayDown
+          expr: |-
+            label_replace(absent(up{job="envoy-gateway-system/envoy-proxy", pod=~"atoca-house-external-.+"} == 1), "gateway", "atoca-house-external", "", "")
+            or
+            label_replace(absent(up{job="envoy-gateway-system/envoy-proxy", pod=~"atoca-house-internal-.+"} == 1), "gateway", "atoca-house-internal", "", "")
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: >-
+              No Envoy proxy of gateway {{ $labels.gateway }} is up
+            description: >-
+              Prometheus cannot scrape any proxy pod of {{ $labels.gateway }}. Its routes are probably unreachable.
+
+        - alert: EnvoyGateway5xxHigh
+          # The proxies carry no gateway label, so it is cut out of the pod name.
+          # The rate floor (0.1 req/s) keeps a handful of failed requests on a quiet gateway from firing.
+          expr: |-
+            (
+              sum by (gateway) (label_replace(rate(envoy_http_downstream_rq_xx{envoy_http_conn_manager_prefix=~"https-.+", envoy_response_code_class="5"}[10m]), "gateway", "$1", "pod", "(.+)-[^-]+-[^-]+"))
+              / sum by (gateway) (label_replace(rate(envoy_http_downstream_rq_xx{envoy_http_conn_manager_prefix=~"https-.+"}[10m]), "gateway", "$1", "pod", "(.+)-[^-]+-[^-]+"))
+            ) > 0.05
+            and
+            sum by (gateway) (label_replace(rate(envoy_http_downstream_rq_xx{envoy_http_conn_manager_prefix=~"https-.+"}[10m]), "gateway", "$1", "pod", "(.+)-[^-]+-[^-]+")) > 0.1
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: >-
+              {{ $value | humanizePercentage }} of requests on gateway {{ $labels.gateway }} return 5xx
+            description: >-
+              More than 5% of HTTPS requests have failed for 15 minutes. Find the route in envoy_cluster_upstream_rq_xx.
+
+        - alert: EnvoyBackendUnhealthy
+          # Apps that KEDA scaled to zero (NAS offline) are expected to have no endpoints.
+          expr: |-
+            label_replace(
+              max by (envoy_cluster_name) (envoy_cluster_membership_healthy{envoy_cluster_name=~"httproute/.+"}) == 0,
+              "exported_namespace", "$1", "envoy_cluster_name", "httproute/([^/]+)/.+"
+            )
+            unless on (exported_namespace) (keda_scaler_active == 0)
+          for: 20m
+          labels:
+            severity: warning
+          annotations:
+            summary: >-
+              Route {{ $labels.envoy_cluster_name }} has no healthy backend
+            description: >-
+              The gateway has had no endpoint to send this route to for 20 minutes. The app is down or its Service matches no ready pod.

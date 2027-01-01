@@ -1,0 +1,58 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: keda
+spec:
+  groups:
+    - name: keda.rules
+      rules:
+        - alert: KedaScalerErrors
+          # One alert for all ScaledObjects: they share one query, so they fail together.
+          # An empty result counts as an error when ignoreNullValues is "false".
+          expr: |-
+            count(
+              sum by (exported_namespace, scaledObject) (increase(keda_scaler_detail_errors_total[5m])) > 0
+            ) > 0
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: >-
+              KEDA cannot read the metric of {{ $value }} ScaledObjects
+            description: >-
+              Replicas stay as they are while this lasts, so the apps will not stop or start with the NAS. Usual
+              causes are Prometheus being unreachable or probe_success for the NAS (blackbox-exporter-lan) returning nothing.
+
+        - alert: KedaScalerEmptyResponse
+          # Only ScaledObjects with ignoreNullValues "true" (the KEDA default): they read an empty answer
+          # as 0 and scale to zero. The others are covered by KedaScalerErrors.
+          # KEDA creates this series on the first empty answer, so no data is the healthy state.
+          expr: |-
+            count(
+              sum by (exported_namespace, scaledResource) (
+                increase(keda_scaler_empty_upstream_responses_total{ignoreNullValues="true"}[5m])
+              ) > 0
+            ) > 0
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: >-
+              {{ $value }} ScaledObjects get no data from Prometheus and scale to zero
+            description: >-
+              Query `probe_success{instance=~".+:2049"}`; if it is empty, blackbox-exporter-lan is down or not
+              scraped. Then set ignoreNullValues "false" on the affected ScaledObjects.
+
+        - alert: KedaMetricsAbsent
+          expr: |-
+            absent(keda_scaler_active)
+          for: 10m
+          labels:
+            severity: critical
+          annotations:
+            summary: >-
+              KEDA reports no scalers
+            description: >-
+              The keda-operator is down or not scraped: NAS-dependent apps are not scaled and the other KEDA alerts cannot fire.

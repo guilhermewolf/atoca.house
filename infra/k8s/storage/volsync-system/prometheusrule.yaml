@@ -10,13 +10,13 @@ spec:
       rules:
         - alert: VolsyncControllerAbsent
           expr: |-
-            absent(up{job="volsync-system-metrics"})
+            absent(up{job="volsync-system-metrics"} == 1)
           for: 10m
           annotations:
             summary: >-
-              Volsync controller has disappeared from Prometheus service discovery
+              Volsync controller is down or has disappeared from Prometheus
             description: >-
-              No metrics from job volsync-system-metrics for 10 minutes.
+              No successful scrape of job volsync-system-metrics for 10 minutes.
               While the controller is down no backups run at all.
           labels:
             severity: critical

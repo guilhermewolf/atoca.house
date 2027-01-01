@@ -7,6 +7,19 @@ metadata:
   namespace: kube-system
 spec:
   groups:
+    - name: cilium-bgp
+      rules:
+        # Written from the agent's side so that a missing session metric fires too, not only a closed session.
+        - alert: CiliumBGPSessionDown
+          expr: |-
+            up{job="cilium-agent"} == 1
+            unless on (instance) cilium_bgp_control_plane_session_state == 1
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "{{ $labels.node }} has no BGP session with the router"
+            description: "The router gets no LoadBalancer routes from {{ $labels.node }}. If every node is listed, all LoadBalancer IPs, including both gateways, are unreachable from the LAN."
     - name: cilium-network-policy
       rules:
         # Known noise: device discovery and scans that the policies block on purpose, and the

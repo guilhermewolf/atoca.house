@@ -1,0 +1,22 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: cloudflare-tunnel
+spec:
+  groups:
+    - name: cloudflare-tunnel.rules
+      rules:
+        - alert: CloudflareTunnelDown
+          # `or vector(0)` makes this fire when the metric is missing too.
+          expr: |-
+            (sum(cloudflared_tunnel_ha_connections{namespace="cloudflare-tunnel"}) or vector(0)) == 0
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: >-
+              The Cloudflare tunnel has no connection to the edge
+            description: >-
+              No cloudflared pod holds an edge connection, or none is being scraped. External *.atoca.house apps are offline.

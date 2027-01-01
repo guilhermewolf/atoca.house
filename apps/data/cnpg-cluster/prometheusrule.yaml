@@ -58,6 +58,19 @@ spec:
           annotations:
             summary: Last Postgres base backup is {{ $value | humanizeDuration }} old
             description: The daily barman-cloud backup to R2 has not completed for over 30h.
+        # The two alerts above compare timestamps, so they stay silent when the metric is missing.
+        - alert: CNPGBackupMetricsAbsent
+          expr: |-
+            absent(barman_cloud_cloudnative_pg_io_last_available_backup_timestamp{namespace="cnpg-cluster"})
+            or absent(cnpg_pg_stat_archiver_last_archived_time{namespace="cnpg-cluster"})
+          for: 30m
+          labels:
+            severity: critical
+          annotations:
+            summary: Postgres backup or WAL archive metrics are missing
+            description: >-
+              Nothing reports the age of the last base backup or archived WAL, so a broken backup
+              would go unnoticed. Check the barman-cloud plugin and the exporter on the primary.
         - alert: CNPGConnectionsHigh
           expr: |-
             sum(cnpg_backends_total{namespace="cnpg-cluster", pod=~"postgres-[0-9]+"}) by (pod)

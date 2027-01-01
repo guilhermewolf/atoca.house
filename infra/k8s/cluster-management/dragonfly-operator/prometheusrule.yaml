@@ -1,0 +1,50 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+# Rules for the dragonfly-cluster app. They live here because its kustomization lists files one by one.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: dragonfly
+spec:
+  groups:
+    - name: dragonfly.rules
+      rules:
+        - alert: DragonflyNoMaster
+          expr: |-
+            (sum(dragonfly_master{namespace="dragonfly-cluster"}) or vector(0)) != 1
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: >-
+              Dragonfly has {{ $value }} masters instead of 1
+            description: >-
+              With 0 masters (or no metrics at all) every write fails; with 2 or more, replicas diverge. Check the dragonfly-operator logs.
+
+        - alert: DragonflyInstanceDown
+          expr: |-
+            (count(up{job="dragonfly-cluster/dragonfly"} == 1) or vector(0)) < 3
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: >-
+              Only {{ $value }}/3 Dragonfly instances are up
+            description: >-
+              Failover needs a healthy replica. Check the pods in dragonfly-cluster.
+
+        - alert: DragonflyMemoryHigh
+          # maxmemory equals the container limit, so RSS is what gets the pod OOM-killed.
+          expr: |-
+            max by (pod) (
+              dragonfly_used_memory_rss_bytes{namespace="dragonfly-cluster"}
+              / dragonfly_memory_max_bytes{namespace="dragonfly-cluster"}
+            ) > 0.85
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: >-
+              Dragonfly {{ $labels.pod }} uses {{ $value | humanizePercentage }} of its memory limit
+            description: >-
+              Writes fail or the pod is OOM-killed at 100%. Raise limits.memory in dragonfly-cluster.yaml.

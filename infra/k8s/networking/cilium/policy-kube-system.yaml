@@ -275,8 +275,6 @@ spec:
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: n8n
         - matchLabels:
-            k8s:io.kubernetes.pod.namespace: nextcloud
-        - matchLabels:
             k8s:io.kubernetes.pod.namespace: openwa
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: outline
@@ -358,8 +356,6 @@ spec:
             k8s:io.kubernetes.pod.namespace: lldap
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: n8n
-        - matchLabels:
-            k8s:io.kubernetes.pod.namespace: nextcloud
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: ollama
         - matchLabels:

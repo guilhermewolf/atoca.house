@@ -26,8 +26,6 @@ spec:
             k8s:io.kubernetes.pod.namespace: mcp
             toolhive-name: mcp-gateway
         - matchLabels:
-            k8s:io.kubernetes.pod.namespace: nextcloud
-        - matchLabels:
             k8s:io.kubernetes.pod.namespace: open-webui
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: openwa

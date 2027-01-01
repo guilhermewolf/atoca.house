@@ -1,0 +1,30 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/volsync.backube/replicationsource_v1alpha1.json
+apiVersion: volsync.backube/v1alpha1
+kind: ReplicationSource
+metadata:
+  name: unifi-toolkit-backup
+  namespace: unifi-toolkit
+spec:
+  sourcePVC: unifi-toolkit
+  trigger:
+    schedule: "5 4 * * *"
+  restic:
+    accessModes:
+      - ReadWriteOnce
+    cacheAccessModes:
+      - ReadWriteOnce
+    cacheStorageClassName: openebs-hostpath
+    pruneIntervalDays: 14
+    repository: unifi-toolkit-r2-secret
+    moverSecurityContext:
+      runAsUser: 1000
+      runAsGroup: 1000
+      fsGroup: 1000
+    retain:
+      daily: 7
+      weekly: 4
+      monthly: 3
+    copyMethod: Snapshot
+    storageClassName: ceph-block
+    volumeSnapshotClassName: csi-ceph-blockpool

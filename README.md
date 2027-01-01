@@ -121,7 +121,7 @@ This Git repository contains the following directories.
 | Name                         | CIDR                            |
 | ---------------------------- | ------------------------------- |
 | Server VLAN (nodes, NAS)     | `192.168.40.0/24`               |
-| LoadBalancer pool (BGP)      | `192.168.60.1 - 192.168.60.239` |
+| LoadBalancer pool (BGP)      | `192.168.60.2 - 192.168.60.239` |
 | External gateway             | `192.168.60.10`                 |
 | Internal gateway             | `192.168.60.11`                 |
 | Kubernetes pods (Cilium)     | `10.244.0.0/16`                 |

@@ -170,6 +170,8 @@ cephBlockPools:
       mountOptions:
         - discard
       parameters:
+        # These two do nothing: ceph-csi ignores them and the pool stores data uncompressed.
+        # Kept because StorageClass parameters are immutable.
         compression_mode: aggressive
         compression_algorithm: zstd
         imageFormat: "2"

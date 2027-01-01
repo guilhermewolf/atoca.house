@@ -65,16 +65,14 @@ spec:
     cimd:
       enabled: true
     # Redis so tokens survive gateway rollouts (memory storage logged every
-    # client out on each new pod). Shared Dragonfly, db 0, no auth.
-    # ponytail: any in-cluster pod can read these tokens; move to a dedicated
-    # password-protected Dragonfly if that matters.
+    # client out on each new pod). Own Dragonfly with a password (dragonfly.yaml).
     storage:
       type: redis
       redis:
-        addr: dragonfly.dragonfly-cluster.svc.cluster.local:6379
+        addr: mcp-dragonfly.mcp.svc.cluster.local:6379
         aclUserConfig:
           passwordSecretRef:
-            name: mcp-gateway-secret
+            name: mcp-dragonfly-secret
             key: REDIS_PASSWORD
       # Public DCR endpoint: cap stored clients so anonymous registrations
       # can't grow the in-memory store unbounded.

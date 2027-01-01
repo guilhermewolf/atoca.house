@@ -22,6 +22,9 @@ spec:
   # The operator generates the client secret into mcp-gateway-oidc-credentials.
   # Matches the 30d refresh lifetime the app had on Authelia.
   refreshTokenDurationMinutes: 43200
+  # Anyone can register an app at the gateway. A passkey tap on every new login
+  # keeps one careless click from handing out admin tools. Refreshes don't ask.
+  requiresReauthentication: true
   claimMappingPolicyRef:
     name: mcp-gateway
   callbackUrls:

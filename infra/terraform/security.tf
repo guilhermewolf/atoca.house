@@ -62,9 +62,22 @@ resource "cloudflare_ruleset" "security_headers" {
   ]
 }
 
-# Zone custom-rules entrypoint (one per zone). Rules 1-5 were created in the
-# dashboard and imported manually (tofu import); anything not listed here is
-# deleted on apply.
+# Zone custom-rules entrypoint (one per zone). Anything not listed here is
+# deleted on apply. The free plan allows 5 rules; 3 are used, so 2 are free for
+# an emergency block. Skip rules can't exempt anything from Bot Fight Mode.
+locals {
+  # Decoded repeatedly and lowercased: /.ENV and /%252f%252eenv got past the
+  # old case-sensitive matches.
+  waf_path  = "lower(url_decode(http.request.uri.path, \"r\"))"
+  waf_query = "lower(url_decode(http.request.uri.query, \"r\"))"
+  # http.host keeps a port sent by the client, so match the start of it.
+  waf_host = "lower(http.host)"
+
+  waf_probe_path_parts = ["/wp-", "phpmyadmin", "phpinfo", "xmlrpc", "/cgi-bin/", "/actuator"]
+  waf_probe_path_ends  = [".php", ".asp", ".aspx", ".jsp", ".cgi", ".sql", ".bak"]
+  waf_probe_queries    = ["union select", "<script", "javascript:", "' or '1'='1", "$${jndi:", "/etc/passwd"]
+}
+
 resource "cloudflare_ruleset" "waf_custom" {
   zone_id = var.zone_id
   name    = "default"
@@ -72,50 +85,59 @@ resource "cloudflare_ruleset" "waf_custom" {
   phase   = "http_request_firewall_custom"
 
   rules = [
-    {
-      ref         = "15a3e3189c7e47dbb4fb40c6b372ceec"
-      description = "Skip WAF for home_ips"
-      expression  = "(ip.src in $home_ips)"
-      action      = "skip"
-      action_parameters = {
-        phases  = ["http_ratelimit", "http_request_firewall_managed", "http_request_sbfm"]
-        ruleset = "current"
-      }
-      logging = { enabled = true }
-    },
-    {
-      ref         = "70f791dbb11a443297f81683a313fa2e"
-      description = "postiz-uploads-bot-exempt"
-      expression  = "(starts_with(http.request.uri.path, \"/uploads/\"))"
-      action      = "skip"
-      action_parameters = {
-        phases = ["http_request_sbfm"]
-      }
-      logging = { enabled = true }
-    },
-    # Free plan caps custom rules at 5, so extra block conditions go here.
     # Browsers never brotli-encode request bodies; the content-encoding clause
     # closes the inbound path to the Node.js Brotli decoder RCE (CVE-2026-111497).
-    # Jellyfin is only reachable from the Netherlands and Brazil.
     {
       ref         = "5bae6253cede4e9c9119f8637113ad54"
       description = "Block Common Attacks"
-      expression  = "(http.request.uri.path contains \"wp-admin\") or (http.request.uri.path contains \"phpMyAdmin\") or (http.request.uri.path contains \".env\") or (http.request.uri.path contains \".git\") or (http.request.uri.path contains \"wp-content\") or any(lower(http.request.headers[\"content-encoding\"][*])[*] contains \"br\") or (http.host eq \"jellyfin.atoca.house\" and not ip.src.country in {\"NL\" \"BR\"})"
+      expression = join(" or ", concat(
+        ["(not cf.edge.server_port in {80 443})"],
+        ["(${local.waf_path} contains \"/.\" and not ${local.waf_path} contains \"/.well-known/\")"],
+        [for s in local.waf_probe_path_parts : "(${local.waf_path} contains \"${s}\")"],
+        [for s in local.waf_probe_path_ends : "ends_with(${local.waf_path}, \"${s}\")"],
+        [for s in local.waf_probe_queries : "(${local.waf_query} contains \"${s}\")"],
+        ["any(lower(http.request.headers[\"content-encoding\"][*])[*] contains \"br\")"],
+      ))
+      action = "block"
+    },
+    # Only used from the Netherlands and Brazil.
+    {
+      ref         = "geo_block_media"
+      description = "Media apps only from NL and BR"
+      expression  = "(starts_with(${local.waf_host}, \"jellyfin.atoca.house\") or starts_with(${local.waf_host}, \"seerr.atoca.house\")) and not ip.src.country in {\"NL\" \"BR\"}"
       action      = "block"
     },
+    # A browser passes this once and carries on. Servers can't, so the OIDC
+    # endpoints that other services call directly are left out.
     {
-      ref         = "10e7c14605bf41e6ad990a9312cc4c6f"
-      description = "Challenge High Threats"
-      expression  = "(cf.threat_score gt 14)\n"
+      ref         = "geo_challenge_login"
+      description = "Challenge sign-in pages outside NL and BR"
+      expression  = "(starts_with(${local.waf_host}, \"auth.atoca.house\") or starts_with(${local.waf_host}, \"id.atoca.house\")) and not ip.src.country in {\"NL\" \"BR\"} and not starts_with(http.request.uri.path, \"/api/oidc/\") and not starts_with(http.request.uri.path, \"/.well-known/\") and not http.request.uri.path eq \"/jwks.json\" and not starts_with(http.request.uri.path, \"/cdn-cgi/\")"
       action      = "managed_challenge"
     },
-    {
-      ref         = "731295e2130943bd94a041e05218c75f"
-      description = "Block SQL Injection XSS"
-      expression  = "(http.request.uri.query contains \"union select\") or\n(http.request.uri.query contains \"<script\") or\n(http.request.uri.query contains \"javascript:\") or\n(http.request.uri.query contains \"' or '1'='1\")"
-      action      = "block"
-    },
   ]
+}
+
+# The one rate limit of the free plan: it can only match on path, count per IP
+# and Cloudflare location, over 10 seconds.
+resource "cloudflare_ruleset" "ratelimit" {
+  zone_id = var.zone_id
+  name    = "default"
+  kind    = "zone"
+  phase   = "http_ratelimit"
+
+  rules = [{
+    ref         = "login_ratelimit"
+    description = "Login attempts"
+    expression  = "starts_with(lower(http.request.uri.path), \"/api/firstfactor\") or starts_with(lower(http.request.uri.path), \"/api/secondfactor/\") or starts_with(lower(http.request.uri.path), \"/api/reset-password/\") or starts_with(lower(http.request.uri.path), \"/api/webauthn/login/\") or starts_with(lower(http.request.uri.path), \"/users/authenticatebyname\") or lower(http.request.uri.path) in {\"/quickconnect/initiate\" \"/quickconnect/authorize\" \"/api/v1/auth/jellyfin\" \"/api/v1/auth/local\" \"/api/v1/auth/plex\"}"
+    action      = "block"
+    ratelimit = {
+      characteristics     = ["cf.colo.id", "ip.src"]
+      period              = 10
+      requests_per_period = 10
+      mitigation_timeout  = 10
+    }
+  }]
 }
 
 resource "cloudflare_zone_dnssec" "atoca_house" {

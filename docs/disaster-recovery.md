@@ -8,7 +8,7 @@ the marks as steps are proven.
 
 | Data | Recovered from |
 |---|---|
-| Cluster state (etcd) | Git. Or an etcd snapshot, if you took one: nothing in this repo takes them |
+| Cluster state (etcd) | Git. Or the daily etcd snapshot in the R2 bucket `atoca-house-etcd` (03:30, 30 days) |
 | Talos/Kubernetes CAs and keys | 1Password, vault `K8s-Admin`, item `talos` |
 | App secrets | 1Password, vault `K8s` |
 | Postgres | R2 bucket `atoca-house-postgres`: daily base backup (02:00) + WAL, 30 days |
@@ -37,13 +37,22 @@ talosctl config node node-01 node-02 node-03 node-04   # names, not IPs: they se
 for n in node-01 node-02 node-03 node-04; do dig +short $n; done   # LAN DNS must resolve them
 ```
 
-**1a. etcd snapshot [UNTESTED].** While a cluster is healthy, save one off the nodes
-(it contains every Secret, encrypt it):
-`talosctl -n 192.168.40.11 etcd snapshot etcd.db`. To restore, apply the Talos config to
-the nodes, then, on **one** node and instead of a normal bootstrap:
+**1a. etcd snapshot.** `talos-backup` uploads one every night. Download the newest object from
+the R2 bucket `atoca-house-etcd`, then decrypt it with the private key from 1Password (vault
+`K8s-Admin`, item `talos-backup-age-key`). Proven on 2027-01-01: it decrypts and its checksum is
+valid. It contains every Secret, so delete the decrypted file afterwards.
 
 ```bash
-talosctl -n 192.168.40.11 bootstrap --recover-from=./etcd.db
+age -d -i key.txt <file>.snap.zst.age | zstd -d > etcd.snap
+```
+
+**Restoring it [UNTESTED].** Apply the Talos config to the nodes and wait until every node shows
+`joining` in `talosctl get etcdmembershipstatus`. Then, on **one** node and instead of a normal
+bootstrap, run the command below. Wiping EPHEMERAL to get to `joining` also wipes `/var/lib/rook`
+(the Ceph mons).
+
+```bash
+talosctl -n 192.168.40.11 bootstrap --recover-from=./etcd.snap
 ```
 
 The cluster comes back with its old state. Check Ceph and Postgres health; skip the rest.
@@ -214,5 +223,5 @@ snapshots out of retention.
 
 - `kubectl get applications -n argocd`: everything Synced and Healthy.
 - `just kube snapshot` takes fresh backups of every volume.
-- Take an etcd snapshot (1a).
+- Take a fresh etcd snapshot: `kubectl -n talos-backup create job --from=cronjob/talos-backup manual`.
 - Record here what failed and remove the **[UNTESTED]** marks you proved.

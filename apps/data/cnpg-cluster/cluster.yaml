@@ -53,11 +53,21 @@ spec:
       parameters:
         barmanObjectName: r2
 
-  # Created 2026-12-08 by a one-time monolith import from Crunchy (see git
-  # history). Bootstrap only runs at creation. To rebuild from backup, switch
-  # this to `recovery` from the r2 ObjectStore and archive under a new serverName.
+  # Only read when the Cluster is created: a rebuild restores from R2, never starts
+  # empty. `origin` is the folder this cluster archives to today (the default
+  # serverName, the cluster name). On a rebuild, first give the plugin above a new
+  # `serverName`, or the restore stops at "Expected empty archive". See
+  # docs/disaster-recovery.md step 2.
   bootstrap:
-    initdb: {}
+    recovery:
+      source: origin
+  externalClusters:
+    - name: origin
+      plugin:
+        name: barman-cloud.cloudnative-pg.io
+        parameters:
+          barmanObjectName: r2
+          serverName: postgres
 
   resources:
     requests:

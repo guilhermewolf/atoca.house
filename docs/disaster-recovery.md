@@ -51,12 +51,14 @@ The cluster comes back with its old state. Check Ceph and Postgres health; skip 
 **1b. Fresh install.** Boot every node from the Talos ISO (maintenance mode), then do step 2
 **before** running anything else.
 
-## 2. Switch Postgres to recovery in Git [UNTESTED]
+## 2. Give Postgres a new archive folder in Git [UNTESTED]
 
-ArgoCD deploys what `main` says, and `main` says `initdb`, which creates an **empty**
-Postgres that apps then fill. Push this change before step 4.
+`cluster.yaml` always bootstraps with `recovery` from R2, so a rebuild never creates an
+empty Postgres. But the restored cluster may not archive into the folder it restores from.
+Until you change one line, the restore stops and Postgres stays down. Push this to `main`
+before step 4.
 
-In `apps/data/cnpg-cluster/cluster.yaml`, replace the `plugins` and `bootstrap` blocks:
+In `apps/data/cnpg-cluster/cluster.yaml`, add `serverName` to the `plugins` entry:
 
 ```yaml
   plugins:
@@ -65,30 +67,28 @@ In `apps/data/cnpg-cluster/cluster.yaml`, replace the `plugins` and `bootstrap` 
       parameters:
         barmanObjectName: r2
         serverName: postgres-v2 # NEW archive folder, never one already used
+```
 
+Leave `externalClusters` alone: `origin` is the folder the lost cluster wrote to. To restore
+to a point in time instead of the latest WAL, also add:
+
+```yaml
   bootstrap:
     recovery:
       source: origin
-      # Point in time instead of latest:
-      # recoveryTarget:
-      #   targetTime: "2027-01-01T00:00:00Z"
-
-  externalClusters:
-    - name: origin
-      plugin:
-        name: barman-cloud.cloudnative-pg.io
-        parameters:
-          barmanObjectName: r2
-          serverName: postgres # the folder the lost cluster wrote to
+      recoveryTarget:
+        targetTime: "2027-01-01T00:00:00Z"
 ```
 
-- `origin`'s `serverName` is the last one the lost cluster used: `postgres` (the default, the
-  cluster name) today, `postgres-v2` after one recovery, and so on.
-- If both names are equal, CNPG refuses with `WAL archive check failed: Expected empty archive`.
-  Pick a new name. Never set `cnpg.io/skipEmptyWalArchiveCheck`.
+- Forgot it? `kubectl logs -n cnpg-cluster <pod> -c bootstrap-instance` (or
+  `-c plugin-barman-cloud`) shows `WAL archive check failed: Expected empty archive`.
+  Nothing was restored or overwritten. Push the new name and sync `cnpg-cluster` again. If
+  the pod still fails, delete the `postgres` Cluster (it holds no data yet) and sync.
+- Never set `cnpg.io/skipEmptyWalArchiveCheck`. With it, a rehearsal built from this repo
+  would write into the live cluster's archive.
 - Set `serverName` under the plugin `parameters`, not in the ObjectStore, where it must stay empty.
 - Keep `imageName` on the same Postgres major version as the backup (17).
-- Afterwards keep the new `serverName` for good. `bootstrap` is only read at creation.
+- Keep the new `serverName` for good. Step 6 points `origin` at it for the next rebuild.
 
 Role passwords are not backed up. ESO generates new `pguser-*` Secrets and the
 `DatabaseRole` objects set them on the recovered roles; the superuser password is also new.
@@ -177,6 +177,10 @@ Before starting any app that uses Postgres:
 - The cluster condition `ContinuousArchiving` is `True`.
 - A new base backup completed: `kubectl get backup -n cnpg-cluster`. Until then the new
   timeline has no restore point.
+
+Then set `serverName` under `externalClusters` to the same new name (`postgres-v2`) and push.
+Both names are equal in normal operation. Skip this and the next rebuild restores the old,
+stale folder.
 
 ## 7. App volumes (Volsync) [UNTESTED]
 

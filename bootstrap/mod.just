@@ -91,9 +91,9 @@ apps:
         just log fatal "Failed to sync helmfile" "stage" "$0"; \
     fi
 
-# Not part of the default chain: once ArgoCD runs, a cnpg-cluster that still says
-# `initdb` comes up empty. See docs/disaster-recovery.md.
-[confirm('Is apps/data/cnpg-cluster/cluster.yaml on main switched to recovery (docs/disaster-recovery.md)? [y/N]')]
+# Not part of the default chain: once ArgoCD runs, cnpg-cluster restores from R2
+# and stops if it has no new archive `serverName`. See docs/disaster-recovery.md step 2.
+[confirm('Does apps/data/cnpg-cluster/cluster.yaml on main have a new plugin serverName (docs/disaster-recovery.md step 2)? [y/N]')]
 [doc('Hand the cluster over to ArgoCD (root app and projects)')]
 gitops:
     just log info "Running stage..." "stage" "$0"

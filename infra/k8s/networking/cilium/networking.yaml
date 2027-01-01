@@ -32,43 +32,8 @@ spec:
           - {key: somekey, operator: NotIn, values: ["never-used-value"]}
 
 ---
-# BGP Peer Configuration
-apiVersion: cilium.io/v2
-kind: CiliumBGPPeerConfig
-metadata:
-  name: l3-bgp-peer-config
-spec:
-  families:
-    - afi: ipv4
-      safi: unicast
-      advertisements:
-        matchLabels:
-          advertise: bgp
----
-# BGP Cluster Configuration
-apiVersion: cilium.io/v2
-kind: CiliumBGPClusterConfig
-metadata:
-  name: l3-bgp-cluster-config
-spec:
-  nodeSelector:
-    matchLabels:
-      kubernetes.io/os: linux
-    matchExpressions:
-      - key: atoca.house/bgp-fast
-        operator: DoesNotExist
-  bgpInstances:
-    - name: cilium
-      localASN: 64514
-      peers:
-        - name: ucg-max
-          peerASN: 64513
-          peerAddress: 192.168.40.1
-          peerConfigRef:
-            name: l3-bgp-peer-config
----
-# Same peer with short timers, for nodes labelled atoca.house/bgp-fast. A dead node's
-# routes go away after 9s instead of 90s.
+# BGP Peer Configuration. Short timers, so a dead node's routes go away after 9s, not 90s.
+# Changing a timer resets every session at once: all LoadBalancer IPs drop for a few seconds.
 apiVersion: cilium.io/v2
 kind: CiliumBGPPeerConfig
 metadata:
@@ -85,6 +50,7 @@ spec:
         matchLabels:
           advertise: bgp
 ---
+# BGP Cluster Configuration
 apiVersion: cilium.io/v2
 kind: CiliumBGPClusterConfig
 metadata:
@@ -92,14 +58,14 @@ metadata:
 spec:
   nodeSelector:
     matchLabels:
-      atoca.house/bgp-fast: "true"
+      kubernetes.io/os: linux
   bgpInstances:
     - name: cilium
       localASN: 64514
       peers:
         - name: ucg-max
           peerASN: 64513
-          peerAddress: 192.168.40.1
+          peerAddress: 192.168.40.1  # Gateway IP on k8s node network
           peerConfigRef:
             name: l3-bgp-peer-config-fast
 ---

@@ -61,6 +61,8 @@ controllers:
           FORGEJO__repository__DEFAULT_PUSH_CREATE_PRIVATE: true
           FORGEJO__repository__ENABLE_PUSH_CREATE_USER: true
           FORGEJO__security__INSTALL_LOCK: true
+          # Gateway pods connect from the pod CIDR; take the client IP from X-Forwarded-For.
+          FORGEJO__security__REVERSE_PROXY_TRUSTED_PROXIES: 10.244.0.0/16
           # Pocket ID OIDC (see oidcclient.yaml). The auth source lives in
           # the DB, registered once with `forgejo admin auth add-oauth` (see the
           # OIDC doc in Outline). Registration stays closed: an SSO login must

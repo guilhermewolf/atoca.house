@@ -23,7 +23,3 @@ template:
         envFrom:
           - secretRef:
               name: postgres-pguser-terraform
-metrics:
-  controllerManagerAddr: ":8080"
-  listenerAddr: ":8080"
-  listenerEndpoint: "/metrics"

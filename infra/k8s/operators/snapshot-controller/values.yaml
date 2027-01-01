@@ -11,3 +11,6 @@ webhook:
       name: selfsigned
       kind: ClusterIssuer
       group: cert-manager.io
+controller:
+  serviceMonitor:
+    create: true

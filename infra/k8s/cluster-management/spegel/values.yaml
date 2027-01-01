@@ -11,3 +11,5 @@ resources:
     memory: 128Mi
   limits:
     memory: 1Gi
+serviceMonitor:
+  enabled: true

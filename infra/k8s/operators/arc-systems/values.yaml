@@ -1,3 +1,9 @@
 flags:
   excludeLabelPropagationPrefixes:
   - "argocd.argoproj.io/instance"
+
+# Metrics for the controller and for the listener pods it creates; scraped by podmonitor.yaml.
+metrics:
+  controllerManagerAddr: ":8080"
+  listenerAddr: ":8080"
+  listenerEndpoint: "/metrics"

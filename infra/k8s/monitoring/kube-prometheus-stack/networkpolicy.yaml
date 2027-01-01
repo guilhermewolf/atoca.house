@@ -186,6 +186,8 @@ spec:
             k8s:io.kubernetes.pod.namespace: argocd
             app.kubernetes.io/name: argocd-applicationset-controller
         - matchLabels:
+            k8s:io.kubernetes.pod.namespace: arc-systems
+        - matchLabels:
             k8s:io.kubernetes.pod.namespace: authelia
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: cloudflare-tunnel
@@ -209,6 +211,8 @@ spec:
             k8s:io.kubernetes.pod.namespace: qui
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: silence-operator
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: snapshot-controller
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: speedtest-exporter-lan
         - matchLabels:
@@ -367,6 +371,10 @@ spec:
             k8s:io.kubernetes.pod.namespace: envoy-bouncer
         - matchLabels:
             k8s:io.kubernetes.pod.namespace: grafana
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: reloader
+        - matchLabels:
+            k8s:io.kubernetes.pod.namespace: spegel
       toPorts:
         - ports:
             - port: "9090"

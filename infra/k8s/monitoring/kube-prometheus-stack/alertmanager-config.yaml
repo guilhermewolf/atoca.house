@@ -35,11 +35,16 @@ spec:
           - name: alertname
             value: InfoInhibitor
             matchType: =
-      - receiver: "null"
+      # Watchdog always fires. healthchecks.io alerts when these pings stop, so a dead
+      # cluster, Prometheus or Alertmanager gets noticed from outside.
+      - receiver: heartbeat
         matchers:
           - name: alertname
             value: Watchdog
             matchType: =
+        groupWait: 0s
+        groupInterval: 1m
+        repeatInterval: 4m
       - receiver: pushover-and-discord
         matchers:
           - name: severity
@@ -71,6 +76,12 @@ spec:
           matchType: =
   receivers:
     - name: "null"
+    - name: heartbeat
+      webhookConfigs:
+        - sendResolved: false
+          urlSecret:
+            name: alertmanager-secret
+            key: ALERTMANAGER_HEARTBEAT_URL
     - name: pushover-and-discord
       discordConfigs:
         - sendResolved: true

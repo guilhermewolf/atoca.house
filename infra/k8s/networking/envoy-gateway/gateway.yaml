@@ -152,13 +152,19 @@ spec:
       # connection the backend is closing. Active requests are not affected.
       connectionIdleTimeout: 4s
       requestTimeout: 0s
-  # Custom error page redirects
+  # Custom error page redirects, only for browser page loads. API, WebDAV and
+  # fetch() clients do not ask for text/html and get the real status and body.
   responseOverride:
     # 403 Forbidden
     - match:
         statusCodes:
           - type: Value
             value: 403
+        requestHeaders: &browser
+          - name: accept
+            value:
+              type: RegularExpression
+              value: .*text/html.*
       redirect: &redirect
         scheme: https
         hostname: error-pages.atoca.house
@@ -170,6 +176,7 @@ spec:
     # 404 Not Found
     - match:
         statusCodes: [{ type: Value, value: 404 }]
+        requestHeaders: *browser
       redirect:
         <<: *redirect
         path:
@@ -180,6 +187,7 @@ spec:
     # 500 Internal Server Error
     - match:
         statusCodes: [{ type: Value, value: 500 }]
+        requestHeaders: *browser
       redirect:
         <<: *redirect
         path:
@@ -190,6 +198,7 @@ spec:
     # 502 Bad Gateway
     - match:
         statusCodes: [{ type: Value, value: 502 }]
+        requestHeaders: *browser
       redirect:
         <<: *redirect
         path:
@@ -200,6 +209,7 @@ spec:
     # 503 Service Unavailable
     - match:
         statusCodes: [{ type: Value, value: 503 }]
+        requestHeaders: *browser
       redirect:
         <<: *redirect
         path:
@@ -210,6 +220,7 @@ spec:
     # 504 Gateway Timeout
     - match:
         statusCodes: [{ type: Value, value: 504 }]
+        requestHeaders: *browser
       redirect:
         <<: *redirect
         path:

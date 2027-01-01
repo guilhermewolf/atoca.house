@@ -67,6 +67,8 @@ controllers:
           DISPATCHARR_PORT: &port 9191
           REDIS_HOST: dragonfly.dragonfly-cluster.svc.cluster.local
           REDIS_PORT: 6379
+          # Own db: on start, modular mode deletes every non-Celery key in its db.
+          REDIS_DB: "15"
           POSTGRES_PORT: 5432
         envFrom:
           - secretRef:
@@ -122,6 +124,8 @@ controllers:
           DISPATCHARR_LOG_LEVEL: info
           REDIS_HOST: dragonfly.dragonfly-cluster.svc.cluster.local
           REDIS_PORT: 6379
+          # Own db: on start, modular mode deletes every non-Celery key in its db.
+          REDIS_DB: "15"
           POSTGRES_PORT: 5432
           DJANGO_SETTINGS_MODULE: dispatcharr.settings
           PYTHONUNBUFFERED: "1"

@@ -56,6 +56,32 @@ spec:
             - port: "443"
               protocol: TCP
 ---
+# Lets TCP to a deleted pod's IP leave the node. CIDR rules never match live
+# pods, so this opens nothing between them. Without it the packet is dropped
+# inside the client's kernel, which does not count a local drop as a failed
+# keepalive: the dead connection is probed twice a second forever and never
+# closes (seen after every Dragonfly failover).
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/cilium.io/ciliumclusterwidenetworkpolicy_v2.json
+apiVersion: cilium.io/v2
+kind: CiliumClusterwideNetworkPolicy
+metadata:
+  name: allow-deleted-pod-ips
+spec:
+  endpointSelector:
+    matchExpressions:
+      - key: k8s:io.kubernetes.pod.namespace
+        operator: Exists
+  enableDefaultDeny:
+    ingress: false
+    egress: false
+  egress:
+    - toCIDR:
+        - 10.244.0.0/16
+      toPorts:
+        - ports:
+            - port: "0"
+              protocol: TCP
+---
 # Cluster-wide baseline. Every pod is default-deny in both directions; each
 # namespace opens what it needs in its own networkpolicy.yaml. A new namespace
 # without one gets DNS and kubelet probes only.

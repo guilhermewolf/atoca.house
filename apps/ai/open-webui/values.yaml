@@ -180,6 +180,8 @@ controllers:
 
       tika:
         securityContext:
+          runAsNonRoot: true
+          runAsUser: 35002
           allowPrivilegeEscalation: false
           capabilities: { drop: ["ALL"] }
         image:

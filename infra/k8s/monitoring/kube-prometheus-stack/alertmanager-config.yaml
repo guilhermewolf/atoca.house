@@ -55,7 +55,19 @@ spec:
           matchType: =
       targetMatch:
         - name: severity
-          value: warning
+          value: warning|info
+          matchType: =~
+    # Info alerts are only worth a message next to a warning or critical one in the
+    # same namespace. InfoInhibitor fires while there is none.
+    - equal:
+        - namespace
+      sourceMatch:
+        - name: alertname
+          value: InfoInhibitor
+          matchType: =
+      targetMatch:
+        - name: severity
+          value: info
           matchType: =
   receivers:
     - name: "null"

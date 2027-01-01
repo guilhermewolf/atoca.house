@@ -54,15 +54,54 @@ spec:
   nodeSelector:
     matchLabels:
       kubernetes.io/os: linux
+    matchExpressions:
+      - key: atoca.house/bgp-fast
+        operator: DoesNotExist
   bgpInstances:
     - name: cilium
       localASN: 64514
       peers:
         - name: ucg-max
           peerASN: 64513
-          peerAddress: 192.168.40.1  # Gateway IP on k8s node network
+          peerAddress: 192.168.40.1
           peerConfigRef:
             name: l3-bgp-peer-config
+---
+# Same peer with short timers, for nodes labelled atoca.house/bgp-fast. A dead node's
+# routes go away after 9s instead of 90s.
+apiVersion: cilium.io/v2
+kind: CiliumBGPPeerConfig
+metadata:
+  name: l3-bgp-peer-config-fast
+spec:
+  timers:
+    connectRetryTimeSeconds: 5
+    holdTimeSeconds: 9
+    keepAliveTimeSeconds: 3
+  families:
+    - afi: ipv4
+      safi: unicast
+      advertisements:
+        matchLabels:
+          advertise: bgp
+---
+apiVersion: cilium.io/v2
+kind: CiliumBGPClusterConfig
+metadata:
+  name: l3-bgp-cluster-config-fast
+spec:
+  nodeSelector:
+    matchLabels:
+      atoca.house/bgp-fast: "true"
+  bgpInstances:
+    - name: cilium
+      localASN: 64514
+      peers:
+        - name: ucg-max
+          peerASN: 64513
+          peerAddress: 192.168.40.1
+          peerConfigRef:
+            name: l3-bgp-peer-config-fast
 ---
 # Kubernetes API LoadBalancer Service
 apiVersion: v1

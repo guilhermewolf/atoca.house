@@ -24,6 +24,9 @@ spec:
       name: '{{.app.name}}'
       annotations:
         argocd-diff-preview/watch-pattern: 'apps/productivity/{{.app.name}}/.*'
+        # Server-side diff dry-runs the immutable PVC dataSourceRef before the ignore
+        # rule below applies, and the whole app then goes Unknown.
+        argocd.argoproj.io/compare-options: ServerSideDiff=false
       namespace: argocd
     spec:
       project: applications

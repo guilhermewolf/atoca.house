@@ -1,0 +1,67 @@
+---
+# Daily etcd snapshot, zstd-compressed and age-encrypted, to R2. Retention is a
+# lifecycle rule on the bucket (infra/terraform/r2.tf).
+#
+# Restore: download the newest object, then
+#   age -d -i key.txt <file>.snap.zst.age | zstd -d > etcd.snap
+# and, once every node shows `joining` in `talosctl get etcdmembershipstatus`,
+# on one node only:
+#   talosctl -n <node> bootstrap --recover-from=./etcd.snap
+# Wiping EPHEMERAL to get to `joining` also wipes /var/lib/rook (Ceph mons).
+controllers:
+  talos-backup:
+    type: cronjob
+    cronjob:
+      schedule: "30 3 * * *"
+      concurrencyPolicy: Forbid
+      startingDeadlineSeconds: 3600
+      successfulJobsHistory: 1
+      failedJobsHistory: 1
+      backoffLimit: 3
+      activeDeadlineSeconds: 1800
+    containers:
+      app:
+        image:
+          # renovate: datasource=docker depName=ghcr.io/siderolabs/talos-backup
+          repository: ghcr.io/siderolabs/talos-backup
+          tag: v0.1.0@sha256:3635df0be0862d71bba7a34dca3e7f7c790887f5c5d0129002191c4c2d92dd15
+        workingDir: /tmp # snapshots are staged in the working directory
+        env:
+          AWS_REGION: auto
+          BUCKET: atoca-house-etcd
+          CLUSTER_NAME: atoca-house
+          ENABLE_COMPRESSION: "true"
+          TALOSCONFIG: /var/run/secrets/talos.dev/config
+        envFrom:
+          - secretRef:
+              name: talos-backup-secret
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities: { drop: ["ALL"] }
+        resources:
+          requests:
+            cpu: 10m
+            memory: 64Mi
+          limits:
+            memory: 512Mi
+
+defaultPodOptions:
+  automountServiceAccountToken: false
+  securityContext:
+    seccompProfile: { type: RuntimeDefault }
+    runAsNonRoot: true
+    runAsUser: 1000
+    runAsGroup: 1000
+    fsGroup: 1000
+
+persistence:
+  talosconfig:
+    type: secret
+    name: talos-backup-talosconfig
+    globalMounts:
+      - path: /var/run/secrets/talos.dev
+        readOnly: true
+  tmp:
+    type: emptyDir
+    sizeLimit: 2Gi

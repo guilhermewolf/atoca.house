@@ -1,0 +1,8 @@
+---
+# Application configuration for talos-backup
+app:
+  name: talos-backup
+  namespace: talos-backup
+  chart: app-template
+  chartRepo: ghcr.io/bjw-s-labs/helm
+  chartVersion: 5.5.2

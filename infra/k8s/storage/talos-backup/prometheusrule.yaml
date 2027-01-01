@@ -1,0 +1,33 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: talos-backup-rules
+spec:
+  groups:
+    - name: talos-backup.rules
+      rules:
+        # Falls back to the creation time, so a job that never succeeded alerts too.
+        - alert: EtcdBackupStale
+          expr: |-
+            time() - max(
+              kube_cronjob_status_last_successful_time{namespace="talos-backup", cronjob="talos-backup"}
+              or kube_cronjob_created{namespace="talos-backup", cronjob="talos-backup"}
+            ) > 30 * 3600
+          for: 30m
+          labels:
+            severity: critical
+          annotations:
+            summary: No successful etcd snapshot for {{ $value | humanizeDuration }}
+            description: >-
+              The daily etcd snapshot to R2 has not succeeded for over 30h. Check
+              `kubectl -n talos-backup get jobs,pods` and the pod logs.
+        - alert: EtcdBackupAbsent
+          expr: |-
+            absent(kube_cronjob_created{namespace="talos-backup", cronjob="talos-backup"})
+          for: 30m
+          labels:
+            severity: critical
+          annotations:
+            summary: The etcd snapshot CronJob or its metrics are missing

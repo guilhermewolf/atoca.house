@@ -19,9 +19,11 @@ machine:
     {% if IS_CONTROLLER %}
     kubernetesTalosAPIAccess:
       allowedKubernetesNamespaces:
+        - talos-backup
         - tuppr
       allowedRoles:
         - os:admin
+        - os:etcd:backup
       enabled: true
     {% endif %}
     rbac: true

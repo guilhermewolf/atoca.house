@@ -9,6 +9,10 @@ metadata:
   name: postgres-tls
 spec:
   secretName: postgres-tls
+  # CNPG only picks up a renewed cert without a restart when the Secret has this label.
+  secretTemplate:
+    labels:
+      cnpg.io/reload: "true"
   duration: 2160h # 90d
   renewBefore: 360h # 15d
   privateKey:

@@ -7,7 +7,7 @@ metadata:
 spec:
   groupRef:
     name: mcp-tools
-  image: ghcr.io/stacklok/dockyard/npx/context7:4.9.19
+  image: ghcr.io/stacklok/dockyard/npx/context7:4.9.19@sha256:9b8f9329485678fb2f4304564d4b9a8b5b4d33de372d4e594d342a86d3a89bc3
   proxyPort: 8080
   secrets:
     - name: context7-mcp-secret

@@ -39,6 +39,12 @@ spec:
             exclude: "{app-config.yaml}"
 
       syncPolicy:
+        retry:
+          limit: 3
+          backoff:
+            duration: 30s
+            factor: 2
+            maxDuration: 5m
         # Surface Pod Security "restricted" violations (kubectl warnings + audit
         # log) without blocking anything; enforce stays at the cluster default.
         managedNamespaceMetadata:
@@ -53,12 +59,18 @@ spec:
   # fields that CRDs only accept as plain strings (e.g. OAuth client IDs) can be
   # placeholders resolved from 1Password at sync time.
   templatePatch: |
-    {{- if dig "app" "useVaultPlugin" false . }}
     spec:
+      syncPolicy:
+        # Opt out per app with `app.disableAutoSync: true` in app-config.yaml.
+        automated:
+          enabled: {{ not (dig "app" "disableAutoSync" false .) }}
+          prune: false
+          selfHeal: false
+      {{- if dig "app" "useVaultPlugin" false . }}
       sources:
         - repoURL: https://github.com/guilhermewolf/atoca.house
           targetRevision: HEAD
           path: 'apps/mcp/{{.app.name}}'
           plugin:
             name: argocd-vault-plugin
-    {{- end }}
+      {{- end }}

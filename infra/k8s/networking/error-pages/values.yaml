@@ -7,7 +7,7 @@ controllers:
       app:
         image:
           repository: ghcr.io/tarampampam/error-pages
-          tag: 4.2.8
+          tag: 4.2.8@sha256:1ce7f4f89bfc0aa925f9c3f88202e038faf7ae92761452b73072a28c8378d2e7
         env:
           TEMPLATE_NAME: lost-in-space
           SHOW_DETAILS: "false"

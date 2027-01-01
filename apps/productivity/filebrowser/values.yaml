@@ -108,6 +108,8 @@ configMaps:
           baseURL: /
           externalUrl: https://filebrowser.atoca.house
           trustProxyHeaders: true
+          trustedProxies: ["10.244.0.0/16"] # without it, rate limits and logs see only Envoy's IP
+          disableWebDAV: true
         server:
           cacheDir: /home/filebrowser/tmp
           database:
@@ -201,13 +203,14 @@ persistence:
     path: /mnt/user/media
     globalMounts:
       - path: /mnt/media
-        readOnly: false
+        readOnly: true
   data:
     type: nfs
     server: nas.internal
     path: /mnt/user/data/
     globalMounts:
       - path: /mnt/data
+        readOnly: true
 
   kf:
     enabled: true
@@ -216,4 +219,4 @@ persistence:
     path: /mnt/user/KitchenFrequencies.TV
     globalMounts:
       - path: /mnt/media/KitchenFrequencies.TV
-        readOnly: false
+        readOnly: true

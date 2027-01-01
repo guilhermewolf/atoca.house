@@ -83,12 +83,14 @@ serviceMonitor:
 
 route:
   app:
+    # Keep the name the route had before `badges` joined it; nothing is pruned.
+    forceRename: gatus
     annotations:
       gatus.home-operations.com/enabled: "false"
-    hostnames:
+    hostnames: &hostname
       - status.atoca.house
     parentRefs:
-      - name: atoca-house-external
+      - name: atoca-house-internal
         namespace: kube-system
     rules:
       - backendRefs:
@@ -105,6 +107,24 @@ route:
           - path:
               type: PathPrefix
               value: /
+  # Only the README badges are public: the UI, API and /metrics list every internal app
+  badges:
+    annotations:
+      gatus.home-operations.com/enabled: "false"
+    labels:
+      externaldns.enable.custom/internal: "false"
+    hostnames: *hostname
+    parentRefs:
+      - name: atoca-house-external
+        namespace: kube-system
+    rules:
+      - backendRefs:
+          - name: gatus
+            port: *port
+        matches:
+          - path:
+              type: RegularExpression
+              value: "/api/v1/endpoints/(connectivity_cloudflare|connectivity_google|internal_kube-prometheus-stack-moni-alertmanager)/health/badge\\.shields"
 
 rbac:
   roles:

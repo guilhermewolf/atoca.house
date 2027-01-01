@@ -143,6 +143,10 @@ route:
           - path:
               type: RegularExpression
               value: "(?i)/QuickConnect/(Initiate|Authorize)/?"
+          # Password and 2FA code forms of the Jellyfin Security plugin
+          - path:
+              type: RegularExpression
+              value: "(?i)/TwoFactorAuth/(Authenticate|Verify|Email/Send)/?"
 
 persistence:
   config:

@@ -26,7 +26,8 @@ controllers:
           MICROBIN_ENCRYPTION_SERVER_SIDE: true
           MICROBIN_ENCRYPTION_CLIENT_SIDE: true
           MICROBIN_MAX_FILE_SIZE_UNENCRYPTED_MB: 512
-          MICROBIN_MAX_FILE_SIZE_ENCRYPTED_MB: 256
+          # Encrypted files are held in memory several times over; the limit is 256Mi.
+          MICROBIN_MAX_FILE_SIZE_ENCRYPTED_MB: 32
           MICROBIN_DISABLE_UPDATE_CHECKING: true
           MICROBIN_DISABLE_TELEMETRY: true
           MICROBIN_LIST_SERVER: false

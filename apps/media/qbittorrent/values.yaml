@@ -59,6 +59,8 @@ controllers:
           limits:
             memory: 64Mi
 defaultPodOptions:
+  # Time to save resume data; a kill mid-save forces rechecks.
+  terminationGracePeriodSeconds: 300
   annotations:
     k8s.v1.cni.cncf.io/networks: |-
       [{

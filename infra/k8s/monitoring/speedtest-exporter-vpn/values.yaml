@@ -11,7 +11,7 @@ controllers:
       speedtest-exporter-vpn:
         image:
           repository: ghcr.io/heathcliff26/speedtest-exporter
-          tag: v1.9.1
+          tag: v1.9.1@sha256:6abe9c0f3cb0f1ae6a554f5eccabb2f4f2c66852d3a6ebba9f31e7fa495e08aa
         args:
           - -config
           - /config/config.yaml

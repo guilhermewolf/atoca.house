@@ -10,7 +10,7 @@ spec:
   env:
     - name: HOMEASSISTANT_URL
       value: https://hass.atoca.house
-  image: ghcr.io/homeassistant-ai/ha-mcp:10.0.1
+  image: ghcr.io/homeassistant-ai/ha-mcp:10.1.0@sha256:200115289372e6d5de4977e61c93a13a8d05ea8ab622fcc84cd7698269b3ef91
   podTemplateSpec:
     spec:
       containers:

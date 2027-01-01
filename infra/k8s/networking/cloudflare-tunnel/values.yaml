@@ -23,18 +23,29 @@ controllers:
           - tunnel
           - run
         probes:
-          liveness: &probes
+          # /healthcheck only says the process is up. /ready also needs a connection
+          # to Cloudflare, so as liveness it restarts the pods in an internet outage.
+          liveness:
+            enabled: true
+            custom: true
+            spec:
+              httpGet:
+                path: /healthcheck
+                port: &port 8080
+              periodSeconds: 10
+              timeoutSeconds: 5
+              # The metrics server starts up to 15s late when DNS is down.
+              failureThreshold: 5
+          readiness:
             enabled: true
             custom: true
             spec:
               httpGet:
                 path: /ready
-                port: &port 8080
-              initialDelaySeconds: 0
+                port: *port
               periodSeconds: 10
-              timeoutSeconds: 1
+              timeoutSeconds: 5
               failureThreshold: 3
-          readiness: *probes
         securityContext:
           allowPrivilegeEscalation: false
           readOnlyRootFilesystem: true

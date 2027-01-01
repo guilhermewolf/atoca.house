@@ -54,6 +54,19 @@ spec:
             exclude: "{application.yaml,values.yaml,app-config.yaml}"
 
       ignoreDifferences:
+        # KEDA owns the count; the chart always renders replicas for StatefulSets.
+        - group: apps
+          kind: StatefulSet
+          name: slskd
+          jsonPointers:
+            - /spec/replicas
+        # dataSourceRef is immutable on a bound PVC. Keep the live value, so git can
+        # declare the restore source and only a new PVC uses it.
+        - group: ""
+          kind: PersistentVolumeClaim
+          jsonPointers:
+            - /spec/dataSource
+            - /spec/dataSourceRef
         # Ignore checksum annotations added by helm charts for triggering restarts
         - group: apps
           kind: StatefulSet
@@ -71,3 +84,4 @@ spec:
         syncOptions:
           - CreateNamespace=true
           - ServerSideApply=true
+          - RespectIgnoreDifferences=true

@@ -53,6 +53,15 @@ spec:
           directory:
             exclude: '{application.yaml,values.yaml,app-config.yaml}'
 
+      ignoreDifferences:
+        # dataSourceRef is immutable on a bound PVC. Keep the live value, so git can
+        # declare the restore source and only a new PVC uses it.
+        - group: ""
+          kind: PersistentVolumeClaim
+          jsonPointers:
+            - /spec/dataSource
+            - /spec/dataSourceRef
+
       syncPolicy:
         # Surface Pod Security "restricted" violations (kubectl warnings + audit
         # log) without blocking anything; enforce stays at the cluster default.
@@ -63,3 +72,4 @@ spec:
         syncOptions:
           - CreateNamespace=true
           - ServerSideApply=true
+          - RespectIgnoreDifferences=true

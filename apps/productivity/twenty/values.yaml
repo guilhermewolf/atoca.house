@@ -16,7 +16,7 @@ controllers:
           capabilities: { drop: ["ALL"] }
         image:
           repository: docker.io/twentycrm/twenty
-          tag: v2.77@sha256:a41e681d7ecc958840122b70c026d0e2708f82680a6c8ca509418a44cb585765
+          tag: v2.77@sha256:06deaf91326da2e81a2fa8098f2a1f8c6deb7414be138276bbb1944df6e6f77b
           pullPolicy: Always
         env:
           NODE_PORT: &port 3000
@@ -81,7 +81,7 @@ controllers:
           capabilities: { drop: ["ALL"] }
         image:
           repository: docker.io/twentycrm/twenty
-          tag: v2.77@sha256:a41e681d7ecc958840122b70c026d0e2708f82680a6c8ca509418a44cb585765
+          tag: v2.77@sha256:06deaf91326da2e81a2fa8098f2a1f8c6deb7414be138276bbb1944df6e6f77b
           pullPolicy: Always
         command:
           - yarn

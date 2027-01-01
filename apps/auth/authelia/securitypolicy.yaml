@@ -1,0 +1,31 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/gateway.envoyproxy.io/securitypolicy_v1alpha1.json
+# Sends request bodies to CrowdSec AppSec. Envoy answers 413 above the limit, so
+# never use this on routes with uploads. StrategicMerge keeps the rest of the
+# gateway-level crowdsec-bouncer extAuth; the CRD requires repeating backendRefs.
+# packAsBytes must stay off: the bouncer does not read raw_body.
+apiVersion: gateway.envoyproxy.io/v1alpha1
+kind: SecurityPolicy
+metadata:
+  name: authelia-waf-body
+  namespace: authelia
+spec:
+  mergeType: StrategicMerge
+  targetRefs:
+    - group: gateway.networking.k8s.io
+      kind: HTTPRoute
+      name: authelia
+  extAuth:
+    # Must be repeated: the CRD defaults failOpen to false on this object, and
+    # that default overrides the gateway policy, making the route fail closed.
+    failOpen: true
+    bodyToExtAuth:
+      maxRequestBytes: 65536
+    grpc:
+      backendRefs:
+        - group: ""
+          kind: Service
+          name: envoy-bouncer
+          namespace: envoy-bouncer
+          port: 8080
+          weight: 1

@@ -76,9 +76,55 @@ spec:
     - name: https
       protocol: HTTPS
       port: 443
+      # Only these namespaces can publish an app to the internet.
       allowedRoutes:
         namespaces:
-          from: All
+          from: Selector
+          selector:
+            matchExpressions:
+              - key: kubernetes.io/metadata.name
+                operator: In
+                values:
+                  - authelia
+                  - error-pages
+                  - filebrowser
+                  - gatus
+                  - jellyfin
+                  - kaneo
+                  - kromgo
+                  - mcp
+                  - n8n
+                  - pocket-id
+                  - seerr
+      tls:
+        certificateRefs:
+          - kind: Secret
+            group: ""
+            name: atoca-house-tls
+    # Only cloudflared may reach this listener (policy-kube-system.yaml), so
+    # its X-Forwarded-For can be trusted.
+    - name: tunnel
+      protocol: HTTPS
+      port: 8443
+      allowedRoutes:
+        namespaces:
+          from: Selector
+          selector:
+            matchExpressions:
+              - key: kubernetes.io/metadata.name
+                operator: In
+                values:
+                  - authelia
+                  - error-pages
+                  - filebrowser
+                  - gatus
+                  - jellyfin
+                  - kaneo
+                  - kromgo
+                  - mcp
+                  - n8n
+                  - pocket-id
+                  - seerr
       tls:
         certificateRefs:
           - kind: Secret

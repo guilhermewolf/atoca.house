@@ -24,6 +24,8 @@ spec:
             gateway.envoyproxy.io/owning-gateway-name: atoca-house-external
       toPorts:
         - ports:
+            - port: "8443"
+              protocol: TCP
             - port: "10443"
               protocol: TCP
     - toCIDRSet:

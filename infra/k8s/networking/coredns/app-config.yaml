@@ -5,3 +5,4 @@ app:
   chartRepo: ghcr.io/coredns/charts
   chartVersion: 1.50.10
   useVaultPlugin: false
+  disableAutoSync: true # cluster DNS

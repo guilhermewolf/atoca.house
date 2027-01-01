@@ -31,6 +31,12 @@ spec:
         server: https://kubernetes.default.svc
 
       syncPolicy:
+        retry:
+          limit: 3
+          backoff:
+            duration: 30s
+            factor: 2
+            maxDuration: 5m
         syncOptions:
           - CreateNamespace=true
           - ServerSideApply=true
@@ -41,6 +47,12 @@ spec:
   # chart schema rejects the `kubernetes` acquisition source).
   templatePatch: |
     spec:
+      syncPolicy:
+        # Opt out per app with `app.disableAutoSync: true` in app-config.yaml.
+        automated:
+          enabled: {{ not (dig "app" "disableAutoSync" false .) }}
+          prune: false
+          selfHeal: false
       sources:
         - chart: '{{.app.chart}}'
           repoURL: '{{.app.chartRepo}}'

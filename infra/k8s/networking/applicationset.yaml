@@ -49,13 +49,25 @@ spec:
             exclude: '{application.yaml,values.yaml,app-config.yaml}'
 
       syncPolicy:
+        retry:
+          limit: 3
+          backoff:
+            duration: 30s
+            factor: 2
+            maxDuration: 5m
         syncOptions:
           - CreateNamespace=true
           - ServerSideApply=true
 
   templatePatch: |
-    {{- if dig "app" "useVaultPlugin" false . }}
     spec:
+      syncPolicy:
+        # Opt out per app with `app.disableAutoSync: true` in app-config.yaml.
+        automated:
+          enabled: {{ not (dig "app" "disableAutoSync" false .) }}
+          prune: false
+          selfHeal: false
+      {{- if dig "app" "useVaultPlugin" false . }}
       sources:
         - chart: '{{.app.chart}}'
           repoURL: '{{.app.chartRepo}}'
@@ -72,4 +84,4 @@ spec:
           path: 'infra/k8s/networking/{{.app.name}}'
           plugin:
             name: argocd-vault-plugin
-    {{- end }}
+      {{- end }}

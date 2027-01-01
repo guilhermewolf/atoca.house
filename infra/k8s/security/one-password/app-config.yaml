@@ -6,3 +6,4 @@ app:
   chart: connect
   chartRepo: ghcr.io/1password
   chartVersion: 2.4.4
+  disableAutoSync: true # source of every secret, CRDs

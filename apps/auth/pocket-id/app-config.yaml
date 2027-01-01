@@ -7,3 +7,4 @@ app:
   chart: pocket-id-operator
   chartRepo: ghcr.io/aclerici38/charts
   chartVersion: 1.4.0
+  disableAutoSync: true # login for everything, CRDs

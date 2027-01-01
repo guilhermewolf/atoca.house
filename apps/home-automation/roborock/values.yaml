@@ -77,6 +77,11 @@ persistence:
     storageClass: ceph-block
     accessMode: ReadWriteOnce
     size: 1Gi
+    # Restore gate, used only when the PVC is created - see restore.yaml.
+    dataSourceRef:
+      apiGroup: volsync.backube
+      kind: ReplicationDestination
+      name: roborock-restore
     globalMounts:
       - path: /data
   config:

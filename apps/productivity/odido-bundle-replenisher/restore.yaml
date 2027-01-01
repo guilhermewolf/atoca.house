@@ -1,0 +1,29 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/volsync.backube/replicationdestination_v1alpha1.json
+# Restores into a snapshot, never into the live PVC. New PVCs are filled from it
+# through dataSourceRef (values.yaml). Before recreating a PVC in a running cluster,
+# change `manual:` and wait for the sync: the snapshot is as old as the last one.
+apiVersion: volsync.backube/v1alpha1
+kind: ReplicationDestination
+metadata:
+  name: odido-bundle-replenisher-restore
+  namespace: odido-bundle-replenisher
+spec:
+  trigger:
+    manual: restore-once
+  restic:
+    repository: odido-bundle-replenisher-r2-secret
+    copyMethod: Snapshot
+    volumeSnapshotClassName: csi-ceph-blockpool
+    storageClassName: ceph-block
+    accessModes:
+      - ReadWriteOnce
+    capacity: 1Gi
+    cacheStorageClassName: openebs-hostpath
+    cleanupCachePVC: true
+    cleanupTempPVC: true
+    enableFileDeletion: true
+    moverSecurityContext:
+      runAsUser: 99
+      runAsGroup: 100
+      fsGroup: 100

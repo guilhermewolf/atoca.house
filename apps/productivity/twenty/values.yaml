@@ -159,6 +159,11 @@ persistence:
     storageClass: ceph-block
     accessMode: ReadWriteOnce
     size: 10Gi
+    # Restore gate, used only when the PVC is created - see restore.yaml.
+    dataSourceRef:
+      apiGroup: volsync.backube
+      kind: ReplicationDestination
+      name: twenty-restore
     advancedMounts:
       server:
         server:

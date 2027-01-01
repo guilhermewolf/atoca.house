@@ -152,6 +152,11 @@ persistence:
     storageClass: ceph-block
     accessMode: ReadWriteOnce
     size: 50Gi
+    # Restore gate, used only when the PVC is created - see restore.yaml.
+    dataSourceRef:
+      apiGroup: volsync.backube
+      kind: ReplicationDestination
+      name: postiz-restore
     globalMounts:
       - path: /uploads
 

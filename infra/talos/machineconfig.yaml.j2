@@ -199,7 +199,6 @@ cluster:
 {% if IS_CONTROLLER %}
 ---
 # Lets kube-apiserver accept Pocket ID id_tokens (Headlamp and kubectl).
-# Authelia stays trusted until Headlamp has moved to Pocket ID.
 # RBAC bindings use the "oidc:" prefixed username/groups.
 apiVersion: v1alpha1
 kind: KubeAuthenticationConfig
@@ -207,17 +206,6 @@ configuration:
   # No "anonymous" block: Talos already passes --anonymous-auth=false and
   # kube-apiserver refuses to start when both are set.
   jwt:
-    - issuer:
-        url: https://auth.atoca.house
-        audiences:
-          - headlamp
-      claimMappings:
-        username:
-          claim: preferred_username
-          prefix: "oidc:"
-        groups:
-          claim: groups
-          prefix: "oidc:"
     - issuer:
         url: https://id.atoca.house
         audiences:

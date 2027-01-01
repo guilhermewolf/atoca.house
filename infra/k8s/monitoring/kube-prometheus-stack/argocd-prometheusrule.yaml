@@ -1,0 +1,45 @@
+---
+# yaml-language-server: $schema=https://k8s-schemas.home-operations.com/monitoring.coreos.com/prometheusrule_v1.json
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: argocd
+spec:
+  groups:
+    - name: argocd.rules
+      rules:
+        - alert: ArgoCDAppOutOfSync
+          expr: |-
+            max by (name) (argocd_app_info{sync_status!="Synced"}) == 1
+          for: 6h
+          labels:
+            severity: warning
+          annotations:
+            summary: >-
+              Argo CD app {{ $labels.name }} has been out of sync for 6 hours
+            description: >-
+              Auto-sync is failing, switched off for this app, or something in the cluster keeps changing the resource back.
+
+        - alert: ArgoCDAppUnhealthy
+          expr: |-
+            max by (name, health_status) (argocd_app_info{health_status!~"Healthy|Progressing|Suspended"}) == 1
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: >-
+              Argo CD app {{ $labels.name }} is {{ $labels.health_status }}
+            description: >-
+              The app has been {{ $labels.health_status }} for 30 minutes. Open it in Argo CD to see which resource is at fault.
+
+        - alert: ArgoCDMetricsAbsent
+          expr: |-
+            absent(argocd_app_info)
+          for: 15m
+          labels:
+            severity: critical
+          annotations:
+            summary: >-
+              Argo CD reports no applications
+            description: >-
+              The application controller is down or not scraped, so nothing is being reconciled.

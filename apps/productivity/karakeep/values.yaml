@@ -65,7 +65,8 @@ controllers:
             cpu: 50m
             memory: 640Mi
           limits:
-            memory: 3Gi
+            # Archiving media-heavy pages was OOMKilled at 3Gi.
+            memory: 6Gi
 
   chrome:
     annotations:
@@ -88,6 +89,8 @@ controllers:
           - --hide-scrollbars
           - --disable-blink-features=AutomationControlled
           - --window-size=1440,900
+          # No Chromecast discovery: its SSDP multicast only trips NetworkPolicyDrops.
+          - --disable-features=MediaRouter,DialMediaRouteProvider
         securityContext:
           allowPrivilegeEscalation: false
           capabilities:
@@ -119,7 +122,7 @@ controllers:
             cpu: 10m
             memory: 256Mi
           limits:
-            memory: 2Gi
+            memory: 4Gi
 
   meilisearch:
     annotations:
